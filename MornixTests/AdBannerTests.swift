@@ -77,6 +77,7 @@ struct AdBannerTests {
     }
 
     @Test("constants match the design")
+    @MainActor
     func constants() {
         #if ENABLE_ADS
         #expect(AdBannerView.height == 60)

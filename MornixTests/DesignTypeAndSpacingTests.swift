@@ -159,7 +159,7 @@ struct DesignTypeScaleTests {
     @Test("digits are monospaced in every row")
     @MainActor
     func monospacedDigits() {
-        for (token, _, _, tracking, line) in Self.expected {
+        for (token, _, _, _, line) in Self.expected {
             let narrow = trackedWidth(MxTypeScale.row(named: token)!, "1")
             let wide = trackedWidth(MxTypeScale.row(named: token)!, "0")
             #expect(abs(narrow - wide) <= 2 * Self.quantum, "\(token): '1' is \(narrow) wide but '0' is \(wide) (DESIGN.md L\(line))")
