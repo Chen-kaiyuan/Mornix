@@ -83,6 +83,7 @@
 		93AA2B3D3FAB1B922064F171 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalizationTests.swift"; sourceTree = "<group>"; };
 		A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixUITests.swift"; sourceTree = "<group>"; };
 		0F01BE06C56F2B726E510149 /* MornixWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixWidgets.swift"; sourceTree = "<group>"; };
+		2D449DCE29EB02D3FD57350E /* m0-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m0-report.md"; sourceTree = "<group>"; };
 		813E045A14DD97B6309D0F30 /* capture-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-matrix.sh"; sourceTree = "<group>"; };
 		54814CCEB4B75F9206507BA2 /* check-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-screenshots.py"; sourceTree = "<group>"; };
 		0B841643394A63C6ABEF2B76 /* check-tokens.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-tokens.py"; sourceTree = "<group>"; };
@@ -261,6 +262,26 @@
 			path = "MornixWidgets";
 			sourceTree = "<group>";
 		};
+		1B4FFFFBDA5103C7E9E4DCCA /* docs */ = {
+			isa = PBXGroup;
+			children = (
+				8CE94EA50695788178D08269 /* reports */,
+
+			);
+			name = "docs";
+			path = "docs";
+			sourceTree = "<group>";
+		};
+		8CE94EA50695788178D08269 /* reports */ = {
+			isa = PBXGroup;
+			children = (
+				2D449DCE29EB02D3FD57350E /* m0-report.md */,
+
+			);
+			name = "reports";
+			path = "reports";
+			sourceTree = "<group>";
+		};
 		B293F2A4508E5EA7D2629486 /* scripts */ = {
 			isa = PBXGroup;
 			children = (
@@ -293,6 +314,7 @@
 				22ABC15CDFF636633FE37360 /* MornixWidgets */,
 				6068904AA1E65BD7E57D969C /* MornixTests */,
 				4D8D47269E3566B541F6CB6B /* MornixUITests */,
+				1B4FFFFBDA5103C7E9E4DCCA /* docs */,
 				B293F2A4508E5EA7D2629486 /* scripts */,
 				5151B46607EBC8890D8DFCC2 /* Products */,
 

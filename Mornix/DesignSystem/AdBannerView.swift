@@ -9,12 +9,15 @@ import SwiftUI
 /// centered "广告 / Ad" label in `mxMicroInk3` / `mxAdInk`.
 ///
 /// Compile switch: the whole type is wrapped in `#if ENABLE_ADS`. The flag is
-/// on by default in Debug and Release (`SWIFT_ACTIVE_COMPILATION_CONDITIONS`
+/// on by default in Debug and Release. It is driven by the build setting
+/// `MX_ADS` (`SWIFT_ACTIVE_COMPILATION_CONDITIONS = ... $(MX_ADS_$(MX_ADS))`
 /// in project.pbxproj). Turn it off from the command line:
 ///
-///     xcodebuild ... SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited)'
+///     xcodebuild ... MX_ADS=0
 ///
-/// Note that this override replaces the whole list, so it also drops `DEBUG`.
+/// Do NOT override `SWIFT_ACTIVE_COMPILATION_CONDITIONS` for this: the
+/// definition lives at project level, so `'$(inherited)'` has nothing to
+/// inherit and leaves `ENABLE_ADS` in place. See scripts/gen-project.py.
 #if ENABLE_ADS
 struct AdBannerView: View {
     static let height: CGFloat = 60
