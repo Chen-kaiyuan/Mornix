@@ -304,3 +304,27 @@ M0 已做占位条。本里程碑把它做完整。
 3. `git add` + `git commit`（英文提交信息）到里程碑分支
 4. `git push -u origin feat/m<N>-...`
 5. **停止。不要合并。** 向协调者报告：分支名、构建结果、测试结果、矩阵扫描结果、**未做的事**、报告路径
+
+## 7. 如何推送、开 PR、合并（协调者执行，agent 不执行）
+
+令牌保存在 macOS 钥匙串，**永远不要写进任何文件、提交、日志或命令输出**。
+
+```bash
+# 取令牌（只在变量里用，不要 echo）
+T=$(security find-generic-password -s github.com -a Chen-kaiyuan -w)
+
+# 推送里程碑分支（SSH 远程已认证，直接 push 即可）
+git push -u origin feat/m0-skeleton
+
+# 开 PR：POST https://api.github.com/repos/Chen-kaiyuan/Mornix/pulls
+#   {"title": "...", "head": "feat/m0-skeleton", "base": "main", "body": "..."}
+# 合并：PUT https://api.github.com/repos/Chen-kaiyuan/Mornix/pulls/<n>/merge
+#   {"merge_method": "merge"}
+# 删远程分支：DELETE https://api.github.com/repos/Chen-kaiyuan/Mornix/git/refs/heads/<branch>
+```
+
+注意：GitHub 的 GitHub 连接器（MCP）在这个仓库里**只有读权限**，创建分支会返回 `403 Resource not accessible by integration`。读仓库状态可以用它，写操作一律走上面的 API。
+
+合并后：`git fetch --prune origin`，`git checkout main && git pull`，删除本地里程碑分支。
+
+已于 2026-12-18 实测通过：建分支 → 推送 → 开 PR（#1）→ 合并 → 删分支。
