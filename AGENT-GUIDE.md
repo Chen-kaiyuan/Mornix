@@ -1,0 +1,306 @@
+# Mornix（简醒）开发指南 — Agent 必读
+
+> 本文件是所有开发 agent 的唯一任务来源。每个 agent 开始工作前必须完整读本文件，以及第 4 节指向的参考文件。
+> 最后更新：2026-12-18（M0 开工前）。产品决策已由项目负责人逐条确认，**不要重新讨论或更改第 2 节的任何决定**。
+
+## 1. 项目是什么
+
+Mornix（中文名「简醒」）是一款 iOS 闹钟 App。原生 SwiftUI，无后端，本地优先。
+
+- **模块**：闹钟（核心）、世界时钟、秒表、设置
+- **系统**：iOS 26.0 及以上，使用 AlarmKit 调度系统级闹钟
+- **语言**：简体中文、英文（英文为默认回退）
+- **商业模式**：底部固定横幅广告（**首版只做占位，不接广告 SDK**）
+- **首发地区**：美国、英国、加拿大、澳大利亚、新西兰、新加坡；中国大陆在备案资料确认后开启
+
+## 2. 已确认的产品决策（不可更改）
+
+| # | 决策 | 结论 |
+|---|---|---|
+| 1 | 响铃界面 | 锁屏/后台用 iOS 系统响铃界面；App 在前台时显示设计稿的「夜幕响铃」页。系统的响铃页只能配置标题、两个按钮的文字/颜色/图标、主题色 |
+| 2 | 贪睡 | 要贪睡。实现方式是 `Alarm.CountdownDuration.postAlert`，**必须**附带一个 Widget Extension 提供 Live Activity（苹果文档：没有它系统可能丢弃闹铃） |
+| 3 | 铃声 | 首版用系统默认铃声（`AlertSound.default`）。自定义铃声放二期 |
+| 4 | 最低系统 | iOS 26.0 |
+| 5 | 广告 | 首版不接 AdMob。只做广告位占位 + 编译开关 `ENABLE_ADS` |
+| 6 | 原型 | 不再修改 HTML 原型。原型第五轮评审的 8 个遗留问题在 SwiftUI 实现里解决（见 §2.2） |
+| 7 | 城市目录 | 从原型的 8 个扩充到约 40 个常用城市，清单由开发方决定 |
+| 8 | 真机验证 | 开发者账号尚在注册。M2 的真机验收**不阻塞开发**，代码照常写、PR 照常合并，但 PR 必须标注「真机验收未做」 |
+
+### 2.1 从原型继承的业务规则（必须逐条实现）
+
+这些规则来自五轮原型评审的结论，每一条背后都修过至少一次 bug。移植到 Swift 时**不要简化**。
+
+**闹钟模型**：`id`、`time`（时:分）、`label`、`repeat`（`once`/`daily`/`weekdays`/`weekend`/`custom`）、`weekdays`（仅 `custom` 使用）、`targetDate`（仅 `once`，`yyyy-MM-dd`）、`enabled`、`snooze`（布尔）、`sound`、`rangAt`（一次性闹钟响过的时间戳，0 表示未响）。
+
+**下一次响铃（`nextOccurrence`）**：
+- 闹钟关闭 → 无下一次
+- 一次性且 `rangAt > 0` → 无下一次（已响过，即使名义时间仍在未来）
+- 一次性且有 `targetDate` → 该日期的 `time`；若已过去 → 无下一次
+- 一次性且无 `targetDate` → 今天该时间，已过则无
+- 每天 → 今天或明天该时间
+- 其它重复 → 从今天起 8 天内第一个匹配星期的该时间
+
+**一次性闹钟选了已过的时间（方案 D）**：保存前弹确认「设为明天 / 重新选」，**不直接拦住**（拦住会堵死「白天设明早闹钟」）。例外：编辑一个已确认过明天日期的一次性闹钟、且没改时间、且该日期仍在未来 → 不重复追问。日期已过期则必须重新确认。
+
+**列表行内说明（`repeatText`）**：一次性闹钟——已响过显示「仅一次 · 今天/明天/具体日期」；日期已过且从未响显示「仅一次 · 已过期」；关闭且未过期显示「仅一次」；否则「仅一次 · 日期」。判断顺序不能调换（v5 自评抓到过：关闭态先返回导致「已过期」永远显示不出来）。
+
+**不能开启的闹钟**（开启时给 toast 引导编辑，不翻转开关）：已过期的一次性、已响过的一次性、`custom` 但没选任何星期的。
+
+**响铃后（`markAlarmRung`）**：一次性闹钟自动关闭、保留在列表、记录 `rangAt`。重复闹钟保持开启。
+
+**编辑不改写用户未碰的字段**：开关状态、已确认的日期。新建默认开启。重新保存一次性闹钟时 `rangAt` 归零（重新调度）。
+
+**新建闹钟默认值**：时间为**下一个整点**（不是固定的 07:00——下午保存会撞确认弹层）；标签「闹钟 / Alarm」；重复「仅一次」；铃声与贪睡取设置页的默认值。
+
+**空列表**：不预置任何闹钟。空列表显示引导，此时「下一次响铃」摘要卡**隐藏**。
+
+**状态胶囊（设计稿新增）**：「已过期」（一次性、日期已过、未响）、「已响」（一次性、已响）、「无重复」（custom 无星期）。胶囊承载终态时，行内说明只写「仅一次」，不重复「已过期」。
+
+**秒表**：计次记录**单圈用时**（相邻两次计次之差），不是累计时间。总时长 ≥ 60 分钟进位到小时格式 `h:mm:ss.cc`。暂停态「计次」按钮禁用但保留占位（布局不跳动）。
+
+**世界时钟**：时区偏移用系统 API 实时计算，**不许写死 GMT**（伦敦夏令时是 GMT+1）。偏移为零显示 `UTC`。英文偏移写成 `+8h`，中文显示 `GMT+8`。
+
+**删除闹钟**：用红色危险样式的确认弹层，不用 `window.confirm` 风格。
+
+### 2.2 原型第五轮评审的 8 个遗留问题在 SwiftUI 里的处理
+
+| 编号 | 问题 | 处理方式 |
+|---|---|---|
+| V5-1 | 响铃屏关闭后焦点丢失、响铃期间底层未隔离 | 用 SwiftUI `fullScreenCover` / `sheet`，自带焦点隔离与归还。M6 用 VoiceOver 实机验证 |
+| V5-2 | 英文「Snooze 9 minutes」按钮折两行 | 用 `minimumScaleFactor(0.8)` 保持单行（DESIGN.md §8） |
+| V5-3 | 强调色（填充用）被当作文字色，对比度不达标 | **`MxAccent` 只用于填充/图标；所有橙色文字用 `MxAccentInk`。** 两者不可互换 |
+| V5-4 | 「今天已响」与「今天待响」行内文字相同 | 落地状态胶囊（§2.1） |
+| V5-5 | 提前模拟响铃的一次性闹钟状态矛盾 | 原型「长按模拟响铃」是测试入口，真实 App 没有。不处理 |
+| V5-6 | 停止按钮的蓝色键盘焦点环套在红色按钮上 | SwiftUI 无浏览器默认焦点环。键盘焦点样式单独定义 |
+| V5-7 | 删除正在响铃的闹钟后状态悬空 | 先 `stop(id)`，再 `cancel(id)`，最后删本地记录。任何顺序下都不能出现悬空 |
+| V5-8 | 贪睡后无后续状态 | 系统倒计时接管，监听 `alarmUpdates` 的 `countdown` 状态，列表显示「贪睡中 · 剩余时间」 |
+
+## 3. 工作方式（必须遵守）
+
+### 3.1 分支与 PR
+
+- 仓库：`git@github.com:Chen-kaiyuan/Mornix.git`，默认分支 `main`
+- **每个里程碑一个分支**，命名 `feat/m0-skeleton`、`feat/m1-alarms` … `feat/m6-accessibility`
+- **绝对不要直接在 `main` 上提交**
+- agent 完成后：提交到自己的分支、推送到远程、**不要自行合并**。合并由协调者审核后执行
+- 提交信息用英文，祈使句，一行摘要 + 必要时正文说明
+
+### 3.2 每个里程碑的交付标准
+
+1. 代码在**模拟器**上能运行（`xcodebuild build` 对 `iphonesimulator` 成功）
+2. 所有单元测试通过（`xcodebuild test`）
+3. 写一份 `docs/reports/m<N>-report.md`，包含：做了什么、自评结果、**已知未做的事**、截图路径
+4. **自评不能只验证「改的点」**。要按下面的矩阵做全量扫描，循环到一轮没有新问题才算完成
+
+### 3.3 自评矩阵（负责人定下的硬规矩）
+
+这个规矩来自原型阶段：每轮修复都因为「只验证改动的点」而引出新问题，前后五轮。App 阶段必须避免重演。
+
+- **维度**：页面 × 语言（zh/en）× 时间制式（12h/24h）× 主题（浅/深）× 宽度（iPhone SE 320 / 标准 393 / Pro Max 440）
+- **必须覆盖的已知高风险组合**：英文 + 12 小时制（最宽）；长城市名（San Francisco）；中文 12 小时制（含「上午/下午」字符）
+- **断言要查计算后的实际布局**（是否截断、是否溢出、触控目标 ≥ 44×44、对比度），不能只查「用了哪个样式名」
+- 发现的问题**一轮全修**，修完重跑整个矩阵。不允许「修一个、漏一个」
+- 测试脚本自身产生的误报要逐条分类说明（测试数据选错 / 选择器错 / 断言逻辑反），**不允许为了让测试通过而改产品代码**
+
+### 3.4 设计规范的权威来源
+
+**`DESIGN.md` 是唯一视觉依据。** 路径见第 4 节。要点：
+
+- 颜色令牌 `--mx-*` 与 Asset Catalog 的 `Mx*` color set 一一对应，每个都要有浅色和深色两套
+- 时间数字：**Light（300）字重 + 等宽数字 + 负字距**
+- 卡片：**零描边、零阴影**，靠表面色比底色更白来分层
+- 触控目标 ≥ 44×44
+- 所有文字对比度 ≥ 4.5:1
+- 间距基数 4；页面左右边距 20（窄屏 16）；卡片圆角 20；按钮圆角 14
+- 改任何颜色或字号后必须重跑对比度校验
+
+### 3.5 技术约束
+
+- 本机：macOS 27.3、Xcode 27.3、Swift 6.4.4、iOS 27.3 SDK 与模拟器
+- **没有** Homebrew、xcodegen、Tuist。工程文件（`.xcodeproj/project.pbxproj`）是纯文本，可以手写或用脚本生成，生成后必须用 `xcodebuild` 验证能构建
+- 已有的可运行参考工程：`/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/XcodeSmokeTest/XcodeSmokeTest.xcodeproj`（单 target 的最小 SwiftUI 工程，可参考它的 pbxproj 结构）
+- 模拟器：`xcrun simctl list devices` 查看。构建用 `-destination 'platform=iOS Simulator,name=<设备名>'`
+- 模拟器 SDK 里有 AlarmKit，可以编译。但响铃、锁屏、静音突破**只能在真机验证**
+- 不要引入第三方依赖（首版零第三方包）
+
+## 4. 参考文件位置
+
+全部在负责人的工作区，**只读，不要修改**：
+
+| 文件 | 路径 | 用途 |
+|---|---|---|
+| **DESIGN.md**（视觉唯一依据） | `/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/DESIGN.md` | 颜色令牌、字阶、组件样式、布局、Do's/Don'ts |
+| 设计稿（可交互） | `/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/Mornix-Design-v1.html` | 每个页面的视觉参照；含状态胶囊、时间滚轮、秒表百分秒的实现 |
+| 原型 v5（行为基线） | `/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/Mornix-Prototype-v5.html` | 业务逻辑的权威来源：`nextOccurrence`、`repeatText`、`saveAlarm`、`toggleAlarm` 等函数 |
+| 开发方案 | `/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/Mornix-开发方案.md` | 完整方案、风险清单、决策依据 |
+| 设计稿截图 | `/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/design-v1-shots/` | 各页面各状态的静态截图，可对照 |
+
+设计稿里的函数名与行号（`Mornix-Design-v1.html`）：`nextOccurrence` 450、`newOneTimeTargetDate` 470、`markAlarmRung` 486、`renderRing` 499、`repeatText` 525、`renderNextAlarmSummary` 550、`toggleAlarm` 572、`saveAlarm` 603、`offsetLabel` 646、`alarmMetaText` 816、`alarmPill` 822、`stopwatchHTML` 832。城市目录 `catalog` 在 402 行。
+
+## 5. 里程碑：M0 ～ M6
+
+每个里程碑的「验收标准」就是 PR 描述里要逐条回答的清单。
+
+### M0 — 工程骨架与设计令牌（分支 `feat/m0-skeleton`）
+
+**任务**
+1. 在仓库根目录创建 `Mornix.xcodeproj`，含两个 target：`Mornix`（App）和 `MornixWidgets`（Widget Extension，先放最小实现）
+2. 部署目标 iOS 26.0；App 的 `Info.plist` 含 `NSAlarmKitUsageDescription`（中英文案）；Bundle ID 用 `com.mornix.app` 与 `com.mornix.app.widgets`（占位，可改）
+3. 新建 `Mornix/DesignSystem/`：把 `DESIGN.md` §2 的每个 `--mx-*` 令牌做成 Asset Catalog 里的 color set（浅色 + 深色），把 §3 的字阶做成 `MxFont`（SwiftUI `Font` 扩展），把 §5 的间距做成 `MxSpacing`
+4. App 入口 + 四个 Tab（闹钟 / 世界时钟 / 秒表 / 设置），每页只有页面标题和空内容
+5. 底部广告位占位条（高 60，左右 16，距标签栏 8），受编译开关 `ENABLE_ADS` 控制；设置页不放
+6. 工程结构按下面的目录划分建好空文件夹
+
+**目录结构**（M0 建好，后续里程碑往里填）
+```
+Mornix/
+  App/            入口、Tab 容器、全局环境
+  DesignSystem/   令牌
+  Features/
+    Alarms/  AlarmEditor/  Ringing/  WorldClock/  Stopwatch/  Settings/
+  Core/
+    Models/  Scheduling/  AlarmKit/  Persistence/
+  Intents/       停止、贪睡的 LiveActivityIntent
+  Resources/     本地化字符串、Assets、城市目录
+MornixWidgets/   Widget Extension
+MornixTests/     单元测试
+docs/reports/    每个里程碑的自评报告
+```
+
+**验收**
+- [ ] `xcodebuild build` 模拟器构建成功（App 和 Widget 两个 target 都成功）
+- [ ] 模拟器上能运行，四个 Tab 可切换
+- [ ] 每个 `--mx-*` 令牌都有对应 color set，且浅色/深色色值与 `DESIGN.md` **逐一比对一致**（写一个测试脚本或单元测试做比对，不要目测）
+- [ ] `MxFont` 的每个字阶字号、字重与 `DESIGN.md` §3 一致
+- [ ] iPhone SE（320）/ 标准（393）/ Pro Max（440）三种宽度下，标签栏和广告位占位的位置一致、不重叠
+- [ ] `ENABLE_ADS` 关闭时占位条消失且布局不留空洞
+- [ ] 浅色/深色切换时页面底色、卡片色、文字色正确
+- [ ] 有 `docs/reports/m0-report.md`
+
+### M1 — 闹钟列表与编辑器（分支 `feat/m1-alarms`）
+
+**任务**
+1. `AlarmRecord` 模型（字段见 §2.1）+ SwiftData 或 JSON 文件持久化
+2. 闹钟页：空列表引导、摘要卡「下一次响铃」（时间 + 倒计时 + 标签）、列表行（时间、标签、状态胶囊、行内说明、开关）、行按时间排序
+3. 编辑器（底部弹层）：三列时间滚轮（时/分/AM-PM；AM-PM 列不循环）、标签输入、重复选择（五种预设）、7 个星期胶囊（仅 `custom` 时显示）、贪睡开关、铃声选择、保存/取消
+4. 删除闹钟（红色危险确认弹层）
+5. 一次性闹钟「设为明天 / 重新选」确认
+6. `NextOccurrenceCalculator`：把 §2.1 的全部规则移植成纯 Swift 函数
+7. 设置页：语言（跟随系统/中文/英文）、时间制式（跟随系统/12/24）、外观（跟随系统/浅/深）、默认贪睡时长
+
+**验收**
+- [ ] `nextOccurrence`、`repeatText`、一次性日期确认、`rangAt` 语义全部有单元测试覆盖，用例包括：已过期、已响、关闭、无星期、跨日、跨周、编辑不改写开关
+- [ ] zh/en × 12/24h × 浅/深 × 三种宽度，闹钟页和编辑器无截断、无溢出、触控目标 ≥ 44×44
+- [ ] 新建默认时间是下一个整点（在上午和下午各测一次）
+- [ ] 三种不能开启的闹钟，开启时开关不翻转且有提示
+- [ ] 删除一个闹钟后列表与摘要卡同步更新
+- [ ] `docs/reports/m1-report.md`
+
+**注意**：M1 阶段闹钟不会真的响，摘要卡的「下一次响铃」是纯计算值。这是预期的。
+
+### M2 — AlarmKit 接入（分支 `feat/m2-alarmkit`）
+
+**任务**
+1. 权限：请求、四种状态展示（未决定/已拒绝/已授权/需去系统设置）。设置页显示权限状态
+2. `AlarmScheduler`：所有 AlarmKit 调用集中在这一个文件。增删改闹钟 → 先写本地 → 再同步系统；失败回滚本地并提示
+3. `MornixAlarmMetadata`（实现 `AlarmMetadata`）
+4. 停止、贪睡两个 `LiveActivityIntent`
+5. Widget Extension 的 Live Activity：倒计时界面（锁屏、灵动岛、待机三种形态）+ 暂停/继续
+6. App 内「夜幕响铃」页（仅 App 在前台响铃时显示）
+7. 监听 `alarmUpdates`，同步 `alerting` / `countdown` / `paused` 状态到本地
+8. 一次性闹钟响后 `rangAt` + 自动关闭
+9. 处理 `maximumLimitReached`
+
+**AlarmKit 事实速查**（已从 SDK 接口文件和苹果文档核实）
+- `AlarmManager.shared.schedule(id: UUID, configuration: AlarmConfiguration)`，`async throws`
+- `AlarmManager.AlarmConfiguration(countdownDuration:schedule:attributes:stopIntent:secondaryIntent:sound:)`
+- `Alarm.Schedule`：`.fixed(Date)` 或 `.relative(.init(time: .init(hour:minute:), repeats:))`；`repeats` 只有 `.never` 和 `.weekly([Locale.Weekday])`
+  - 「仅一次」→ `.relative(..., repeats: .never)`；「每天/工作日/周末/自定义」→ `.weekly([...])`
+- `Alarm.CountdownDuration(preAlert: TimeInterval?, postAlert: TimeInterval?)`；贪睡时长 = `postAlert`
+- `AlarmPresentation.Alert(title:secondaryButton:secondaryButtonBehavior:)`（iOS 26.1+ 的新初始化方法；带 `stopButton` 的旧写法在 26.1 弃用）。`secondaryButtonBehavior: .countdown` = 贪睡
+- `AlarmPresentation.Countdown(title:pauseButton:)`、`AlarmPresentation.Paused(title:resumeButton:)`
+- `AlarmAttributes(presentation:metadata:tintColor:)`
+- `AlarmManager.shared`：`cancel(id:)`、`stop(id:)`、`pause(id:)`、`resume(id:)`、`alarms`、`alarmUpdates`（`AsyncSequence<[Alarm], Never>`）、`authorizationState`、`requestAuthorization()`
+- `Alarm.State`：`scheduled` / `countdown` / `paused` / `alerting`
+- `AlarmManager.AlarmError.maximumLimitReached`
+- 主题色用 `MxAccent`（浅色）/ 深色亮橙；系统响铃界面的按钮文字用 `LocalizedStringResource`，走本地化
+
+**验收**
+- [ ] 模拟器构建成功；权限流程（用模拟器能跑的部分）正确；调度代码对五种重复类型都生成正确的 `Alarm.Schedule`（单元测试）
+- [ ] 删除/关闭闹钟时调用 `cancel`；删除响铃中闹钟先 `stop` 再 `cancel`
+- [ ] **真机验收（待开发者账号，模拟器无法完成）**：仅一次（今天/明天）、每天、工作日、周末、自定义；前台/后台/锁屏响铃；静音开关打开；专注模式开启；贪睡一轮与多轮；响铃时杀掉 App；重启后闹钟仍在；改时区后重复闹钟按本地时间响。每项录屏留档
+- [ ] `docs/reports/m2-report.md`，**必须写明「真机验收未做」**
+
+### M3 — 世界时钟与秒表（分支 `feat/m3-clock-stopwatch`）
+
+**任务**
+1. 城市目录扩充到约 40 个：覆盖六个首发国家的主要城市 + 全球常用城市。每个城市含 `tz`（IANA 标识）、中文名、英文名、中英国家名、搜索别名。默认显示 4 个（北京、伦敦、纽约、悉尼）
+2. 世界时钟页：城市行（城市名、国家 · 日期、时间、时区偏移）、按时间排序、添加城市（搜索、去重、空结果提示）、删除
+3. 秒表页：`ContinuousClock` 驱动；启动/暂停/继续/重置；计次（单圈用时 + 累计）；≥ 60 分钟进位小时格式；百分秒用 `MxAccent` 着色
+
+**验收**
+- [ ] 时区偏移用 `TimeZone` 实时计算；单元测试覆盖：伦敦冬季 GMT+0 → 显示 `UTC`、伦敦夏季 GMT+1；纽约夏/冬季不同偏移
+- [ ] 每个城市 × zh/en × 12/24h × 浅/深 × 三种宽度，无截断、无溢出、行高一致。**San Francisco + 英文 + 12h 必须单独验证**
+- [ ] 中文 12 小时制含「上午/下午」字符时行高与其它组合一致
+- [ ] 秒表计次：0:30、0:45、1:40 处计次，单圈应为 30s / 15s / 55s
+- [ ] 秒表总时长 ≥ 60 分钟显示小时格式
+- [ ] 暂停态「计次」禁用但占位，按钮位置不跳动
+- [ ] `docs/reports/m3-report.md`
+
+### M4 — 分享（分支 `feat/m4-share`）
+
+**任务**
+1. 设置页「分享 Mornix」：`ShareLink` 分享 App Store 链接（首版用一个占位常量，上架后替换）
+2. 世界时钟「分享时间对照」：`ImageRenderer` 生成 PNG 卡片
+3. 秒表「分享成绩」：PNG 成绩卡（总时长 + 计次列表）
+4. 卡片预览 + 复制文本
+
+**验收**
+- [ ] 三种卡片在 zh/en × 浅/深下渲染完整，无截断、对比度 ≥ 4.5:1
+- [ ] 30 圈计次的成绩卡可滚动、不溢出
+- [ ] 卡片内无广告、无追踪、不含私人闹钟标签
+- [ ] 品牌字「MORNIX」用 `MxAccentInk`，字距 2
+- [ ] `docs/reports/m4-report.md`
+
+### M5 — 广告位（分支 `feat/m5-ad-placeholder`）
+
+M0 已做占位条。本里程碑把它做完整。
+
+**任务**
+1. 广告位只出现在闹钟、世界时钟、秒表三页；设置页、编辑器、权限引导、响铃流程**都没有**
+2. 广告位带「广告 / Ad」标识，底色用 `MxAd`（比卡片灰一档）
+3. `ENABLE_ADS` 开关：关闭时占位条整体收起，标签栏位置不变（标签栏始终贴底）
+4. 预留 `AdBannerView` 作为将来接 SDK 的唯一入口，接口注释写清
+
+**验收**
+- [ ] 开/关两种构建下，三页底部内容与标签栏坐标一致（标签栏贴底不变）
+- [ ] 设置页、编辑器、响铃页在任何状态下都不出现广告位
+- [ ] 广告标识文字对比度 ≥ 4.5:1
+- [ ] `docs/reports/m5-report.md`
+
+### M6 — 无障碍、双语、深色、Dynamic Type、横屏（分支 `feat/m6-accessibility`）
+
+**任务**
+1. 所有可交互元素有可访问名称与角色；开关的可访问标签是「开关 + 闹钟名」（中立表述，不是「启用 X」）
+2. 弹层的 VoiceOver 焦点：打开时落在弹层内，关闭后回到触发元素
+3. Reduce Motion：滚轮、弹层、数字跳动改为淡入淡出，时长减半
+4. Dynamic Type：时间数字类（`display-*`）缩放上限 1.5×；`body` 及以下完全跟随；滚轮不缩放
+5. 横屏：**仅响铃页**适配（时间左、按钮右横排）；其余页面锁竖屏
+6. 全部字符串走本地化表；中英文案逐条校对（中文里数字/英文两侧留半角空格，如「贪睡 9 分钟」）
+
+**验收**
+- [ ] Accessibility Inspector 零警告（全部页面）
+- [ ] VoiceOver 走完「新建闹钟 → 保存 → 开关 → 删除」流程，焦点顺序正确、无遗漏元素
+- [ ] Dynamic Type 从默认到 1.5× 每一档，全部页面无截断；超过 1.5× 时间数字保持固定
+- [ ] 开启 Reduce Motion 后无位移动画
+- [ ] 响铃页横屏布局正确；其它页面横屏时不旋转
+- [ ] 全部矩阵（页面 × zh/en × 12/24h × 浅/深 × 三宽度）扫描通过
+- [ ] `docs/reports/m6-report.md`
+
+## 6. 完成一个里程碑后的步骤
+
+1. 跑完整自评矩阵，循环到一轮零新问题
+2. 写 `docs/reports/m<N>-report.md`
+3. `git add` + `git commit`（英文提交信息）到里程碑分支
+4. `git push -u origin feat/m<N>-...`
+5. **停止。不要合并。** 向协调者报告：分支名、构建结果、测试结果、矩阵扫描结果、**未做的事**、报告路径

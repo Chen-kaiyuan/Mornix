@@ -1,0 +1,49 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+*.xcuserdatad/
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.app
+*.o
+*.swiftmodule/
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Packages/
+
+# Test and coverage artifacts
+*.xcresult/
+*.coverage/
+*.profraw
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editors
+.idea/
+*.swp
+*~
+.vscode/
+
+# Secrets — never commit
+*.p12
+*.mobileprovision
+*.cer
+*.key
+.env
+.env.*
+secrets/
+
+# Local agent scratch (logs, screenshots taken during development)
+.scratch/
