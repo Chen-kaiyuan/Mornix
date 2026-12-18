@@ -1,0 +1,691 @@
+#!/usr/bin/env python3
+"""Generate Mornix.xcodeproj/project.pbxproj from the on-disk source tree.
+
+Re-run after adding, removing or moving any file:
+    python3 scripts/gen-project.py
+
+Format: objectVersion 56 with explicit PBXFileReference / PBXBuildFile
+(the same layout as a Xcode-written project at this objectVersion).
+
+Folder -> target ownership rules
+--------------------------------
+  Mornix/**/*.swift                 -> Mornix (App)      Sources
+  Mornix/Resources/** (non-.swift) -> Mornix (App)      Resources
+                                      (Assets.xcassets, *.xcstrings, ...)
+  MornixWidgets/**                  -> MornixWidgets     Sources / Resources
+  MornixTests/**                    -> MornixTests       Sources / Resources
+  MornixUITests/**                  -> MornixUITests     Sources / Resources
+  docs/, scripts/                   -> not part of any target
+
+Shared with the widget extension (an extension is its own target and does not
+see the app's sources): the pure design-token files under Mornix/DesignSystem/
+and the asset catalog Mornix/Resources/Assets.xcassets are compiled into both
+Mornix and MornixWidgets, so the widget can use the same MxColor / MxFont.
+
+Embedding the widget
+--------------------
+The app has a Copy Files build phase with dstSubfolderSpec = 13 (Products
+Directory) and an EMPTY dstPath, so the appex lands at
+Mornix.app/PlugIns/MornixWidgets.appex (Xcode routes extension products into
+PlugIns automatically). With dstPath = "PlugIns" the product ends up nested at
+Mornix.app/PlugIns/PlugIns/MornixWidgets.appex, which the system ignores.
+
+`*.xcassets` is referenced as a single file reference.  Hidden files and
+`.gitkeep` placeholders are skipped.
+
+Object IDs are derived from a stable hash of the object's name, so the
+generated file is deterministic and diff-friendly across runs.
+
+ENABLE_ADS switch
+-----------------
+The ad placeholder is on by default in Debug and Release. It is driven by the
+build setting `MX_ADS` (1 = on, 0 = off) through
+`SWIFT_ACTIVE_COMPILATION_CONDITIONS = ... $(MX_ADS_$(MX_ADS))`, where
+`MX_ADS_1 = ENABLE_ADS` and `MX_ADS_0` is empty. Turn it off with:
+
+    xcodebuild ... MX_ADS=0
+
+Do NOT override SWIFT_ACTIVE_COMPILATION_CONDITIONS on the command line to
+turn it off: `SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited)'` leaves
+`-DENABLE_ADS` in place (the project-level definition is the top of the
+inheritance chain, so there is nothing "inherited" to fall back to).
+"""
+
+import hashlib
+import os
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_DIR = os.path.join(REPO_ROOT, "Mornix.xcodeproj")
+PBXPROJ_PATH = os.path.join(PROJECT_DIR, "project.pbxproj")
+
+SWIFT_VERSION = "6.0"
+DEPLOYMENT_TARGET = "26.0"
+
+# App files that are also compiled into the widget extension (see the header):
+# the three pure token files and the asset catalog. AdBannerView and
+# MxPageScaffold are app views and stay out of the widget.
+SHARED_WITH_WIDGET_PREFIX = "Mornix/DesignSystem/"
+SHARED_WITH_WIDGET_NAMES = {"MxColor.swift", "MxFont.swift", "MxSpacing.swift"}
+SHARED_WITH_WIDGET_FILES = {"Mornix/Resources/Assets.xcassets"}
+
+# key -> (product name, product type, bundle id)
+TARGETS = [
+    ("Mornix", "Mornix.app", "com.apple.product-type.application", "com.mornix.app"),
+    ("MornixWidgets", "MornixWidgets.appex", "com.apple.product-type.app-extension",
+     "com.mornix.app.widgets"),
+    ("MornixTests", "MornixTests.xctest", "com.apple.product-type.bundle.unit-test",
+     "com.mornix.app.tests"),
+    ("MornixUITests", "MornixUITests.xctest", "com.apple.product-type.bundle.ui-testing",
+     "com.mornix.app.uitests"),
+]
+
+PRODUCT_FILE_TYPES = {
+    "Mornix": "wrapper.application",
+    "MornixWidgets": "wrapper.app-extension",
+    "MornixTests": "wrapper.cfbundle",
+    "MornixUITests": "wrapper.cfbundle",
+}
+
+FILE_TYPES = {
+    ".swift": "sourcecode.swift",
+    ".xcstrings": "text.json.xcstrings",
+    ".plist": "text.plist.xml",
+    ".strings": "text.plist.strings",
+    ".json": "text.json",
+    ".png": "image.png",
+    ".md": "net.daringfireball.markdown",
+}
+
+
+# ---------------------------------------------------------------------------
+# Deterministic 24-hex object IDs
+# ---------------------------------------------------------------------------
+
+_seen_ids = {}
+
+
+def oid(name):
+    h = hashlib.sha1(name.encode("utf-8")).hexdigest()[:24].upper()
+    if h in _seen_ids and _seen_ids[h] != name:
+        raise RuntimeError(f"object id collision: {name} vs {_seen_ids[h]}")
+    _seen_ids[h] = name
+    return h
+
+
+def file_type(path):
+    if path.endswith(".xcassets"):
+        return "folder.assetcatalog"
+    return FILE_TYPES.get(os.path.splitext(path)[1], "text")
+
+
+def scan_files(folder):
+    """Return sorted repo-relative paths of all files under `folder`.
+
+    Hidden files, `.gitkeep` and raster images are skipped.  `*.xcassets` is
+    returned as a single entry and not descended into.
+    """
+    found = []
+    base = os.path.join(REPO_ROOT, folder)
+    if not os.path.isdir(base):
+        return found
+    for root, dirs, files in os.walk(base):
+        dirs.sort()
+        if os.path.basename(root).endswith(".xcassets"):
+            found.append(os.path.relpath(root, REPO_ROOT))
+            dirs[:] = []
+            continue
+        for f in sorted(files):
+            if f.startswith(".") or f == "Info.plist":
+                # Info.plist is consumed by INFOPLIST_FILE, never a resource.
+                continue
+            if os.path.splitext(f)[1].lower() in (".png", ".jpg", ".jpeg"):
+                # Screenshot matrices under docs/ are report artefacts, not
+                # project files; listing them would bloat the project file.
+                continue
+            found.append(os.path.relpath(os.path.join(root, f), REPO_ROOT))
+    return sorted(found)
+
+
+# ---------------------------------------------------------------------------
+# pbxproj value formatting
+# ---------------------------------------------------------------------------
+
+def fmt(value):
+    """Format a build-setting value the way Xcode does."""
+    if isinstance(value, bool):
+        return "YES" if value else "NO"
+    if isinstance(value, int):
+        return str(value)
+    text = str(value)
+    # Values that are safe to emit unquoted (matches Xcode's own output).
+    if text.lstrip("-").replace(".", "", 1).isdigit():
+        return text
+    if any(ch in text for ch in " ()\"'\\=;,/$") or text == "":
+        return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return text
+
+
+def settings_block(settings, indent="\t\t\t\t"):
+    lines = []
+    for name, value in settings:
+        if isinstance(value, (list, tuple)):
+            if not value:
+                continue
+            lines.append(f"{indent}{name} = (")
+            for v in value:
+                lines.append(f"{indent}\t{fmt(v)},")
+            lines.append(f"{indent});")
+        else:
+            lines.append(f"{indent}{name} = {fmt(value)};")
+    return "\n".join(lines) + "\n"
+
+
+def ref(ident, comment):
+    return f"{ident} /* {comment} */"
+
+
+# ---------------------------------------------------------------------------
+# Main generation
+# ---------------------------------------------------------------------------
+
+def generate():
+    project_id = oid("project")
+    main_group = oid("group:<main>")
+    products_group = oid("group:Products")
+
+    file_refs = {}      # repo path -> id
+    build_files = []    # (id, comment, file_ref_id, file_comment, phase_attrs or None)
+    groups = {}         # dir -> id
+    target_ids = {}
+    phase_ids = {}
+    cfg_ids = {}
+
+    # ---- file references -------------------------------------------------
+    for key, _, _, _ in TARGETS:
+        for path in scan_files(key):
+            file_refs[path] = oid("file:" + path)
+    for extra in ("docs", "scripts"):
+        for path in scan_files(extra):
+            file_refs[path] = oid("file:" + path)
+
+    # ---- groups ----------------------------------------------------------
+    dirs = set()
+    for path in file_refs:
+        d = os.path.dirname(path)
+        while d:
+            dirs.add(d)
+            d = os.path.dirname(d)
+    for d in sorted(dirs):
+        groups[d] = oid("group:" + d)
+
+    # ---- build files -----------------------------------------------------
+    sources = {k: [] for k, _, _, _ in TARGETS}
+    resources = {k: [] for k, _, _, _ in TARGETS}
+    for key, _, _, _ in TARGETS:
+        for path in scan_files(key):
+            name = os.path.basename(path)
+            phase = "Sources" if path.endswith(".swift") else "Resources"
+            # A file can belong to several targets; the widget extension
+            # compiles the shared design tokens (not the app's features).
+            owners = [key]
+            if key == "Mornix" and (
+                (path.startswith(SHARED_WITH_WIDGET_PREFIX) and name in SHARED_WITH_WIDGET_NAMES)
+                or path in SHARED_WITH_WIDGET_FILES
+            ):
+                owners.append("MornixWidgets")
+            for owner in owners:
+                bid = oid(f"build:{owner}:{path}")
+                build_files.append((bid, f"{name} in {phase}", file_refs[path], name, None))
+                (sources if phase == "Sources" else resources)[owner].append((bid, f"{name} in {phase}"))
+
+    widget_product = oid("product:MornixWidgets")
+    embed_build = oid("build:Mornix:embed:MornixWidgets.appex")
+    build_files.append((embed_build, "MornixWidgets.appex in Embed Foundation Extensions",
+                        widget_product, "MornixWidgets.appex", ["CodeSignOnCopy"]))
+
+    # ---- phases, targets, configurations ---------------------------------
+    out = []  # (section, id, text)
+
+    def emit(section, ident, text):
+        out.append((section, ident, text))
+
+    for key, product_name, product_type, bundle_id in TARGETS:
+        target_ids[key] = oid("target:" + key)
+        phase_ids[key] = {
+            "Sources": oid(f"phase:{key}:Sources"),
+            "Resources": oid(f"phase:{key}:Resources"),
+            "Frameworks": oid(f"phase:{key}:Frameworks"),
+        }
+        for cfg in ("Debug", "Release"):
+            cfg_ids[(key, cfg)] = oid(f"cfg:{key}:{cfg}")
+
+    embed_phase = oid("phase:Mornix:Embed")
+    dep_id = oid("dep:Mornix->MornixWidgets")
+    proxy_id = oid("proxy:Mornix->MornixWidgets")
+
+    # Product references
+    product_ids = {key: oid("product:" + key) for key, _, _, _ in TARGETS}
+    for key, product_name, _, _ in TARGETS:
+        ext = PRODUCT_FILE_TYPES[key]
+        emit("PBXFileReference", product_ids[key],
+             f"{ref(product_ids[key], product_name)} = {{isa = PBXFileReference; explicitFileType = {q(ext)}; "
+             f"includeInIndex = 0; path = {q(product_name)}; sourceTree = BUILT_PRODUCTS_DIR; }};")
+
+    # Source file references
+    for path, fid in sorted(file_refs.items()):
+        emit("PBXFileReference", fid,
+             f"{ref(fid, os.path.basename(path))} = {{isa = PBXFileReference; lastKnownFileType = {file_type(path)}; "
+             f"path = {q(os.path.basename(path))}; sourceTree = \"<group>\"; }};")
+
+    # Build files
+    for bid, comment, fid, _, attrs in build_files:
+        settings = f" settings = {{ATTRIBUTES = ({', '.join(attrs)}, ); }};" if attrs else ""
+        emit("PBXBuildFile", bid, f"{ref(bid, comment)} = {{isa = PBXBuildFile; fileRef = {ref(fid, comment.split(' in ')[0])};{settings} }};")
+
+    # Groups
+    children = {}
+    for path, fid in sorted(file_refs.items()):
+        children.setdefault(os.path.dirname(path), []).append(ref(fid, os.path.basename(path)))
+    for d, gid in sorted(groups.items()):
+        parent = os.path.dirname(d)
+        children.setdefault(parent, []).append(ref(gid, os.path.basename(d)))
+    for d, gid in sorted(groups.items()):
+        lines = [f"{ref(gid, os.path.basename(d))} = {{",
+                 "\t\t\tisa = PBXGroup;",
+                 "\t\t\tchildren = (",
+                 "".join(f"\t\t\t\t{c},\n" for c in children.get(d, [])),
+                 "\t\t\t);",
+                 f"\t\t\tname = {q(os.path.basename(d))};",
+                 f"\t\t\tpath = {q(os.path.basename(d))};",
+                 "\t\t\tsourceTree = \"<group>\";",
+                 "\t\t};"]
+        emit("PBXGroup", gid, "\n".join(lines))
+
+    lines = [f"{ref(products_group, 'Products')} = {{",
+             "\t\t\tisa = PBXGroup;",
+             "\t\t\tchildren = (",
+             "".join(f"\t\t\t\t{ref(product_ids[k], p)},\n" for k, p, _, _ in TARGETS),
+             "\t\t\t);",
+             "\t\t\tname = Products;",
+             "\t\t\tsourceTree = \"<group>\";",
+             "\t\t};"]
+    emit("PBXGroup", products_group, "\n".join(lines))
+
+    top_level = [groups[k] for k in ("Mornix", "MornixWidgets", "MornixTests", "MornixUITests")
+                 if k in groups]
+    for extra in ("docs", "scripts"):
+        if extra in groups:
+            top_level.append(groups[extra])
+    top_level.append(products_group)
+    lines = [f"{ref(main_group, '<group>')} = {{",
+             "\t\t\tisa = PBXGroup;",
+             "\t\t\tchildren = (",
+             "".join(f"\t\t\t\t{ref(g, k)},\n" for g, k in zip(top_level, names_for(top_level, groups, products_group))),
+             "\t\t\t);",
+             "\t\t\tsourceTree = \"<group>\";",
+             "\t\t};"]
+    emit("PBXGroup", main_group, "\n".join(lines))
+
+    # Build phases
+    for key, _, _, _ in TARGETS:
+        for label in ("Sources", "Frameworks", "Resources"):
+            pid = phase_ids[key][label]
+            isa = {"Sources": "PBXSourcesBuildPhase", "Frameworks": "PBXFrameworksBuildPhase",
+                   "Resources": "PBXResourcesBuildPhase"}[label]
+            files = sources[key] if label == "Sources" else resources[key] if label == "Resources" else []
+            lines = [f"{ref(pid, label)} = {{",
+                     f"\t\t\tisa = {isa};",
+                     "\t\t\tbuildActionMask = 2147483647;",
+                     "\t\t\tfiles = (",
+                     "".join(f"\t\t\t\t{ref(b, c)},\n" for b, c in files),
+                     "\t\t\t);",
+                     "\t\t\trunOnlyForDeploymentPostprocessing = 0;",
+                     "\t\t};"]
+            emit(isa, pid, "\n".join(lines))
+
+    lines = [f"{ref(embed_phase, 'Embed Foundation Extensions')} = {{",
+             "\t\t\tisa = PBXCopyFilesBuildPhase;",
+             "\t\t\tbuildActionMask = 2147483647;",
+             "\t\t\tdstPath = \"\";",
+             "\t\t\tdstSubfolderSpec = 13;",
+             "\t\t\tfiles = (",
+             f"\t\t\t\t{ref(embed_build, 'MornixWidgets.appex in Embed Foundation Extensions')},",
+             "\t\t\t);",
+             "\t\t\tname = \"Embed Foundation Extensions\";",
+             "\t\t\trunOnlyForDeploymentPostprocessing = 0;",
+             "\t\t};"]
+    emit("PBXCopyFilesBuildPhase", embed_phase, "\n".join(lines))
+
+    # Target dependency (App -> Widget)
+    emit("PBXContainerItemProxy", proxy_id,
+         "\n".join([
+             f"{ref(proxy_id, 'PBXContainerItemProxy')} = {{",
+             "\t\t\tisa = PBXContainerItemProxy;",
+             f"\t\t\tcontainerPortal = {ref(project_id, 'Project object')};",
+             "\t\t\tproxyType = 1;",
+             f"\t\t\tremoteGlobalIDString = {target_ids['MornixWidgets']};",
+             "\t\t\tremoteInfo = MornixWidgets;",
+             "\t\t};"]))
+    emit("PBXTargetDependency", dep_id,
+         "\n".join([
+             f"{ref(dep_id, 'PBXTargetDependency')} = {{",
+             "\t\t\tisa = PBXTargetDependency;",
+             f"\t\t\ttarget = {ref(target_ids['MornixWidgets'], 'MornixWidgets')};",
+             f"\t\t\ttargetProxy = {ref(proxy_id, 'PBXContainerItemProxy')};",
+             "\t\t};"]))
+
+    # Native targets
+    for key, product_name, product_type, bundle_id in TARGETS:
+        tid = target_ids[key]
+        phases = [phase_ids[key]["Sources"], phase_ids[key]["Frameworks"], phase_ids[key]["Resources"]]
+        phase_names = ["Sources", "Frameworks", "Resources"]
+        if key == "Mornix":
+            phases.append(embed_phase)
+            phase_names.append("Embed Foundation Extensions")
+        deps = [(dep_id, "PBXTargetDependency")] if key == "Mornix" else []
+        lines = [f"{ref(tid, key)} = {{",
+                 "\t\t\tisa = PBXNativeTarget;",
+                 f"\t\t\tbuildConfigurationList = {ref(oid(f'cfglist:{key}'), f'Build configuration list for PBXNativeTarget \"{key}\"')};",
+                 "\t\t\tbuildPhases = (",
+                 "".join(f"\t\t\t\t{ref(p, n)},\n" for p, n in zip(phases, phase_names)),
+                 "\t\t\t);",
+                 "\t\t\tbuildRules = (",
+                 "\t\t\t);",
+                 "\t\t\tdependencies = (",
+                 "".join(f"\t\t\t\t{ref(d, n)},\n" for d, n in deps),
+                 "\t\t\t);",
+                 f"\t\t\tname = {key};",
+                 f"\t\t\tproductName = {key};",
+                 f"\t\t\tproductReference = {ref(product_ids[key], product_name)};",
+                 f"\t\t\tproductType = \"{product_type}\";",
+                 "\t\t};"]
+        emit("PBXNativeTarget", tid, "\n".join(lines))
+
+    # Configurations
+    for cfg in ("Debug", "Release"):
+        is_debug = cfg == "Debug"
+        # ENABLE_ADS switch (brief §3.5). `MX_ADS` is 1 by default in BOTH
+        # configurations, so the default build shows the ad placeholder.
+        # Turn it off from the command line with `MX_ADS=0`.
+        #
+        # It is done through an indirection rather than by overriding
+        # SWIFT_ACTIVE_COMPILATION_CONDITIONS itself: the override the brief
+        # prescribes, `SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited)'`,
+        # is a no-op here, because this project-level definition is already
+        # the top of the inheritance chain and `$(inherited)` resolves to
+        # nothing distinct (verified: swiftc still receives -DENABLE_ADS).
+        settings = [
+            ("ALWAYS_SEARCH_USER_PATHS", "NO"),
+            ("CLANG_ENABLE_MODULES", "YES"),
+            ("CLANG_ENABLE_OBJC_ARC", "YES"),
+            ("COPY_PHASE_STRIP", "NO"),
+            ("DEBUG_INFORMATION_FORMAT", "dwarf" if is_debug else "dwarf-with-dsym"),
+            ("ENABLE_STRICT_OBJC_MSGSEND", "YES"),
+            ("ENABLE_USER_SCRIPT_SANDBOXING", "YES"),
+            ("ENABLE_TESTABILITY", "YES" if is_debug else "NO"),
+            ("GCC_C_LANGUAGE_STANDARD", "gnu17"),
+            ("GCC_NO_COMMON_BLOCKS", "YES"),
+            ("GCC_OPTIMIZATION_LEVEL", "0" if is_debug else "s"),
+            ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
+            ("MTL_ENABLE_DEBUG_INFO", "INCLUDE_SOURCE" if is_debug else "NO"),
+            ("MTL_FAST_MATH", "YES"),
+            ("MX_ADS", "1"),
+            ("MX_ADS_0", ""),
+            ("MX_ADS_1", "ENABLE_ADS"),
+            ("ONLY_ACTIVE_ARCH", "YES" if is_debug else "NO"),
+            ("SDKROOT", "iphoneos"),
+            # `$(MX_ADS_$(MX_ADS))` expands to ENABLE_ADS when MX_ADS=1 and
+            # to nothing when MX_ADS=0.
+            ("SWIFT_ACTIVE_COMPILATION_CONDITIONS",
+             "DEBUG $(MX_ADS_$(MX_ADS))" if is_debug else "$(MX_ADS_$(MX_ADS))"),
+            ("SWIFT_OPTIMIZATION_LEVEL", "-Onone" if is_debug else "-O"),
+            ("SWIFT_VERSION", SWIFT_VERSION),
+        ]
+        cid = oid(f"cfg:project:{cfg}")
+        emit("XCBuildConfiguration", cid,
+             f"{ref(cid, cfg)} = {{\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {{\n"
+             f"{settings_block(settings)}\t\t\t}};\n\t\t\tname = {cfg};\n\t\t}};")
+
+    for key, product_name, product_type, bundle_id in TARGETS:
+        for cfg in ("Debug", "Release"):
+            is_debug = cfg == "Debug"
+            settings = [
+                ("CODE_SIGN_STYLE", "Automatic"),
+                ("CURRENT_PROJECT_VERSION", "1"),
+                ("GENERATE_INFOPLIST_FILE", "YES"),
+                ("MARKETING_VERSION", "1.0"),
+                ("PRODUCT_BUNDLE_IDENTIFIER", bundle_id),
+                ("PRODUCT_NAME", "$(TARGET_NAME)"),
+                ("SDKROOT", "iphoneos"),
+                ("SUPPORTED_PLATFORMS", "iphoneos iphonesimulator"),
+                ("SUPPORTS_MACCATALYST", "NO"),
+                ("SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD", "NO"),
+                ("SWIFT_EMIT_LOC_STRINGS", "YES"),
+                ("SWIFT_VERSION", SWIFT_VERSION),
+                ("TARGETED_DEVICE_FAMILY", "1"),
+                ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
+            ]
+            if key in ("Mornix", "MornixWidgets"):
+                settings.append(("LD_RUNPATH_SEARCH_PATHS", ["$(inherited)", "@executable_path/Frameworks"]))
+            if key == "Mornix":
+                settings += [
+                    ("ASSETCATALOG_COMPILER_APPICON_NAME", "AppIcon"),
+                    # GENERATE_INFOPLIST_FILE stays YES; this file only adds
+                    # NSAlarmKitUsageDescription, which the INFOPLIST_KEY_*
+                    # generator does not emit (verified: the key is dropped).
+                    ("INFOPLIST_FILE", "Mornix/Resources/Info.plist"),
+                    ("ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME", "AccentColor"),
+                    ("ENABLE_PREVIEWS", "YES"),
+                    ("INFOPLIST_KEY_CFBundleDisplayName", "Mornix"),
+                    ("INFOPLIST_KEY_UIApplicationSceneManifest_Generation", "YES"),
+                    ("INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents", "YES"),
+                    ("INFOPLIST_KEY_UILaunchScreen_Generation", "YES"),
+                    ("INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone", "UIInterfaceOrientationPortrait"),
+                ]
+            if key == "MornixWidgets":
+                settings += [
+                    ("ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME", "AccentColor"),
+                    # GENERATE_INFOPLIST_FILE stays YES; this file only adds the
+                    # NSExtension dictionary, which INFOPLIST_KEY_* cannot express.
+                    ("INFOPLIST_FILE", "MornixWidgets/Info.plist"),
+                    ("SKIP_INSTALL", "YES"),
+                    ("LD_RUNPATH_SEARCH_PATHS", ["$(inherited)", "@executable_path/Frameworks",
+                                                  "@executable_path/../../Frameworks"]),
+                ]
+            if key == "MornixTests":
+                settings += [
+                    ("TEST_HOST", "$(BUILT_PRODUCTS_DIR)/Mornix.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mornix"),
+                    ("BUNDLE_LOADER", "$(TEST_HOST)"),
+                ]
+            if key == "MornixUITests":
+                settings += [("TEST_TARGET_NAME", "Mornix")]
+            cid = cfg_ids[(key, cfg)]
+            emit("XCBuildConfiguration", cid,
+                 f"{ref(cid, cfg)} = {{\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {{\n"
+                 f"{settings_block(settings)}\t\t\t}};\n\t\t\tname = {cfg};\n\t\t}};")
+        lid = oid(f"cfglist:{key}")
+        emit("XCConfigurationList", lid,
+             f"{ref(lid, f'Build configuration list for PBXNativeTarget \"{key}\"')} = {{\n"
+             "\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n"
+             + "".join(f"\t\t\t\t{ref(cfg_ids[(key, c)], c)},\n" for c in ("Debug", "Release"))
+             + "\t\t\t);\n\t\t\tdefaultConfigurationIsVisible = 0;\n\t\t\tdefaultConfigurationName = Release;\n\t\t};")
+
+    project_cfg_list = oid("cfglist:project")
+    emit("XCConfigurationList", project_cfg_list,
+         f"{ref(project_cfg_list, 'Build configuration list for PBXProject \"Mornix\"')} = {{\n"
+         "\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n"
+         + "".join(f"\t\t\t\t{ref(oid(f'cfg:project:{c}'), c)},\n" for c in ("Debug", "Release"))
+         + "\t\t\t);\n\t\t\tdefaultConfigurationIsVisible = 0;\n\t\t\tdefaultConfigurationName = Release;\n\t\t};")
+
+    # Project object
+    target_attrs = "".join(
+        f"\t\t\t\t{target_ids[k]} = {{\n\t\t\t\t\tCreatedOnToolsVersion = 27.3;\n\t\t\t\t}};\n"
+        for k, _, _, _ in TARGETS)
+    emit("PBXProject", project_id,
+         "\n".join([
+             f"{ref(project_id, 'Project object')} = {{",
+             "\t\t\tisa = PBXProject;",
+             "\t\t\tattributes = {",
+             "\t\t\t\tBuildIndependentTargetsInParallel = 1;",
+             "\t\t\t\tLastSwiftUpdateCheck = 2700;",
+             "\t\t\t\tLastUpgradeCheck = 2700;",
+             "\t\t\t\tTargetAttributes = {", target_attrs.rstrip("\n"), "\t\t\t\t};",
+             "\t\t\t};",
+             f"\t\t\tbuildConfigurationList = {ref(project_cfg_list, 'Build configuration list for PBXProject \"Mornix\"')};",
+             "\t\t\tcompatibilityVersion = \"Xcode 14.0\";",
+             "\t\t\tdevelopmentRegion = en;",
+             "\t\t\thasScannedForEncodings = 0;",
+             "\t\t\tknownRegions = (",
+             "\t\t\t\ten,",
+             "\t\t\t\tBase,",
+             "\t\t\t\t\"zh-Hans\",",
+             "\t\t\t);",
+             f"\t\t\tmainGroup = {ref(main_group, '<group>')};",
+             f"\t\t\tproductRefGroup = {ref(products_group, 'Products')};",
+             "\t\t\tprojectDirPath = \"\";",
+             "\t\t\tprojectRoot = \"\";",
+             "\t\t\ttargets = (",
+             "".join(f"\t\t\t\t{ref(target_ids[k], k)},\n" for k, _, _, _ in TARGETS),
+             "\t\t\t);",
+             "\t\t};"]))
+
+    # ---- write -----------------------------------------------------------
+    order = ["PBXBuildFile", "PBXContainerItemProxy", "PBXCopyFilesBuildPhase", "PBXFileReference",
+             "PBXFrameworksBuildPhase", "PBXGroup", "PBXNativeTarget", "PBXProject",
+             "PBXResourcesBuildPhase", "PBXSourcesBuildPhase", "PBXTargetDependency",
+             "XCBuildConfiguration", "XCConfigurationList"]
+    lines = ["// !$*UTF8*$!", "{", "\tarchiveVersion = 1;", "\tclasses = {", "\t};",
+             "\tobjectVersion = 56;", "\tobjects = {", ""]
+    for section in order:
+        items = [t for s, _, t in out if s == section]
+        if not items:
+            continue
+        lines.append(f"/* Begin {section} section */")
+        for t in items:
+            lines.append("\t\t" + t)
+        lines.append(f"/* End {section} section */")
+        lines.append("")
+    lines += ["\t};", f"\trootObject = {ref(project_id, 'Project object')};", "}", ""]
+    os.makedirs(PROJECT_DIR, exist_ok=True)
+    with open(PBXPROJ_PATH, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
+
+    n_files = len(file_refs) + len(TARGETS)
+    print(f"wrote {os.path.relpath(PBXPROJ_PATH, REPO_ROOT)}: "
+          f"{n_files} file refs, {len(build_files)} build files, {len(TARGETS)} targets")
+    write_shared_scheme(target_ids)
+
+
+def write_shared_scheme(target_ids):
+    """Shared scheme `Mornix`: build App + Widget, run MornixTests + MornixUITests.
+
+    Generated here so the BlueprintIdentifiers always match the pbxproj.
+    """
+    def buildable(key, name):
+        return ("            <BuildableReference\n"
+                "               BuildableIdentifier = \"primary\"\n"
+                f"               BlueprintIdentifier = \"{target_ids[key]}\"\n"
+                f"               BuildableName = \"{name}\"\n"
+                f"               BlueprintName = \"{key}\"\n"
+                "               ReferencedContainer = \"container:Mornix.xcodeproj\">\n"
+                "            </BuildableReference>\n")
+
+    def build_entry(key, name):
+        return ("         <BuildActionEntry\n"
+                "            buildForTesting = \"YES\"\n"
+                "            buildForRunning = \"YES\"\n"
+                "            buildForProfiling = \"YES\"\n"
+                "            buildForArchiving = \"YES\"\n"
+                "            buildForAnalyzing = \"YES\">\n"
+                + buildable(key, name) +
+                "         </BuildActionEntry>\n")
+
+    def testable(key, name):
+        return ("         <TestableReference\n"
+                "            skipped = \"NO\">\n"
+                + buildable(key, name) +
+                "         </TestableReference>\n")
+
+    def runnable(key, name):
+        return ("      <BuildableProductRunnable\n"
+                "         runnableDebuggingMode = \"0\">\n"
+                + buildable(key, name) +
+                "      </BuildableProductRunnable>\n")
+
+    app = ("Mornix", "Mornix.app")
+    widget = ("MornixWidgets", "MornixWidgets.appex")
+    unit = ("MornixTests", "MornixTests.xctest")
+    ui = ("MornixUITests", "MornixUITests.xctest")
+
+    xml = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+           "<Scheme\n"
+           "   LastUpgradeVersion = \"2700\"\n"
+           "   version = \"1.7\">\n"
+           "   <BuildAction\n"
+           "      parallelizeBuildables = \"YES\"\n"
+           "      buildImplicitDependencies = \"YES\">\n"
+           "      <BuildActionEntries>\n"
+           + build_entry(*app) + build_entry(*widget) +
+           "      </BuildActionEntries>\n"
+           "   </BuildAction>\n"
+           "   <TestAction\n"
+           "      buildConfiguration = \"Debug\"\n"
+           "      selectedDebuggerIdentifier = \"Xcode.DebuggerFoundation.Debugger.LLDB\"\n"
+           "      selectedLauncherIdentifier = \"Xcode.DebuggerFoundation.Launcher.LLDB\"\n"
+           "      shouldUseLaunchSchemeArgsEnv = \"YES\">\n"
+           "      <Testables>\n"
+           + testable(*unit) + testable(*ui) +
+           "      </Testables>\n"
+           "   </TestAction>\n"
+           "   <LaunchAction\n"
+           "      buildConfiguration = \"Debug\"\n"
+           "      selectedDebuggerIdentifier = \"Xcode.DebuggerFoundation.Debugger.LLDB\"\n"
+           "      selectedLauncherIdentifier = \"Xcode.DebuggerFoundation.Launcher.LLDB\"\n"
+           "      launchStyle = \"0\"\n"
+           "      useCustomWorkingDirectory = \"NO\"\n"
+           "      ignoresPersistentStateOnLaunch = \"NO\"\n"
+           "      debugDocumentVersioning = \"YES\"\n"
+           "      debugServiceExtension = \"internal\"\n"
+           "      allowLocationSimulation = \"YES\">\n"
+           + runnable(*app) +
+           "   </LaunchAction>\n"
+           "   <ProfileAction\n"
+           "      buildConfiguration = \"Release\"\n"
+           "      shouldUseLaunchSchemeArgsEnv = \"YES\"\n"
+           "      savedToolIdentifier = \"\"\n"
+           "      useCustomWorkingDirectory = \"NO\"\n"
+           "      debugDocumentVersioning = \"YES\">\n"
+           + runnable(*app) +
+           "   </ProfileAction>\n"
+           "   <AnalyzeAction\n"
+           "      buildConfiguration = \"Debug\">\n"
+           "   </AnalyzeAction>\n"
+           "   <ArchiveAction\n"
+           "      buildConfiguration = \"Release\"\n"
+           "      revealArchiveInOrganizer = \"YES\">\n"
+           "   </ArchiveAction>\n"
+           "</Scheme>\n")
+    path = os.path.join(PROJECT_DIR, "xcshareddata", "xcschemes", "Mornix.xcscheme")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(xml)
+    print(f"wrote {os.path.relpath(path, REPO_ROOT)}")
+
+
+def q(s):
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def names_for(ids, groups, products_group):
+    names = []
+    for i in ids:
+        if i == products_group:
+            names.append("Products")
+        else:
+            names.append(os.path.basename([d for d, g in groups.items() if g == i][0]))
+    return names
+
+
+if __name__ == "__main__":
+    generate()
+

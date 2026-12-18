@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Default value. InfoPlist.xcstrings supplies the en / zh-Hans localisations. -->
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Mornix needs to schedule alarms so they can ring at the time you set.</string>
+</dict>
+</plist>

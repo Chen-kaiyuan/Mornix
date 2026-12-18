@@ -1,0 +1,857 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A4CEB3F6A7852E6B85C8BDE5 /* MornixApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051D936A83BEF6E96EDE66E6 /* MornixApp.swift */; };
+		AB3ABAA5C4515F79DF1BBC20 /* MxRootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BF83401645A30362A93E0A2 /* MxRootTabView.swift */; };
+		ED4683BA8E9233CE75DE16E9 /* AdBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A995DCE48EE76582F9E5B926 /* AdBannerView.swift */; };
+		9E666449F30AAAEFDBA9050F /* MxColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536894CD1DB56DB5E06C38D1 /* MxColor.swift */; };
+		C56ADAC270019027E7E568B7 /* MxColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536894CD1DB56DB5E06C38D1 /* MxColor.swift */; };
+		0C07FA2291A8EE2C32C5C8DB /* MxFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EEA42C088F1E474105183A /* MxFont.swift */; };
+		5354A28FFF3269EBD31205BD /* MxFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EEA42C088F1E474105183A /* MxFont.swift */; };
+		4DEB5663ED7ACF69A8C09FB5 /* MxPageScaffold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 243AEC1640793B4E56B0E954 /* MxPageScaffold.swift */; };
+		99D4A9C197F46073B13C9DB3 /* MxSpacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */; };
+		C0B151FD40F8094394146636 /* MxSpacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */; };
+		99F3341BBA77E70AEBA82A11 /* AlarmListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4632A333EA98D0CE8762151 /* AlarmListView.swift */; };
+		ECCE1D5664C2B2170ED4AD6B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8519A64DEB3FFA975FE0BE27 /* SettingsView.swift */; };
+		6C86079A21326D03850A56B5 /* StopwatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C54164B652FB8ABF551C6076 /* StopwatchView.swift */; };
+		FBAA87FF0AACE8D5EA8795C8 /* WorldClockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC545FFE635B80DD68644CAD /* WorldClockView.swift */; };
+		E4FD77BE68EE04F4D7D89295 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC66C2AFB242D80C8A0539CD /* Assets.xcassets */; };
+		0EACB568CE9CACA1E9D2399B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC66C2AFB242D80C8A0539CD /* Assets.xcassets */; };
+		E21B858AA97C171548CF59C1 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */; };
+		DD202CBD89357758A1AC54A0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3CCED586FD652C12D9089D4C /* Localizable.xcstrings */; };
+		063C397082D5C2C55261E279 /* MornixWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F01BE06C56F2B726E510149 /* MornixWidgets.swift */; };
+		2A992DA5662ABF58EC8AA143 /* AdBannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25ACD3F90D0B2075DF13ECFB /* AdBannerTests.swift */; };
+		EB2AD41249B227DD877CEA84 /* DesignTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */; };
+		CFF1E83973815E74588A5D49 /* DesignTypeAndSpacingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B986B9FEA88DD888A2ADEE3 /* DesignTypeAndSpacingTests.swift */; };
+		21F0B8EE53E1CF3D3DD3DC4D /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93AA2B3D3FAB1B922064F171 /* LocalizationTests.swift */; };
+		801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */; };
+		01CBAEA4E6AB2D90CA5499F4 /* MornixWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 269ED25832BEF2801997BA3E /* MornixWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C3909A82D973966AAD95E4E3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EB9DA3A6AC12F3FD07E998F4;
+			remoteInfo = MornixWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		77C977C3FAA45D80B746C6BF /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				01CBAEA4E6AB2D90CA5499F4 /* MornixWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		B8DDA9F1B5E510EFB1A71959 /* Mornix.app */ = {isa = PBXFileReference; explicitFileType = "wrapper.application"; includeInIndex = 0; path = "Mornix.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		269ED25832BEF2801997BA3E /* MornixWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "MornixWidgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		72C30C7592C1A1D08FB6A824 /* MornixTests.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = "MornixTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		8084697E9956673A70D2E690 /* MornixUITests.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = "MornixUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		051D936A83BEF6E96EDE66E6 /* MornixApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixApp.swift"; sourceTree = "<group>"; };
+		2BF83401645A30362A93E0A2 /* MxRootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxRootTabView.swift"; sourceTree = "<group>"; };
+		A995DCE48EE76582F9E5B926 /* AdBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerView.swift"; sourceTree = "<group>"; };
+		536894CD1DB56DB5E06C38D1 /* MxColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxColor.swift"; sourceTree = "<group>"; };
+		B9EEA42C088F1E474105183A /* MxFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxFont.swift"; sourceTree = "<group>"; };
+		243AEC1640793B4E56B0E954 /* MxPageScaffold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxPageScaffold.swift"; sourceTree = "<group>"; };
+		C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxSpacing.swift"; sourceTree = "<group>"; };
+		A4632A333EA98D0CE8762151 /* AlarmListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmListView.swift"; sourceTree = "<group>"; };
+		8519A64DEB3FFA975FE0BE27 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
+		C54164B652FB8ABF551C6076 /* StopwatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StopwatchView.swift"; sourceTree = "<group>"; };
+		FC545FFE635B80DD68644CAD /* WorldClockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorldClockView.swift"; sourceTree = "<group>"; };
+		DC66C2AFB242D80C8A0539CD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
+		3CCED586FD652C12D9089D4C /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
+		25ACD3F90D0B2075DF13ECFB /* AdBannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerTests.swift"; sourceTree = "<group>"; };
+		3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DesignTokenTests.swift"; sourceTree = "<group>"; };
+		8B986B9FEA88DD888A2ADEE3 /* DesignTypeAndSpacingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DesignTypeAndSpacingTests.swift"; sourceTree = "<group>"; };
+		93AA2B3D3FAB1B922064F171 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LocalizationTests.swift"; sourceTree = "<group>"; };
+		A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixUITests.swift"; sourceTree = "<group>"; };
+		0F01BE06C56F2B726E510149 /* MornixWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixWidgets.swift"; sourceTree = "<group>"; };
+		813E045A14DD97B6309D0F30 /* capture-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-matrix.sh"; sourceTree = "<group>"; };
+		54814CCEB4B75F9206507BA2 /* check-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-screenshots.py"; sourceTree = "<group>"; };
+		0B841643394A63C6ABEF2B76 /* check-tokens.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-tokens.py"; sourceTree = "<group>"; };
+		1E9C5652896DA241B9304B2E /* gen-project.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-project.py"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		37D15FA949C2A7887A336EE1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F888F7675914A6581B8F07F0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		683D70454E42AEA3E7A6D377 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2B8724C83A51CD9D6FF5C0C0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D7043BF8247EAE89E9F9B44C /* Mornix */ = {
+			isa = PBXGroup;
+			children = (
+				7AEED5B4C964AB715284D025 /* App */,
+				3C52D03DEE3F8BD8BC9C8456 /* DesignSystem */,
+				804444798F3C5D5D244C6012 /* Features */,
+				5884DC00E49B08EB62FBD873 /* Resources */,
+
+			);
+			name = "Mornix";
+			path = "Mornix";
+			sourceTree = "<group>";
+		};
+		7AEED5B4C964AB715284D025 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				051D936A83BEF6E96EDE66E6 /* MornixApp.swift */,
+				2BF83401645A30362A93E0A2 /* MxRootTabView.swift */,
+
+			);
+			name = "App";
+			path = "App";
+			sourceTree = "<group>";
+		};
+		3C52D03DEE3F8BD8BC9C8456 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				A995DCE48EE76582F9E5B926 /* AdBannerView.swift */,
+				536894CD1DB56DB5E06C38D1 /* MxColor.swift */,
+				B9EEA42C088F1E474105183A /* MxFont.swift */,
+				243AEC1640793B4E56B0E954 /* MxPageScaffold.swift */,
+				C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */,
+
+			);
+			name = "DesignSystem";
+			path = "DesignSystem";
+			sourceTree = "<group>";
+		};
+		804444798F3C5D5D244C6012 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				5630806EA85C058FAAD7A3C6 /* Alarms */,
+				FE0323A56F9A68D413A87721 /* Settings */,
+				4BBEAC61567FAF09AD3EDB61 /* Stopwatch */,
+				5C37DE15E9163BD2C2A569FA /* WorldClock */,
+
+			);
+			name = "Features";
+			path = "Features";
+			sourceTree = "<group>";
+		};
+		5630806EA85C058FAAD7A3C6 /* Alarms */ = {
+			isa = PBXGroup;
+			children = (
+				A4632A333EA98D0CE8762151 /* AlarmListView.swift */,
+
+			);
+			name = "Alarms";
+			path = "Alarms";
+			sourceTree = "<group>";
+		};
+		FE0323A56F9A68D413A87721 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				8519A64DEB3FFA975FE0BE27 /* SettingsView.swift */,
+
+			);
+			name = "Settings";
+			path = "Settings";
+			sourceTree = "<group>";
+		};
+		4BBEAC61567FAF09AD3EDB61 /* Stopwatch */ = {
+			isa = PBXGroup;
+			children = (
+				C54164B652FB8ABF551C6076 /* StopwatchView.swift */,
+
+			);
+			name = "Stopwatch";
+			path = "Stopwatch";
+			sourceTree = "<group>";
+		};
+		5C37DE15E9163BD2C2A569FA /* WorldClock */ = {
+			isa = PBXGroup;
+			children = (
+				FC545FFE635B80DD68644CAD /* WorldClockView.swift */,
+
+			);
+			name = "WorldClock";
+			path = "WorldClock";
+			sourceTree = "<group>";
+		};
+		5884DC00E49B08EB62FBD873 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				DC66C2AFB242D80C8A0539CD /* Assets.xcassets */,
+				F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */,
+				3CCED586FD652C12D9089D4C /* Localizable.xcstrings */,
+
+			);
+			name = "Resources";
+			path = "Resources";
+			sourceTree = "<group>";
+		};
+		6068904AA1E65BD7E57D969C /* MornixTests */ = {
+			isa = PBXGroup;
+			children = (
+				25ACD3F90D0B2075DF13ECFB /* AdBannerTests.swift */,
+				3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */,
+				8B986B9FEA88DD888A2ADEE3 /* DesignTypeAndSpacingTests.swift */,
+				93AA2B3D3FAB1B922064F171 /* LocalizationTests.swift */,
+
+			);
+			name = "MornixTests";
+			path = "MornixTests";
+			sourceTree = "<group>";
+		};
+		4D8D47269E3566B541F6CB6B /* MornixUITests */ = {
+			isa = PBXGroup;
+			children = (
+				A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */,
+
+			);
+			name = "MornixUITests";
+			path = "MornixUITests";
+			sourceTree = "<group>";
+		};
+		22ABC15CDFF636633FE37360 /* MornixWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				0F01BE06C56F2B726E510149 /* MornixWidgets.swift */,
+
+			);
+			name = "MornixWidgets";
+			path = "MornixWidgets";
+			sourceTree = "<group>";
+		};
+		B293F2A4508E5EA7D2629486 /* scripts */ = {
+			isa = PBXGroup;
+			children = (
+				813E045A14DD97B6309D0F30 /* capture-matrix.sh */,
+				54814CCEB4B75F9206507BA2 /* check-screenshots.py */,
+				0B841643394A63C6ABEF2B76 /* check-tokens.py */,
+				1E9C5652896DA241B9304B2E /* gen-project.py */,
+
+			);
+			name = "scripts";
+			path = "scripts";
+			sourceTree = "<group>";
+		};
+		5151B46607EBC8890D8DFCC2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B8DDA9F1B5E510EFB1A71959 /* Mornix.app */,
+				269ED25832BEF2801997BA3E /* MornixWidgets.appex */,
+				72C30C7592C1A1D08FB6A824 /* MornixTests.xctest */,
+				8084697E9956673A70D2E690 /* MornixUITests.xctest */,
+
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9BA62AACF9AABB98774F6F65 /* <group> */ = {
+			isa = PBXGroup;
+			children = (
+				D7043BF8247EAE89E9F9B44C /* Mornix */,
+				22ABC15CDFF636633FE37360 /* MornixWidgets */,
+				6068904AA1E65BD7E57D969C /* MornixTests */,
+				4D8D47269E3566B541F6CB6B /* MornixUITests */,
+				B293F2A4508E5EA7D2629486 /* scripts */,
+				5151B46607EBC8890D8DFCC2 /* Products */,
+
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8C8F723A7217DD93DDA75359 /* Mornix */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1E2DA64636B5CB441F1AD1AE /* Build configuration list for PBXNativeTarget "Mornix" */;
+			buildPhases = (
+				27703F5179AF8E1215CA8B2D /* Sources */,
+				37D15FA949C2A7887A336EE1 /* Frameworks */,
+				7E680931479EEE7F86A92F9E /* Resources */,
+				77C977C3FAA45D80B746C6BF /* Embed Foundation Extensions */,
+
+			);
+			buildRules = (
+			);
+			dependencies = (
+				035EC62EF2432A6E46A49791 /* PBXTargetDependency */,
+
+			);
+			name = Mornix;
+			productName = Mornix;
+			productReference = B8DDA9F1B5E510EFB1A71959 /* Mornix.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EB9DA3A6AC12F3FD07E998F4 /* MornixWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B823E10C6E056C53C033C6C /* Build configuration list for PBXNativeTarget "MornixWidgets" */;
+			buildPhases = (
+				53E9E5B9A8B02433E170DFD0 /* Sources */,
+				F888F7675914A6581B8F07F0 /* Frameworks */,
+				7578C44AD409428B9D02BE68 /* Resources */,
+
+			);
+			buildRules = (
+			);
+			dependencies = (
+
+			);
+			name = MornixWidgets;
+			productName = MornixWidgets;
+			productReference = 269ED25832BEF2801997BA3E /* MornixWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		049D6D4F06504510E7D05405 /* MornixTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D4D8A4D770017AE932868E94 /* Build configuration list for PBXNativeTarget "MornixTests" */;
+			buildPhases = (
+				98FEB4F70AB87B2918D9CD37 /* Sources */,
+				683D70454E42AEA3E7A6D377 /* Frameworks */,
+				8991DA0954A6B109782999D3 /* Resources */,
+
+			);
+			buildRules = (
+			);
+			dependencies = (
+
+			);
+			name = MornixTests;
+			productName = MornixTests;
+			productReference = 72C30C7592C1A1D08FB6A824 /* MornixTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		1F51A172B38E26811E972D73 /* MornixUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B7F789CB122DAB132712EB45 /* Build configuration list for PBXNativeTarget "MornixUITests" */;
+			buildPhases = (
+				C561107F28AD25E94AB0063E /* Sources */,
+				2B8724C83A51CD9D6FF5C0C0 /* Frameworks */,
+				BD7DF9CD2C21E92A366708B7 /* Resources */,
+
+			);
+			buildRules = (
+			);
+			dependencies = (
+
+			);
+			name = MornixUITests;
+			productName = MornixUITests;
+			productReference = 8084697E9956673A70D2E690 /* MornixUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		98F54143AB4E86B28C3AFEE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+				8C8F723A7217DD93DDA75359 = {
+					CreatedOnToolsVersion = 27.3;
+				};
+				EB9DA3A6AC12F3FD07E998F4 = {
+					CreatedOnToolsVersion = 27.3;
+				};
+				049D6D4F06504510E7D05405 = {
+					CreatedOnToolsVersion = 27.3;
+				};
+				1F51A172B38E26811E972D73 = {
+					CreatedOnToolsVersion = 27.3;
+				};
+				};
+			};
+			buildConfigurationList = 3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "Mornix" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 9BA62AACF9AABB98774F6F65 /* <group> */;
+			productRefGroup = 5151B46607EBC8890D8DFCC2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8C8F723A7217DD93DDA75359 /* Mornix */,
+				EB9DA3A6AC12F3FD07E998F4 /* MornixWidgets */,
+				049D6D4F06504510E7D05405 /* MornixTests */,
+				1F51A172B38E26811E972D73 /* MornixUITests */,
+
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7E680931479EEE7F86A92F9E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E4FD77BE68EE04F4D7D89295 /* Assets.xcassets in Resources */,
+				E21B858AA97C171548CF59C1 /* InfoPlist.xcstrings in Resources */,
+				DD202CBD89357758A1AC54A0 /* Localizable.xcstrings in Resources */,
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7578C44AD409428B9D02BE68 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0EACB568CE9CACA1E9D2399B /* Assets.xcassets in Resources */,
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8991DA0954A6B109782999D3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BD7DF9CD2C21E92A366708B7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		27703F5179AF8E1215CA8B2D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A4CEB3F6A7852E6B85C8BDE5 /* MornixApp.swift in Sources */,
+				AB3ABAA5C4515F79DF1BBC20 /* MxRootTabView.swift in Sources */,
+				ED4683BA8E9233CE75DE16E9 /* AdBannerView.swift in Sources */,
+				9E666449F30AAAEFDBA9050F /* MxColor.swift in Sources */,
+				0C07FA2291A8EE2C32C5C8DB /* MxFont.swift in Sources */,
+				4DEB5663ED7ACF69A8C09FB5 /* MxPageScaffold.swift in Sources */,
+				99D4A9C197F46073B13C9DB3 /* MxSpacing.swift in Sources */,
+				99F3341BBA77E70AEBA82A11 /* AlarmListView.swift in Sources */,
+				ECCE1D5664C2B2170ED4AD6B /* SettingsView.swift in Sources */,
+				6C86079A21326D03850A56B5 /* StopwatchView.swift in Sources */,
+				FBAA87FF0AACE8D5EA8795C8 /* WorldClockView.swift in Sources */,
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		53E9E5B9A8B02433E170DFD0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C56ADAC270019027E7E568B7 /* MxColor.swift in Sources */,
+				5354A28FFF3269EBD31205BD /* MxFont.swift in Sources */,
+				C0B151FD40F8094394146636 /* MxSpacing.swift in Sources */,
+				063C397082D5C2C55261E279 /* MornixWidgets.swift in Sources */,
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		98FEB4F70AB87B2918D9CD37 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2A992DA5662ABF58EC8AA143 /* AdBannerTests.swift in Sources */,
+				EB2AD41249B227DD877CEA84 /* DesignTokenTests.swift in Sources */,
+				CFF1E83973815E74588A5D49 /* DesignTypeAndSpacingTests.swift in Sources */,
+				21F0B8EE53E1CF3D3DD3DC4D /* LocalizationTests.swift in Sources */,
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C561107F28AD25E94AB0063E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */,
+
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		035EC62EF2432A6E46A49791 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EB9DA3A6AC12F3FD07E998F4 /* MornixWidgets */;
+			targetProxy = C3909A82D973966AAD95E4E3 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		855D4B0C75ECD556474FD8F5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				MX_ADS = 1;
+				MX_ADS_0 = "";
+				MX_ADS_1 = ENABLE_ADS;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(MX_ADS_$(MX_ADS))";
+				SWIFT_OPTIMIZATION_LEVEL = -Onone;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		4E74312DBBD620AE1CB5D771 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ENABLE_TESTABILITY = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = s;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				MX_ADS = 1;
+				MX_ADS_0 = "";
+				MX_ADS_1 = ENABLE_ADS;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(MX_ADS_$(MX_ADS))";
+				SWIFT_OPTIMIZATION_LEVEL = -O;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		255739DEC7F3FAA6D1C8861E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "Mornix/Resources/Info.plist";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mornix;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+			};
+			name = Debug;
+		};
+		A2F9F2AF03DB75AED2430C5A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				INFOPLIST_FILE = "Mornix/Resources/Info.plist";
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Mornix;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+			};
+			name = Release;
+		};
+		CD271D86C3E1656CCDC59321 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = "MornixWidgets/Info.plist";
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+			};
+			name = Debug;
+		};
+		6BD8467B00F1692AAD653F6A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = "MornixWidgets/Info.plist";
+				SKIP_INSTALL = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+			};
+			name = Release;
+		};
+		03E6FC40517234FB094CD3BF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mornix.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mornix";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+			name = Debug;
+		};
+		0854F004F2CC2CB2E1F7F291 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mornix.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mornix";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+			};
+			name = Release;
+		};
+		C954FEABB9B1095CCC7CAE6F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TEST_TARGET_NAME = Mornix;
+			};
+			name = Debug;
+		};
+		09FEC01481E2749A49EE0EE8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				TEST_TARGET_NAME = Mornix;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1E2DA64636B5CB441F1AD1AE /* Build configuration list for PBXNativeTarget "Mornix" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				255739DEC7F3FAA6D1C8861E /* Debug */,
+				A2F9F2AF03DB75AED2430C5A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4B823E10C6E056C53C033C6C /* Build configuration list for PBXNativeTarget "MornixWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CD271D86C3E1656CCDC59321 /* Debug */,
+				6BD8467B00F1692AAD653F6A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D4D8A4D770017AE932868E94 /* Build configuration list for PBXNativeTarget "MornixTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				03E6FC40517234FB094CD3BF /* Debug */,
+				0854F004F2CC2CB2E1F7F291 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B7F789CB122DAB132712EB45 /* Build configuration list for PBXNativeTarget "MornixUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C954FEABB9B1095CCC7CAE6F /* Debug */,
+				09FEC01481E2749A49EE0EE8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3D29D9F3A882C4202964FB56 /* Build configuration list for PBXProject "Mornix" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				855D4B0C75ECD556474FD8F5 /* Debug */,
+				4E74312DBBD620AE1CB5D771 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+}
