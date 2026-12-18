@@ -1,0 +1,31 @@
+// Template for the per-machine, never-committed build overrides.
+//
+// Install it as:
+//
+//     cp Config/Local.xcconfig.example Mornix.xcodeproj/xcuserdata/Local.xcconfig
+//
+// `xcuserdata/` is excluded by .gitignore, and Config/Debug.xcconfig pulls that
+// file in with an optional `#include?`, so it only affects Debug builds on this
+// one machine and is never committed.
+//
+// WHEN YOU NEED THE FLAG BELOW
+//
+// On some macOS configurations nested sandbox-exec is disabled and the Swift
+// compiler cannot expand external macros (@State, @Observable, ...):
+//
+//     external macro implementation type 'SwiftUIMacros.StateMacro' could not be found
+//
+// If your build shows that error, keep the flag. On a machine without that
+// restriction the build works either way — the flag is harmless there. It only
+// changes how the compiler process itself is hosted; no product code is
+// affected.
+//
+// OTHER LOCAL OVERRIDES
+//
+// Add any other strictly-local setting below the flag, for example a team:
+//
+//     DEVELOPMENT_TEAM = XXXXXXXXXX
+//
+// Debug only. Never put release-affecting settings here.
+
+OTHER_SWIFT_FLAGS = $(inherited) -disable-sandbox

@@ -30,6 +30,10 @@ Packages/
 .AppleDouble
 .LSOverride
 
+# Python
+__pycache__/
+*.pyc
+
 # Editors
 .idea/
 *.swp

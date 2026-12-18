@@ -1,0 +1,232 @@
+import Foundation
+import Testing
+@testable import Mornix
+
+/// `AlarmStore`: save rules, the toggle guard, JSON persistence and deletion
+/// (brief §3.8, §3.9, §4.6, §6.1 "存储与保存").
+@Suite("AlarmStore")
+struct AlarmStoreTests {
+    private let cal = TestClock.calendar()
+    /// Fixed "now": Monday 2026-01-05 15:00 New York.
+    private let now = TestClock.date(2026, 1, 5, 15, 0)
+
+    private func makeStore(fileURL: URL? = nil) -> AlarmStore {
+        AlarmStore(fileURL: fileURL, now: { TestClock.date(2026, 1, 5, 15, 0) }, calendar: cal)
+    }
+
+    private func tempFile() -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("mornix-tests-\(UUID().uuidString)", isDirectory: true)
+        return dir.appendingPathComponent("alarms.json")
+    }
+
+    private func draft(hour: Int, _ minute: Int = 0, repeat: AlarmRepeat = .daily,
+                       weekdays: Set<Weekday> = [], targetDate: CalendarDate? = nil,
+                       label: String = "晨会") -> AlarmDraft {
+        AlarmDraft(hour: hour, minute: minute, label: label, repeat: `repeat`, weekdays: weekdays,
+                   snooze: true, sound: .system, targetDate: targetDate)
+    }
+
+    // MARK: - Save rules
+
+    @Test("a new alarm is saved switched on")
+    func newAlarmIsEnabled() {
+        let store = makeStore()
+        let saved = store.save(draft(hour: 7))
+        #expect(saved?.enabled == true)
+        #expect(store.alarms.count == 1 && store.alarms[0].enabled == true)
+    }
+
+    @Test("saving an edited alarm that was switched off leaves it switched off")
+    func editingDisabledAlarmStaysDisabled() {
+        let store = makeStore()
+        let first = store.save(draft(hour: 7))!
+        #expect(store.setEnabled(false, id: first.id))
+
+        var edited = draft(hour: 8)
+        edited.label = "renamed"
+        let second = store.save(edited, id: first.id)
+        #expect(second?.id == first.id)
+        #expect(second?.enabled == false, "editing must not rewrite the switch state")
+        #expect(second?.label == "renamed")
+        #expect(store.alarms.count == 1)
+    }
+
+    @Test("saving clears rangAt (a save is a fresh schedule)")
+    func savingClearsRangAt() {
+        let store = makeStore()
+        let rang = AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .once,
+                               targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                               enabled: false, rangAt: TestClock.date(2026, 1, 5, 7))
+        store.upsert(rang)
+        #expect(store.alarm(id: rang.id)?.rangAt != nil)
+
+        let saved = store.save(draft(hour: 7, repeat: .once,
+                                     targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: rang.id)
+        #expect(saved?.rangAt == nil)
+        #expect(store.alarm(id: rang.id)?.rangAt == nil)
+    }
+
+    @Test("a custom repeat with no weekday is not saved")
+    func customWithNoWeekdayIsNotSaved() {
+        let store = makeStore()
+        #expect(store.save(draft(hour: 7, repeat: .custom, weekdays: [])) == nil)
+        #expect(store.alarms.isEmpty)
+    }
+
+    @Test("a 'weekdays' repeat derives Monday–Friday; 'weekends' derives Sat+Sun; 'once'/'daily' derive none")
+    func weekdaysDerivedFromRepeatType() {
+        let store = makeStore()
+        let weekdays = store.save(draft(hour: 7, repeat: .weekdays, weekdays: [.sunday]))!
+        #expect(weekdays.weekdays == Weekday.workweek, "the stray Sunday is replaced by the derived set")
+        let weekends = store.save(draft(hour: 8, repeat: .weekends))!
+        #expect(weekends.weekdays == Weekday.weekendDays)
+        #expect(store.save(draft(hour: 9, repeat: .once, targetDate: CalendarDate(year: 2026, month: 1, day: 6)))?.weekdays == [])
+        #expect(store.save(draft(hour: 10, repeat: .daily))?.weekdays == [])
+    }
+
+    @Test("a repeating alarm never keeps a target date")
+    func repeatingAlarmHasNoTargetDate() {
+        let store = makeStore()
+        let saved = store.save(draft(hour: 7, repeat: .daily, targetDate: CalendarDate(year: 2026, month: 1, day: 9)))
+        #expect(saved?.targetDate == nil)
+    }
+
+    @Test("the list is sorted by time of day ascending")
+    func listSortedByTime() {
+        let store = makeStore()
+        _ = store.save(draft(hour: 18))
+        _ = store.save(draft(hour: 6, 30))
+        _ = store.save(draft(hour: 7))
+        #expect(store.alarms.map(\.hour) == [6, 7, 18])
+    }
+
+    // MARK: - Toggle guard (brief §3.9)
+
+    @Test("an expired one-time alarm cannot be switched on; it stays off")
+    func expiredCannotBeEnabled() {
+        let store = makeStore()
+        let a = store.save(draft(hour: 7, repeat: .once, targetDate: CalendarDate(year: 2026, month: 1, day: 5)))!
+        // It was saved "on" but 07:00 today has passed by 15:00; switch it off, then try on.
+        store.upsert(AlarmRecord(id: a.id, hour: 7, minute: 0, label: "x", repeat: .once,
+                                 targetDate: a.targetDate, enabled: false))
+        #expect(!store.setEnabled(true, id: a.id))
+        #expect(store.alarm(id: a.id)?.enabled == false, "the switch must not flip")
+        #expect(store.blockedReason(for: a.id) == .expired)
+    }
+
+    @Test("a one-time alarm that already rang cannot be switched on")
+    func rangCannotBeEnabled() {
+        let store = makeStore()
+        let a = store.save(draft(hour: 7, repeat: .once, targetDate: CalendarDate(year: 2026, month: 1, day: 6)))!
+        store.upsert(AlarmRecord(id: a.id, hour: 7, minute: 0, label: "x", repeat: .once,
+                                 targetDate: a.targetDate, enabled: false, rangAt: TestClock.date(2026, 1, 5, 9)))
+        #expect(!store.setEnabled(true, id: a.id))
+        #expect(store.alarm(id: a.id)?.enabled == false)
+        #expect(store.blockedReason(for: a.id) == .rang)
+    }
+
+    @Test("a custom repeat with no weekday cannot be switched on")
+    func noWeekdayCannotBeEnabled() {
+        let store = makeStore()
+        let a = AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .custom, weekdays: [], enabled: false)
+        store.upsert(a)
+        #expect(!store.setEnabled(true, id: a.id))
+        #expect(store.alarm(id: a.id)?.enabled == false)
+        #expect(store.blockedReason(for: a.id) == .noRingTime)
+    }
+
+    @Test("an alarm with a next occurrence switches on and off normally")
+    func normalAlarmToggles() {
+        let store = makeStore()
+        let a = store.save(draft(hour: 18))!
+        #expect(store.setEnabled(false, id: a.id))
+        #expect(store.alarm(id: a.id)?.enabled == false)
+        #expect(store.blockedReason(for: a.id) == nil)
+        #expect(store.setEnabled(true, id: a.id))
+        #expect(store.alarm(id: a.id)?.enabled == true)
+    }
+
+    // MARK: - Persistence
+
+    @Test("alarms round-trip through JSON unchanged")
+    func jsonRoundTrip() {
+        let url = tempFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = makeStore(fileURL: url)
+        _ = store.save(draft(hour: 7, repeat: .weekdays))
+        _ = store.save(draft(hour: 18, 30, repeat: .custom, weekdays: [.monday, .sunday], label: "周末  alarm \"quoted\""))
+        let once = store.save(draft(hour: 6, 15, repeat: .once, targetDate: CalendarDate(year: 2026, month: 1, day: 6)))!
+        store.upsert(AlarmRecord(id: once.id, hour: 6, minute: 15, label: "x", repeat: .once,
+                                 targetDate: once.targetDate, enabled: false, snooze: false,
+                                 rangAt: TestClock.date(2026, 1, 5, 6, 15)))
+
+        let reloaded = makeStore(fileURL: url)
+        #expect(reloaded.alarms == store.alarms)
+    }
+
+    @Test("a corrupt alarms.json falls back to an empty list and does not crash")
+    func corruptFileFallsBackToEmpty() {
+        let url = tempFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? "{ this is not json".data(using: .utf8)!.write(to: url)
+
+        let store = AlarmStore(fileURL: url, now: { TestClock.date(2026, 1, 5, 15, 0) }, calendar: cal)
+        #expect(store.alarms.isEmpty)
+        // And the store still works afterwards: the next save replaces the bad file.
+        #expect(store.save(draft(hour: 7)) != nil)
+        #expect(AlarmStore(fileURL: url, now: { TestClock.date(2026, 1, 5, 15, 0) }, calendar: cal).alarms.count == 1)
+    }
+
+    @Test("a missing file starts empty; a deleted file is recreated on the next save")
+    func missingFileStartsEmpty() {
+        let url = tempFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let store = makeStore(fileURL: url)
+        #expect(store.alarms.isEmpty)
+        _ = store.save(draft(hour: 7))
+        #expect(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    // MARK: - Deletion keeps list and summary in sync
+
+    @Test("deleting an alarm removes its row and moves the summary to the next alarm")
+    func deleteSyncsListAndSummary() {
+        let store = makeStore()
+        let first = store.save(draft(hour: 18))!
+        let second = store.save(draft(hour: 19))!
+        #expect(store.nextAlarm()?.alarm.id == first.id)
+
+        store.delete(id: first.id)
+        #expect(store.alarms.map(\.id) == [second.id])
+        #expect(store.nextAlarm()?.alarm.id == second.id)
+
+        store.delete(id: second.id)
+        #expect(store.alarms.isEmpty)
+        #expect(store.nextAlarm() == nil, "summary must report no next alarm once the list is empty")
+    }
+
+    @Test("deleting an unknown id is a no-op")
+    func deleteUnknownId() {
+        let store = makeStore()
+        _ = store.save(draft(hour: 7))
+        store.delete(id: UUID())
+        #expect(store.alarms.count == 1)
+    }
+
+    // MARK: - Summary
+
+    @Test("nextAlarm picks the soonest occurrence among all enabled alarms")
+    func nextAlarmPicksSoonest() {
+        let store = makeStore()
+        let evening = store.save(draft(hour: 18))!
+        let later = store.save(draft(hour: 19))!
+        let tomorrow = store.save(draft(hour: 7, repeat: .once, targetDate: CalendarDate(year: 2026, month: 1, day: 6)))!
+        #expect(store.nextAlarm()?.alarm.id == evening.id, "18:00 today is sooner than 19:00 today and 07:00 tomorrow")
+        store.delete(id: evening.id)
+        #expect(store.nextAlarm()?.alarm.id == later.id, "19:00 today is still sooner than 07:00 tomorrow")
+        store.delete(id: later.id)
+        #expect(store.nextAlarm()?.alarm.id == tomorrow.id)
+    }
+}

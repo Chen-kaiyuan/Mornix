@@ -8,13 +8,23 @@ enum MxTab: String, CaseIterable, Hashable {
     case stopwatch
     case settings
 
-    var titleKey: LocalizedStringKey {
+    /// Localisation key of the tab's title.
+    ///
+    /// A plain `String` key, resolved through `MxAppLanguage` (see `title`),
+    /// not a `LocalizedStringKey`: the latter is resolved by SwiftUI in the
+    /// *system* language and would ignore the app's own language setting.
+    var titleKey: String {
         switch self {
         case .alarms: "tab.alarms"
         case .clock: "tab.clock"
         case .stopwatch: "tab.stopwatch"
         case .settings: "tab.settings"
         }
+    }
+
+    /// The title in `language`.
+    func title(in language: MxAppLanguage) -> String {
+        language.string(titleKey, in: .main)
     }
 
     var systemImage: String {
@@ -50,6 +60,7 @@ enum MxTab: String, CaseIterable, Hashable {
 /// and leave the button unlabelled.
 struct MxRootTabView: View {
     @State private var selection: MxTab
+    @Environment(\.mx.language) private var language
 
     init(initialTab: MxTab = .alarms) {
         _selection = State(initialValue: initialTab)
@@ -58,7 +69,7 @@ struct MxRootTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             ForEach(MxTab.allCases, id: \.self) { tab in
-                Tab(tab.titleKey, systemImage: tab.systemImage, value: tab) {
+                Tab(tab.title(in: language), systemImage: tab.systemImage, value: tab) {
                     tabContent(tab)
                 }
                 .accessibilityIdentifier(tab.accessibilityIdentifier)

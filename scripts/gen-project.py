@@ -49,6 +49,25 @@ Do NOT override SWIFT_ACTIVE_COMPILATION_CONDITIONS on the command line to
 turn it off: `SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited)'` leaves
 `-DENABLE_ADS` in place (the project-level definition is the top of the
 inheritance chain, so there is nothing "inherited" to fall back to).
+
+Local, per-machine build overrides (Debug only)
+-----------------------------------------------
+`Config/Debug.xcconfig` is the base configuration of the project's Debug
+configuration ONLY (Release has no base configuration, so nothing in it can
+reach a Release build). It contains a single optional include:
+
+    #include? "../Mornix.xcodeproj/xcuserdata/Local.xcconfig"
+
+`#include?` skips a missing file, so a checkout without a local file builds
+exactly as before. The local file lives under `xcuserdata/`, which .gitignore
+already excludes, so it is never committed. Its template is
+`Config/Local.xcconfig.example`. On a machine whose nested `sandbox-exec` is
+disabled (see the M0 report, deviation 1) it must contain:
+
+    OTHER_SWIFT_FLAGS = $(inherited) -disable-sandbox
+
+which lets Xcode's own Run / Test actions build without passing the flag on a
+command line.
 """
 
 import hashlib
@@ -94,7 +113,15 @@ FILE_TYPES = {
     ".json": "text.json",
     ".png": "image.png",
     ".md": "net.daringfireball.markdown",
+    ".xcconfig": "text.xcconfig",
 }
+
+# Build-setting files. `Config/Debug.xcconfig` is the base configuration of the
+# project's Debug configuration (see the header); the `.example` template is
+# listed for navigation only. Neither belongs to a target.
+BASE_CONFIG_DIR = "Config"
+BASE_CONFIG_FILE = "Config/Debug.xcconfig"
+LOCAL_CONFIG_PATH = "Mornix.xcodeproj/xcuserdata/Local.xcconfig"
 
 
 # ---------------------------------------------------------------------------
@@ -204,9 +231,11 @@ def generate():
     for key, _, _, _ in TARGETS:
         for path in scan_files(key):
             file_refs[path] = oid("file:" + path)
-    for extra in ("docs", "scripts"):
+    for extra in ("docs", "scripts", BASE_CONFIG_DIR):
         for path in scan_files(extra):
             file_refs[path] = oid("file:" + path)
+    if BASE_CONFIG_FILE not in file_refs:
+        raise RuntimeError(f"{BASE_CONFIG_FILE} is missing; it must be committed")
 
     # ---- groups ----------------------------------------------------------
     dirs = set()
@@ -260,8 +289,18 @@ def generate():
             cfg_ids[(key, cfg)] = oid(f"cfg:{key}:{cfg}")
 
     embed_phase = oid("phase:Mornix:Embed")
-    dep_id = oid("dep:Mornix->MornixWidgets")
-    proxy_id = oid("proxy:Mornix->MornixWidgets")
+    # Explicit target dependencies. Both test targets depend on the app: the
+    # unit-test target links against it (TEST_HOST / BUNDLE_LOADER) and imports
+    # its module, the UI-test target drives it (TEST_TARGET_NAME). Without the
+    # dependency the build system may start compiling the tests before the
+    # app's module exists, which fails on an empty DerivedData with
+    # "Unable to resolve module dependency: 'Mornix'".
+    DEPENDS_ON = {
+        "Mornix": "MornixWidgets",
+        "MornixTests": "Mornix",
+        "MornixUITests": "Mornix",
+    }
+    dep_ids = {key: (oid(f"dep:{key}->{on}"), oid(f"proxy:{key}->{on}")) for key, on in DEPENDS_ON.items()}
 
     # Product references
     product_ids = {key: oid("product:" + key) for key, _, _, _ in TARGETS}
@@ -313,7 +352,7 @@ def generate():
 
     top_level = [groups[k] for k in ("Mornix", "MornixWidgets", "MornixTests", "MornixUITests")
                  if k in groups]
-    for extra in ("docs", "scripts"):
+    for extra in ("docs", "scripts", BASE_CONFIG_DIR):
         if extra in groups:
             top_level.append(groups[extra])
     top_level.append(products_group)
@@ -356,23 +395,25 @@ def generate():
              "\t\t};"]
     emit("PBXCopyFilesBuildPhase", embed_phase, "\n".join(lines))
 
-    # Target dependency (App -> Widget)
-    emit("PBXContainerItemProxy", proxy_id,
-         "\n".join([
-             f"{ref(proxy_id, 'PBXContainerItemProxy')} = {{",
-             "\t\t\tisa = PBXContainerItemProxy;",
-             f"\t\t\tcontainerPortal = {ref(project_id, 'Project object')};",
-             "\t\t\tproxyType = 1;",
-             f"\t\t\tremoteGlobalIDString = {target_ids['MornixWidgets']};",
-             "\t\t\tremoteInfo = MornixWidgets;",
-             "\t\t};"]))
-    emit("PBXTargetDependency", dep_id,
-         "\n".join([
-             f"{ref(dep_id, 'PBXTargetDependency')} = {{",
-             "\t\t\tisa = PBXTargetDependency;",
-             f"\t\t\ttarget = {ref(target_ids['MornixWidgets'], 'MornixWidgets')};",
-             f"\t\t\ttargetProxy = {ref(proxy_id, 'PBXContainerItemProxy')};",
-             "\t\t};"]))
+    # Target dependencies (see DEPENDS_ON)
+    for key, on in DEPENDS_ON.items():
+        dep_id, proxy_id = dep_ids[key]
+        emit("PBXContainerItemProxy", proxy_id,
+             "\n".join([
+                 f"{ref(proxy_id, 'PBXContainerItemProxy')} = {{",
+                 "\t\t\tisa = PBXContainerItemProxy;",
+                 f"\t\t\tcontainerPortal = {ref(project_id, 'Project object')};",
+                 "\t\t\tproxyType = 1;",
+                 f"\t\t\tremoteGlobalIDString = {target_ids[on]};",
+                 f"\t\t\tremoteInfo = {on};",
+                 "\t\t};"]))
+        emit("PBXTargetDependency", dep_id,
+             "\n".join([
+                 f"{ref(dep_id, 'PBXTargetDependency')} = {{",
+                 "\t\t\tisa = PBXTargetDependency;",
+                 f"\t\t\ttarget = {ref(target_ids[on], on)};",
+                 f"\t\t\ttargetProxy = {ref(proxy_id, 'PBXContainerItemProxy')};",
+                 "\t\t};"]))
 
     # Native targets
     for key, product_name, product_type, bundle_id in TARGETS:
@@ -382,7 +423,7 @@ def generate():
         if key == "Mornix":
             phases.append(embed_phase)
             phase_names.append("Embed Foundation Extensions")
-        deps = [(dep_id, "PBXTargetDependency")] if key == "Mornix" else []
+        deps = [(dep_ids[key][0], "PBXTargetDependency")] if key in DEPENDS_ON else []
         lines = [f"{ref(tid, key)} = {{",
                  "\t\t\tisa = PBXNativeTarget;",
                  f"\t\t\tbuildConfigurationList = {ref(oid(f'cfglist:{key}'), f'Build configuration list for PBXNativeTarget \"{key}\"')};",
@@ -442,8 +483,13 @@ def generate():
             ("SWIFT_VERSION", SWIFT_VERSION),
         ]
         cid = oid(f"cfg:project:{cfg}")
+        # Base configuration: Debug only. Release gets none, so the optional
+        # local include (`#include?`) cannot leak into a Release build.
+        base = ("\t\t\tbaseConfigurationReference = "
+                f"{ref(file_refs[BASE_CONFIG_FILE], os.path.basename(BASE_CONFIG_FILE))};\n"
+                if is_debug else "")
         emit("XCBuildConfiguration", cid,
-             f"{ref(cid, cfg)} = {{\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {{\n"
+             f"{ref(cid, cfg)} = {{\n\t\t\tisa = XCBuildConfiguration;\n{base}\t\t\tbuildSettings = {{\n"
              f"{settings_block(settings)}\t\t\t}};\n\t\t\tname = {cfg};\n\t\t}};")
 
     for key, product_name, product_type, bundle_id in TARGETS:
