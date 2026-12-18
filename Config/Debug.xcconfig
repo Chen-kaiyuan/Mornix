@@ -1,0 +1,17 @@
+// Base configuration of the PROJECT's Debug configuration (set by
+// scripts/gen-project.py). The Release configuration has no base
+// configuration, so nothing in this file — nor in the optional include below —
+// can reach a Release build.
+//
+// Per-machine overrides go in a local file that is never committed. It lives
+// under Mornix.xcodeproj/xcuserdata/, which .gitignore already excludes.
+// `#include?` (with the question mark) skips the file when it does not exist,
+// so a fresh checkout builds exactly as before.
+//
+// To create your local file:
+//
+//     cp Config/Local.xcconfig.example Mornix.xcodeproj/xcuserdata/Local.xcconfig
+//
+// See docs/reports/m1-report.md (section "Xcode GUI") and the M0 report,
+// deviation 1, for why a machine may need it at all.
+#include? "../Mornix.xcodeproj/xcuserdata/Local.xcconfig"

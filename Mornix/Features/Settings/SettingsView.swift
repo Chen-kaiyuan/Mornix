@@ -1,13 +1,215 @@
 import SwiftUI
 
-/// Root view of the Settings tab. M0: title + placeholder only.
+/// Root view of the Settings tab (brief §4.7): four grouped rows — language,
+/// time format, appearance, default snooze length.
+///
+/// Every change is written to `AppSettings` (UserDefaults) the moment it is
+/// made; the root view re-reads the settings on every body evaluation, so
+/// language and hour cycle take effect immediately everywhere.
 struct SettingsView: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.mx) private var env
+
+    private var text: MxText { MxText(env) }
+
     var body: some View {
         MxPageScaffold(titleKey: "tab.settings", showsAd: false) {
-            Text("page.placeholder")
-                .mxType("body")
-                .foregroundStyle(Color.mxInk2)
-                .accessibilityIdentifier("mx.pagePlaceholder")
+            VStack(alignment: .leading, spacing: MxSpacing.sp8) {
+                group("settings.group.alarm") {
+                    snoozeRow
+                }
+                group("settings.group.general") {
+                    languageRow
+                    MxSettingsDivider()
+                    hourCycleRow
+                    MxSettingsDivider()
+                    appearanceRow
+                }
+                // The design's closing note (DESIGN.md §5: "设置页无广告位").
+                MxLocalizedText(key: "settings.note")
+                    .mxType("caption")
+                    .foregroundStyle(Color.mxInk3)
+                    .accessibilityIdentifier("mx.settings.note")
+            }
         }
+    }
+
+    /// A titled card: caption-strong heading above a `surface` card of radius 20.
+    private func group<Content: View>(_ titleKey: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: MxSpacing.sp2) {
+            MxLocalizedText(key: titleKey)
+                .mxType("caption-strong")
+                .foregroundStyle(Color.mxInk2)
+                .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                content()
+            }
+            .background(Color.mxSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+    }
+
+    // MARK: - Rows
+
+    /// Language: Follow system / 简体中文 / English.
+    private var languageRow: some View {
+        MxSettingsMenuRow(
+            titleKey: "settings.language",
+            valueKey: settings.language.titleKey,
+            id: "mx.settings.language"
+        ) {
+            ForEach(MxAppLanguage.allCases, id: \.self) { option in
+                Button(text.string(option.titleKey)) { settings.language = option }
+            }
+        }
+    }
+
+    /// Time format: Follow system / 12-hour / 24-hour.
+    private var hourCycleRow: some View {
+        MxSettingsMenuRow(
+            titleKey: "settings.hourCycle",
+            valueKey: settings.hourCycle.titleKey,
+            id: "mx.settings.hourCycle"
+        ) {
+            ForEach(HourCyclePreference.allCases, id: \.self) { option in
+                Button(text.string(option.titleKey)) { settings.hourCycle = option }
+            }
+        }
+    }
+
+    /// Appearance: Follow system / Light / Dark.
+    private var appearanceRow: some View {
+        MxSettingsMenuRow(
+            titleKey: "settings.appearance",
+            valueKey: settings.appearance.titleKey,
+            id: "mx.settings.appearance"
+        ) {
+            ForEach(AppearancePreference.allCases, id: \.self) { option in
+                Button(text.string(option.titleKey)) { settings.appearance = option }
+            }
+        }
+    }
+
+    /// Default snooze length, 1–30 minutes, with a stepper.
+    private var snoozeRow: some View {
+        HStack(alignment: .center, spacing: MxSpacing.sp4) {
+            VStack(alignment: .leading, spacing: 2) {
+                MxLocalizedText(key: "settings.snoozeMinutes")
+                    .font(.mxBody)
+                    .foregroundStyle(Color.mxInk)
+                    .accessibilityIdentifier("mx.settings.snoozeTitle")
+                Text(verbatim: String(format: text.string("settings.minutes"), settings.snoozeMinutes))
+                    .mxType("caption")
+                    .foregroundStyle(Color.mxInk2)
+                    .accessibilityIdentifier("mx.settings.snoozeValue")
+            }
+            Spacer(minLength: MxSpacing.sp4)
+            MxStepper(
+                value: Binding(
+                    get: { settings.snoozeMinutes },
+                    set: { settings.snoozeMinutes = $0 }
+                ),
+                range: AppSettings.snoozeRange,
+                accessibilityLabel: text.string("settings.snoozeMinutes"),
+                decrementId: "mx.settings.snooze.minus",
+                incrementId: "mx.settings.snooze.plus"
+            )
+        }
+        .padding(.vertical, MxSpacing.sp2 + 1)
+        .padding(.horizontal, MxSpacing.sp6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mx.settings.snoozeRow")
+    }
+}
+
+/// The hairline between two rows of a settings card (brief §4.7: `MxLine`).
+struct MxSettingsDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(Color.mxLine)
+            .frame(height: 0.5)
+            .padding(.leading, MxSpacing.sp6)
+            .accessibilityHidden(true)
+    }
+}
+
+/// One "title … value ›" row that opens a `Menu` of options. The whole row is
+/// the menu's label, so the touch target is the full row (≥ 44pt tall).
+struct MxSettingsMenuRow<Content: View>: View {
+    let titleKey: String
+    /// Localisation key of the currently selected option's name.
+    let valueKey: String
+    let id: String
+    @ViewBuilder let options: () -> Content
+
+    @Environment(\.mx.language) private var language
+
+    var body: some View {
+        Menu {
+            options()
+        } label: {
+            HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                MxLocalizedText(key: titleKey)
+                    .font(.mxBody)
+                    .foregroundStyle(Color.mxInk)
+                Spacer(minLength: MxSpacing.sp4)
+                Text(verbatim: language.string(valueKey, in: .main))
+                    .font(.mxBody)
+                    .foregroundStyle(Color.mxInk2)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color.mxInk3)
+            }
+            // The prototype's row: min-height 52, padding 9 × 16, gap 10.
+            .frame(minHeight: 34)
+            .padding(.vertical, 9)
+            .padding(.horizontal, 16)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// A 1–30 stepper built from two 44×44 buttons (brief §4.7 "用步进器"; DESIGN.md
+/// §8: touch targets ≥ 44×44). The system `Stepper` is not used because its
+/// buttons are smaller than 44pt and expose no identifiers to UI tests.
+struct MxStepper: View {
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    let accessibilityLabel: String
+    let decrementId: String
+    let incrementId: String
+
+    var body: some View {
+        HStack(spacing: MxSpacing.sp2) {
+            stepButton(systemName: "minus", id: decrementId, enabled: value > range.lowerBound) {
+                if value > range.lowerBound { value -= 1 }
+            }
+            Text(verbatim: String(value))
+                .font(.system(size: 17, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(Color.mxInk)
+                .frame(minWidth: 28)
+                .accessibilityIdentifier("mx.settings.snooze.count")
+            stepButton(systemName: "plus", id: incrementId, enabled: value < range.upperBound) {
+                if value < range.upperBound { value += 1 }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(String(value))
+    }
+
+    private func stepButton(systemName: String, id: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(enabled ? Color.mxAccentInk : Color.mxInk3)
+                .frame(width: 44, height: 44)
+                .background(Color.mxSurface2, in: Circle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .disabled(!enabled)
+        .accessibilityIdentifier(id)
     }
 }

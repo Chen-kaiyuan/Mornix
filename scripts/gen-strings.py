@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Generate Mornix/Resources/Localizable.xcstrings from a Python table.
+
+Hand-writing a large .xcstrings JSON is error-prone (one misplaced quote breaks
+the whole catalog and every localised string silently falls back to its key).
+The strings live here as (key, en, zh-Hans) tuples instead and the catalog is
+emitted with json.dump, so it is always well-formed.
+
+Re-run after editing the table:
+    python3 scripts/gen-strings.py
+"""
+
+import json
+import os
+import sys
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(REPO_ROOT, "Mornix", "Resources", "Localizable.xcstrings")
+
+# key, English, Simplified Chinese
+STRINGS = [
+    # ---- tabs & shared (M0) ----
+    ("tab.alarms", "Alarm", "闹钟"),
+    ("tab.clock", "World Clock", "世界时钟"),
+    ("tab.stopwatch", "Stopwatch", "秒表"),
+    ("tab.settings", "Settings", "设置"),
+    ("ad.label", "Ad", "广告"),
+    ("page.placeholder", "Nothing here yet — coming in a later milestone.", "这里还什么都没有，后续里程碑会填上。"),
+
+    # ---- alarms page ----
+    ("alarm.defaultLabel", "Alarm", "闹钟"),
+    ("alarm.add", "Add alarm", "新增闹钟"),
+    ("alarm.edit", "Edit alarm", "编辑闹钟"),
+    ("alarm.toggle", "Toggle", "开关"),
+    ("summary.title", "Next alarm", "下一次响铃"),
+    ("summary.none", "No active alarms", "没有启用的闹钟"),
+    ("summary.noneHint", "Tap + to add or enable an existing alarm", "点击 + 新增，或启用一个已有闹钟"),
+    ("empty.title", "No alarms yet", "还没有闹钟"),
+    ("empty.hint", "Tap + to create your first alarm", "点击 + 创建第一个闹钟"),
+
+    # ---- repeat descriptions ----
+    ("repeat.once", "Once", "仅一次"),
+    ("repeat.once.expired", "Once · Expired", "仅一次 · 已过期"),
+    ("repeat.daily", "Every day", "每天"),
+    ("repeat.weekdays", "Weekdays", "周一至周五"),
+    ("repeat.weekends", "Weekends", "周六、周日"),
+    ("repeat.custom", "Custom", "自定义"),
+    ("repeat.none", "No repeat selected", "未设置重复"),
+
+    # ---- status pills ----
+    ("pill.expired", "Expired", "已过期"),
+    ("pill.rang", "Rang", "已响"),
+    ("pill.noRepeat", "No repeat", "无重复"),
+
+    # ---- relative dates ----
+    ("date.today", "Today", "今天"),
+    ("date.tomorrow", "Tomorrow", "明天"),
+
+    # ---- sounds ----
+    ("sound.system", "Default", "默认"),
+
+    # ---- toasts ----
+    ("toast.saved", "Alarm saved", "闹钟已存储"),
+    ("toast.deleted", "Alarm deleted", "闹钟已删除"),
+    ("toast.enabled", "Alarm enabled", "闹钟已启用"),
+    ("toast.disabled", "Alarm disabled", "闹钟已停用"),
+    ("toast.needWeekday", "Select at least one weekday", "请至少选择一个星期"),
+    ("toast.cannotEnable.rang", "This alarm already rang. Edit its time to use it again", "这个闹钟已经响过，请编辑时间后再启用"),
+    ("toast.cannotEnable.expired", "This alarm has expired. Edit its time", "这个闹钟已过期，请编辑时间"),
+    ("toast.cannotEnable.noTime", "This alarm has no time to ring. Edit its repeat", "这个闹钟没有可响铃的时间，请编辑重复"),
+
+    # ---- editor ----
+    ("editor.newTitle", "New Alarm", "新增闹钟"),
+    ("editor.editTitle", "Edit Alarm", "编辑闹钟"),
+    ("editor.cancel", "Cancel", "取消"),
+    ("editor.save", "Save", "存储"),
+    ("editor.time", "Time", "时间"),
+    ("editor.repeat", "Repeat", "重复"),
+    ("editor.label", "Label", "标签"),
+    ("editor.sound", "Sound", "铃声"),
+    ("editor.snooze", "Snooze", "贪睡"),
+    ("editor.snoozeMeta", "Delay for %lld minutes after ringing", "响铃后可延迟 %lld 分钟"),
+    ("editor.delete", "Delete Alarm", "删除闹钟"),
+    ("editor.labelPlaceholder", "Label", "标签"),
+
+    # ---- confirm dialogs ----
+    ("confirm.tomorrow.title", "Set for tomorrow?", "设为明天？"),
+    ("confirm.tomorrow.message", "That time has already passed today. Set it for tomorrow at %@?", "所选时间今天已经过了。要设为明天 %@ 吗？"),
+    ("confirm.again", "Choose again", "重新选"),
+    ("confirm.tomorrow", "Tomorrow", "设为明天"),
+    ("confirm.delete.title", "Delete Alarm?", "删除闹钟？"),
+    ("confirm.delete.message", "Delete this alarm? This cannot be undone.", "确定删除这个闹钟吗？此操作无法撤销。"),
+    ("confirm.cancel", "Cancel", "取消"),
+    ("confirm.delete", "Delete", "删除"),
+
+    # ---- settings ----
+    ("settings.group.alarm", "Alarms", "闹钟"),
+    ("settings.group.general", "General", "通用"),
+    ("settings.language", "Language", "语言"),
+    ("settings.hourCycle", "Time format", "时间制式"),
+    ("settings.appearance", "Appearance", "外观"),
+    ("settings.snoozeMinutes", "Default snooze", "默认贪睡"),
+    ("settings.minutes", "%lld min", "%lld 分钟"),
+    ("settings.language.system", "Follow system", "跟随系统"),
+    ("settings.language.zh", "Simplified Chinese", "简体中文"),
+    ("settings.language.en", "English", "English"),
+    ("settings.hourCycle.system", "Follow system", "跟随系统"),
+    ("settings.hourCycle.12", "12-hour", "12 小时制"),
+    ("settings.hourCycle.24", "24-hour", "24 小时制"),
+    ("settings.appearance.system", "System", "跟随系统"),
+    ("settings.appearance.light", "Light", "浅色"),
+    ("settings.appearance.dark", "Dark", "深色"),
+    ("settings.note", "No ads on Settings", "设置页不展示广告"),
+
+    # ---- time wheel (accessibility) ----
+    ("wheel.hour", "Hours", "小时"),
+    ("wheel.minute", "Minutes", "分钟"),
+    ("wheel.period", "AM / PM", "上午 / 下午"),
+]
+
+def entry(en, zh):
+    return {
+        "localizations": {
+            "en": {"stringUnit": {"state": "translated", "value": en}},
+            "zh-Hans": {"stringUnit": {"state": "translated", "value": zh}},
+        }
+    }
+
+
+def main():
+    keys = [k for k, _, _ in STRINGS]
+    dupes = sorted({k for k in keys if keys.count(k) > 1})
+    if dupes:
+        print("duplicate keys:", dupes, file=sys.stderr)
+        return 1
+    catalog = {
+        "sourceLanguage": "en",
+        "version": "1.0",
+        "strings": {k: entry(en, zh) for k, en, zh in sorted(STRINGS)},
+    }
+    with open(OUT, "w", encoding="utf-8") as fh:
+        json.dump(catalog, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    print(f"wrote {os.path.relpath(OUT, REPO_ROOT)}: {len(STRINGS)} strings x 2 languages")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
