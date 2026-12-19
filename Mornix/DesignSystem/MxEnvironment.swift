@@ -80,6 +80,12 @@ struct MxTimeText: View {
     }
 
     static func periodSize(for token: String) -> CGFloat {
-        token == "display-clock" ? 22 : 17
+        switch token {
+        // 22pt for the alarm row's 56pt time, 36pt for the ringing page's
+        // 88pt (the design's `.ring-time small`).
+        case "display-clock": 22
+        case "display-ring": 36
+        default: 17
+        }
     }
 }

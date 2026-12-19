@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// Root view of the Settings tab (brief §4.7): four grouped rows — language,
-/// time format, appearance, default snooze length.
+/// Root view of the Settings tab (brief §4.7): grouped rows — alarm
+/// permission, default snooze length, then language, time format, appearance.
 ///
 /// Every change is written to `AppSettings` (UserDefaults) the moment it is
 /// made; the root view re-reads the settings on every body evaluation, so
 /// language and hour cycle take effect immediately everywhere.
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(AlarmAuthorization.self) private var authorization
     @Environment(\.mx) private var env
 
     private var text: MxText { MxText(env) }
@@ -15,6 +16,9 @@ struct SettingsView: View {
     var body: some View {
         MxPageScaffold(titleKey: "tab.settings", showsAd: false) {
             VStack(alignment: .leading, spacing: MxSpacing.sp8) {
+                group("settings.group.permission") {
+                    permissionRow
+                }
                 group("settings.group.alarm") {
                     snoozeRow
                 }
@@ -49,6 +53,65 @@ struct SettingsView: View {
     }
 
     // MARK: - Rows
+
+    /// Alarm permission (brief §5, M2): the state `authorizationUpdates` last
+    /// reported — named on the left, explained under it — and the one action
+    /// that state allows on the right: ask for it, or go to the system
+    /// Settings app once it has been refused. Granted has no action.
+    private var permissionRow: some View {
+        let status = authorization.state
+        return HStack(alignment: .center, spacing: MxSpacing.sp4) {
+            VStack(alignment: .leading, spacing: 2) {
+                MxLocalizedText(key: "settings.permission")
+                    .font(.mxBody)
+                    .foregroundStyle(Color.mxInk)
+                    .accessibilityIdentifier("mx.settings.permissionTitle")
+                Text(verbatim: text.string(status.titleKey))
+                    .mxType("caption")
+                    .foregroundStyle(status == .denied ? Color.mxRed : Color.mxInk2)
+                    .accessibilityIdentifier("mx.settings.permissionValue")
+            }
+            Spacer(minLength: MxSpacing.sp4)
+            if status.canRequest {
+                permissionButton("settings.permission.request", id: "mx.settings.permissionRequest",
+                                 fill: Color.mxAccent, fg: Color.mxOnAccent) {
+                    Task { await authorization.request() }
+                }
+            } else if status.needsSystemSettings {
+                permissionButton("settings.permission.openSettings", id: "mx.settings.permissionOpenSettings",
+                                 fill: Color.mxAccentSoft, fg: Color.mxAccentInk) {
+                    authorization.openSystemSettings()
+                }
+            }
+        }
+        // The row's action is 44pt tall; a state without one (granted) keeps
+        // that height so the row does not shrink between the three states —
+        // and so the row matches the snooze row below it (same layout).
+        .frame(minHeight: 44)
+        .padding(.vertical, MxSpacing.sp2 + 1)
+        .padding(.horizontal, MxSpacing.sp6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mx.settings.permissionRow")
+    }
+
+    /// The permission row's action: a capsule, 44pt tall (DESIGN.md §8: touch
+    /// targets ≥ 44×44), one line.
+    private func permissionButton(_ key: String, id: String, fill: Color, fg: Color,
+                                  action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            MxLocalizedText(key: key)
+                .font(.system(size: 15, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(fg)
+                .padding(.horizontal, MxSpacing.sp4)
+                .frame(minHeight: 44)
+                .background(fill, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityIdentifier(id)
+    }
 
     /// Language: Follow system / 简体中文 / English.
     private var languageRow: some View {

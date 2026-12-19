@@ -83,9 +83,20 @@ DEPLOYMENT_TARGET = "26.0"
 # App files that are also compiled into the widget extension (see the header):
 # the three pure token files and the asset catalog. AdBannerView and
 # MxPageScaffold are app views and stay out of the widget.
+#
+# M2 (brief §3.1 ⑤): the Live Activity is rendered by the widget extension, in
+# another process, so it must decode `AlarmAttributes<MornixAlarmMetadata>`
+# itself — the metadata type and the intents named in the alarm configuration
+# are therefore compiled into both targets. Neither may depend on any other
+# app type (no `AlarmRecord`, no `MxAppLanguage`): every string the widget
+# shows is resolved by the app before scheduling and carried in the metadata.
 SHARED_WITH_WIDGET_PREFIX = "Mornix/DesignSystem/"
 SHARED_WITH_WIDGET_NAMES = {"MxColor.swift", "MxFont.swift", "MxSpacing.swift"}
-SHARED_WITH_WIDGET_FILES = {"Mornix/Resources/Assets.xcassets"}
+SHARED_WITH_WIDGET_FILES = {
+    "Mornix/Resources/Assets.xcassets",
+    "Mornix/Core/Models/MornixAlarmMetadata.swift",
+    "Mornix/Core/Scheduling/AlarmIntents.swift",
+}
 
 # key -> (product name, product type, bundle id)
 TARGETS = [

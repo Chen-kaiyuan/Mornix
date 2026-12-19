@@ -51,6 +51,7 @@ STRINGS = [
     ("pill.expired", "Expired", "已过期"),
     ("pill.rang", "Rang", "已响"),
     ("pill.noRepeat", "No repeat", "无重复"),
+    ("pill.unscheduled", "To reschedule", "待重新调度"),
 
     # ---- relative dates ----
     ("date.today", "Today", "今天"),
@@ -116,6 +117,38 @@ STRINGS = [
     ("wheel.hour", "Hours", "小时"),
     ("wheel.minute", "Minutes", "分钟"),
     ("wheel.period", "AM / PM", "上午 / 下午"),
+
+    # ---- alarm permission (M2, brief §5) ----
+    ("settings.group.permission", "Alarm permission", "闹钟权限"),
+    ("settings.permission", "Alarms", "闹钟"),
+    ("settings.permission.notDetermined", "Not granted", "未授权"),
+    ("settings.permission.denied", "Denied", "已拒绝"),
+    ("settings.permission.authorized", "Granted", "已授权"),
+    ("settings.permission.request", "Allow alarms", "请求权限"),
+    ("settings.permission.openSettings", "Open Settings", "去系统设置"),
+    ("toast.permissionDenied", "Alarm permission is off. Allow it in Settings, then enable the alarm", "闹钟权限未开启，请到系统设置里允许后再启用"),
+
+    # ---- scheduling failures (M2, brief §3.5) ----
+    ("toast.scheduleFailed", "Couldn't schedule the alarm with the system. Try again", "无法在系统中安排这个闹钟，请重试"),
+    ("toast.limitReached", "The system's alarm limit is reached. Delete some alarms first", "系统闹钟数量已达上限，请先删除一些"),
+
+    # ---- ringing page (M2, brief §4; text follows the design's renderRing) ----
+    ("ring.brand", "MORNIX", "MORNIX"),
+    ("ring.snooze", "Snooze %lld minutes", "贪睡 %lld 分钟"),
+    ("ring.stop", "Stop", "停止"),
+    ("ring.once", "Once", "仅一次"),
+    ("ring.noAds", "No ads during ringing, stop, or snooze", "响铃与停止 / 贪睡流程不展示广告"),
+    ("ring.snoozing", "Snoozing · %@", "贪睡中 · %@"),
+    ("ring.paused", "Paused", "已暂停"),
+
+    # ---- text handed to AlarmKit (already resolved in the app's language, brief §3.2 route B) ----
+    ("alarm.activity.title", "Alarm", "闹钟"),
+    ("alarm.activity.snoozing", "Snoozing", "贪睡中"),
+    ("alarm.activity.paused", "Paused", "已暂停"),
+    ("alarm.activity.pause", "Pause", "暂停"),
+    ("alarm.activity.resume", "Resume", "继续"),
+    ("alarm.activity.snoozeButton", "Snooze", "贪睡"),
+    ("alarm.activity.stopButton", "Stop", "停止"),
 ]
 
 def entry(en, zh):

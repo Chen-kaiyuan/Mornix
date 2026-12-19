@@ -178,8 +178,10 @@ struct AdBannerTests {
         let size = CGSize(width: 393, height: 852)
         let adLight = UIColor(named: "MxAd", in: .main, compatibleWith: UITraitCollection(userInterfaceStyle: .light))!
         func hosted(_ root: some View) -> some View {
-            root
-                .environment(AlarmStore(fileURL: nil))
+            let store = AlarmStore(fileURL: nil)
+            return root
+                .m2TestEnvironment(store: store)
+                .environment(store)
                 .environment(AppSettings(defaults: UserDefaults(suiteName: "mx-tests-adbanner")!))
                 .environment(ToastCenter())
                 .environment(\.mx, MxEnvironmentValues(language: .en, hourCycle: .h24))

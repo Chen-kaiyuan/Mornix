@@ -11,6 +11,8 @@ struct AlarmRowView: View {
     let onEdit: () -> Void
 
     @Environment(AlarmStore.self) private var store
+    @Environment(AlarmScheduler.self) private var scheduler
+    @Environment(AlarmRuntimeState.self) private var runtime
     @Environment(ToastCenter.self) private var toast
     @Environment(\.mx) private var env
 
@@ -22,8 +24,14 @@ struct AlarmRowView: View {
 
     var body: some View {
         let now = store.now()
-        let meta = AlarmPresentation.metaText(for: alarm, now: now, calendar: store.calendar, locale: text.locale)
-        let pill = AlarmPresentation.statusPill(for: alarm, now: now, calendar: store.calendar)
+        // A snoozing or paused alarm shows that instead of its repeat line
+        // (AGENT-GUIDE §2.2 V5-8): it is what the user needs to know now.
+        let meta = liveMeta(now: now)
+            ?? AlarmPresentation.metaText(for: alarm, now: now, calendar: store.calendar, locale: text.locale)
+        // Waiting to be scheduled again outranks the derived pills: it is what
+        // the system says now (brief §3.4, last row).
+        let pill = runtime.isUnscheduled(alarm.id) ? .unscheduled
+            : AlarmPresentation.statusPill(for: alarm, now: now, calendar: store.calendar)
         HStack(alignment: .center, spacing: MxSpacing.sp4) {
             Button(action: onEdit) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -66,16 +74,54 @@ struct AlarmRowView: View {
         // edit button is what tests address (mx.alarm.row).
     }
 
-    /// The switch. Switching ON is refused — and explained with a toast — for
-    /// an alarm that has no next occurrence (brief §3.9).
+    /// The row's meta line while the alarm is live in the system: "Snoozing ·
+    /// 8:12" or "Paused" (brief §3.4). `nil` for a merely scheduled alarm.
+    private func liveMeta(now: Date) -> String? {
+        switch runtime.state(of: alarm.id) {
+        case .snoozing(let fireDate):
+            let remaining = max(0, fireDate.timeIntervalSince(now))
+            return String(format: text.string("ring.snoozing"), Self.remaining(remaining))
+        case .paused:
+            return text.string("ring.paused")
+        case .alerting, nil:
+            return nil
+        }
+    }
+
+    /// `m:ss` under an hour, `h:mm:ss` from an hour up.
+    static func remaining(_ interval: TimeInterval) -> String {
+        let total = Int(interval.rounded(.up))
+        return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
+    }
+
+    /// The switch. Switching goes to the system through the scheduler, which
+    /// asks for the permission the first time an alarm is switched on (brief
+    /// §5) and rolls the switch back if the system refuses. An alarm with no
+    /// next occurrence is refused before any system call — and explained with
+    /// a toast (brief §3.9).
     private var binding: Binding<Bool> {
         Binding(
             get: { alarm.enabled },
             set: { wantsOn in
-                if store.setEnabled(wantsOn, id: alarm.id) {
-                    toast.show(wantsOn ? "toast.enabled" : "toast.disabled")
-                } else if let reason = store.blockedReason(for: alarm.id) {
+                // Asked before the scheduler, which would otherwise refuse
+                // silently: the scheduler's `guard store.setEnabled` returns
+                // without a word when the store says no.
+                if wantsOn, let reason = store.blockedReason(for: alarm.id) {
                     toast.show(reason.messageKey)
+                    return
+                }
+                Task { @MainActor in
+                    do {
+                        try await scheduler.setEnabled(wantsOn, id: alarm.id)
+                        toast.show(wantsOn ? "toast.enabled" : "toast.disabled")
+                    } catch {
+                        // Read the key before clearing: which failure decides
+                        // the toast — the limit and a refused permission each
+                        // have their own.
+                        let key = scheduler.lastFailure?.messageKey ?? AlarmScheduler.Failure.failed.messageKey
+                        scheduler.acknowledgeFailure()
+                        toast.show(key)
+                    }
                 }
             }
         )
