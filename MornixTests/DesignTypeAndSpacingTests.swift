@@ -221,9 +221,20 @@ struct DesignSpacingTests {
     /// the page title, in points, when the scaffold is hosted in a container
     /// `width` points wide.
     ///
-    /// The title glyph's own left bearing puts its ink a fraction of a point
-    /// right of the text's origin (measured: 16.5 and 20.5), so the value is
-    /// `margin … margin + 1`, not exactly the margin.
+    /// Rendered at 1x on purpose. At a finer scale the reading depends on the
+    /// device, not on the layout: the title's first glyph, `A`, is drawn with
+    /// anti-aliasing around its text origin, and where the first column
+    /// dark enough to count as ink falls is a matter of the bitmap's scale
+    /// and the screen's. Measured on one 3x device (M4 review probe):
+    /// 1x → 16.0 / 20.0, 2x → 15.5 / 19.5, 3x → 15.67 / 19.67; the same
+    /// 2x bitmap on a 2x device (the M3 run) read 16.5 / 20.5. The margin
+    /// itself is right in every case (`MxPageLayout.pageMargin(forWidth:)`
+    /// is a pure value and `pageMargins` tests it); only the reading moved.
+    /// At 1x a pixel is a whole point, so the first ink column is the
+    /// origin's own pixel and the reading is `margin` exactly, whatever the
+    /// screen.
+    ///
+    /// The assertion keeps its `margin … margin + 1` window.
     @MainActor
     private func titleInset(width: CGFloat) -> CGFloat {
         let root = MxPageScaffold(titleKey: "tab.alarms", showsAd: false) { Color.red.frame(height: 40) }
@@ -248,7 +259,9 @@ struct DesignSpacingTests {
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         container.view.layoutIfNeeded()
         guard host.view.frame.width == width else { return -2 }
-        let scale: CGFloat = 2
+        // 1x, so the reading does not move with the device's scale (see the
+        // doc comment): measured 16.0 / 20.0 on a 3x device.
+        let scale: CGFloat = 1
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         let image = UIGraphicsImageRenderer(bounds: host.view.bounds, format: format)
