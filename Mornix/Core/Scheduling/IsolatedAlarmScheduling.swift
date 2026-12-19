@@ -58,10 +58,16 @@ final class IsolatedAlarmScheduling: AlarmScheduling {
     /// How long a snooze countdown started here runs for (the default snooze).
     var snoozeSeconds: TimeInterval = 9 * 60
 
+    /// Ids whose `schedule` is refused, as the real system refuses an alarm
+    /// past its limit. `-mxSeed alarm-states` uses it for the row that is
+    /// waiting to be scheduled again (待重新调度).
+    var refusedIDs: Set<UUID> = []
+
     private var alarmContinuation: AsyncStream<[Alarm]>.Continuation?
     private var authContinuation: AsyncStream<AlarmManager.AuthorizationState>.Continuation?
 
     func schedule(id: UUID, configuration: AlarmManager.AlarmConfiguration<MornixAlarmMetadata>) async throws {
+        if refusedIDs.contains(id) { throw AlarmManager.AlarmError.maximumLimitReached }
         alarmsList.removeAll { $0.id == id }
         alarmsList.append(SystemAlarmFixture.alarm(id: id, state: .scheduled))
     }

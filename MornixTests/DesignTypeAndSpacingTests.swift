@@ -194,4 +194,100 @@ struct DesignSpacingTests {
         #expect(MxSpacing.pageMargin == 20)
         #expect(MxSpacing.pageMarginNarrow == 16)
     }
+
+    /// The compact margin reaches the page (DESIGN.md §8: 16 up to 375pt,
+    /// 20 from 376pt). A real `MxPageScaffold` is hosted in a container of
+    /// each width and the title's leading inset is measured from the pixels
+    /// of the laid-out hierarchy — the first column of the page title that
+    /// differs from the page background.
+    ///
+    /// Neither of the brief's two suggested ways works, so this is a third:
+    /// the `mx.pageTitle` accessibility identifier is not exposed on any
+    /// UIKit view (SwiftUI keeps it in its own accessibility tree), and
+    /// `ImageRenderer` renders a page whose root is the `GeometryReader` of
+    /// `MxPageScaffold` as bare background. `UIHostingController` is the
+    /// layout path of the app, so its committed hierarchy is what is read.
+    @Test("the page margin is 16 at 375pt and 20 at 402pt")
+    @MainActor
+    func pageMarginFollowsTheWidth() {
+        for (width, margin) in [(375.0, 16.0), (402.0, 20.0)] {
+            let got = titleInset(width: width)
+            #expect(got >= margin && got <= margin + 1,
+                    "at \(Int(width))pt the title's ink starts \(got)pt from the edge, expected \(Int(margin))pt")
+        }
+    }
+
+    /// The distance from the container's leading edge to the first ink of
+    /// the page title, in points, when the scaffold is hosted in a container
+    /// `width` points wide.
+    ///
+    /// The title glyph's own left bearing puts its ink a fraction of a point
+    /// right of the text's origin (measured: 16.5 and 20.5), so the value is
+    /// `margin … margin + 1`, not exactly the margin.
+    @MainActor
+    private func titleInset(width: CGFloat) -> CGFloat {
+        let root = MxPageScaffold(titleKey: "tab.alarms", showsAd: false) { Color.red.frame(height: 40) }
+            .environment(AlarmStore(fileURL: nil))
+            .environment(AppSettings(defaults: UserDefaults(suiteName: "mx-tests-page-margin")!))
+            .environment(ToastCenter())
+            .environment(\.mx, MxEnvironmentValues(language: .en, hourCycle: .h24))
+        let host = UIHostingController(rootView: root)
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            return -1
+        }
+        let window = UIWindow(windowScene: scene)
+        let container = UIViewController()
+        let box = UIView()
+        box.frame = CGRect(x: 0, y: 0, width: width, height: 600)
+        container.view.addSubview(box)
+        box.addSubview(host.view)
+        host.view.frame = box.bounds
+        window.rootViewController = container
+        window.isHidden = false
+        container.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        container.view.layoutIfNeeded()
+        guard host.view.frame.width == width else { return -2 }
+        let scale: CGFloat = 2
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        let image = UIGraphicsImageRenderer(bounds: host.view.bounds, format: format)
+            .image { _ in host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true) }
+        guard let cg = image.cgImage else { return -3 }
+        let w = cg.width, h = cg.height
+        var buf = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                            space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        func pixel(_ x: Int, _ y: Int) -> (Int, Int, Int) {
+            let i = (y * w + x) * 4
+            return (Int(buf[i]), Int(buf[i + 1]), Int(buf[i + 2]))
+        }
+        // The page background, from the top-left corner of the rendered page.
+        let bg = pixel(0, 0)
+        // Rows that hold ink, top down; the first run of them is the title.
+        var inkRows: [Int] = []
+        for y in 0..<h {
+            for x in 0..<w where abs(pixel(x, y).0 - bg.0) + abs(pixel(x, y).1 - bg.1) + abs(pixel(x, y).2 - bg.2) > 60 {
+                inkRows.append(y)
+                break
+            }
+        }
+        guard let top = inkRows.first else { return -4 }
+        // The title band ends at the first gap of more than 4px (2pt).
+        var bottom = top
+        for y in inkRows where y >= top && y - bottom <= 4 { bottom = y }
+        // The leftmost ink in the title band, skipping the first 2px of each
+        // column of the band's top/bottom edge rows (anti-aliasing of the
+        // band boundary is not an issue here: ink is ink).
+        var left = w
+        for y in top...bottom {
+            for x in 0..<w where abs(pixel(x, y).0 - bg.0) + abs(pixel(x, y).1 - bg.1) + abs(pixel(x, y).2 - bg.2) > 60 {
+                left = min(left, x)
+                break
+            }
+        }
+        return CGFloat(left) / scale
+    }
 }

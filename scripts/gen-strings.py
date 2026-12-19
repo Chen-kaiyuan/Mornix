@@ -149,6 +149,32 @@ STRINGS = [
     ("alarm.activity.resume", "Resume", "继续"),
     ("alarm.activity.snoozeButton", "Snooze", "贪睡"),
     ("alarm.activity.stopButton", "Stop", "停止"),
+
+    # ---- world clock (M3, brief appendix 2) ----
+    ("clock.add", "Add city", "添加城市"),
+    ("clock.title", "Add City", "添加城市"),
+    ("clock.searchLabel", "Search city or time zone", "搜索城市或时区"),
+    ("clock.searchPlaceholder", "For example: Tokyo", "例如：东京、 Tokyo"),
+    ("clock.noMatch", "No matching cities found", "没有找到匹配的城市"),
+    ("clock.added", "City added", "城市已添加"),
+    ("clock.addedAlready", "Added", "已在列表中"),
+    ("clock.alreadyInList", "This city is already in the list", "这个城市已在列表中"),
+    ("clock.removed", "City removed", "城市已移除"),
+    ("clock.emptyTitle", "No cities yet", "还没有城市"),
+    ("clock.emptyHint", "Tap + to add one", "点击 + 添加"),
+    ("clock.today", "Today", "今天"),
+    ("clock.tomorrow", "Tomorrow", "明天"),
+    ("clock.yesterday", "Yesterday", "昨天"),
+    ("clock.remove", "Remove %@", "删除 %@"),
+
+    # ---- stopwatch (M3, brief appendix 2) ----
+    ("sw.lap", "Lap", "计次"),
+    ("sw.split", "Split", "单圈"),
+    ("sw.total", "Total", "累计"),
+    ("sw.start", "Start", "启动"),
+    ("sw.pause", "Pause", "暂停"),
+    ("sw.resume", "Resume", "继续"),
+    ("sw.reset", "Reset", "重置"),
 ]
 
 def entry(en, zh):

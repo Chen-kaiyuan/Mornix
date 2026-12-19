@@ -1,13 +1,181 @@
 import SwiftUI
 
-/// Root view of the Stopwatch tab. M0: title + placeholder only.
+/// Root view of the Stopwatch tab (M3): the elapsed time, Lap + the main
+/// button, Reset, and the lap table.
+///
+/// The digits sit still — the page never scrolls (`scrollBounceBehavior(
+/// .basedOnSize)` in `MxPageScaffold`), with 56pt above and 40pt below them
+/// (DESIGN.md §5). The time redraws with a `TimelineView` every hundredth of
+/// a second while running, and is static otherwise.
 struct StopwatchView: View {
+    @Environment(Stopwatch.self) private var stopwatch
+    @Environment(\.mx) private var env
+
+    private var text: MxText { MxText(env) }
+
     var body: some View {
         MxPageScaffold(titleKey: "tab.stopwatch", showsAd: true) {
-            Text("page.placeholder")
-                .mxType("body")
-                .foregroundStyle(Color.mxInk2)
-                .accessibilityIdentifier("mx.pagePlaceholder")
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                display
+                    .padding(.bottom, 40)
+                controls
+                if !stopwatch.laps.isEmpty {
+                    lapTable
+                        .padding(.top, MxSpacing.sp5)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.top, 56)
+        }
+    }
+
+    /// `elapsed` is a computed property: reading it does not by itself
+    /// redraw anything when the clock moves on. While running, a
+    /// `TimelineView` redraws every hundredth; paused or idle, the time is
+    /// a stored value and one draw is enough (no timer runs).
+    @ViewBuilder
+    private var display: some View {
+        if stopwatch.phase == .running {
+            TimelineView(.periodic(from: .now, by: 0.01)) { _ in
+                StopwatchDisplay(duration: stopwatch.elapsed, running: true)
+            }
+        } else {
+            StopwatchDisplay(duration: stopwatch.elapsed, running: false)
+        }
+    }
+
+    private var controls: some View {
+        VStack(spacing: MxSpacing.sp4) {
+            HStack(spacing: MxSpacing.sp4) {
+                StopwatchWideButton(key: "sw.lap", style: .secondary, enabled: stopwatch.canLap) {
+                    stopwatch.lap()
+                }
+                .accessibilityIdentifier("mx.stopwatch.lap")
+                StopwatchWideButton(key: stopwatch.mainButtonKey, style: .soft, enabled: true) {
+                    stopwatch.toggle()
+                }
+                .accessibilityIdentifier("mx.stopwatch.main")
+            }
+            StopwatchWideButton(key: "sw.reset", style: .secondary,
+                                enabled: stopwatch.elapsed > .zero) {
+                stopwatch.reset()
+            }
+            .accessibilityIdentifier("mx.stopwatch.reset")
+        }
+    }
+
+    private var lapTable: some View {
+        VStack(spacing: 0) {
+            lapRow(text.string("sw.lap"), text.string("sw.split"), text.string("sw.total"), header: true)
+            // Newest first (the prototype's `[...lapEntries].reverse()`).
+            ForEach(Array(stopwatch.laps.enumerated()).reversed(), id: \.offset) { index, lap in
+                lapRow("\(text.string("sw.lap")) \(index + 1)",
+                       StopwatchFormat.string(lap.split), StopwatchFormat.string(lap.total), header: false)
+            }
+        }
+    }
+
+    private func lapRow(_ a: String, _ b: String, _ c: String, header: Bool) -> some View {
+        HStack(spacing: 0) {
+            lapCell(a, header: header, align: .leading)
+            lapCell(b, header: header, align: .trailing)
+            lapCell(c, header: header, align: .trailing)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.mxLine)
+                .frame(height: 1)
+        }
+    }
+
+    private func lapCell(_ value: String, header: Bool, align: Alignment) -> some View {
+        Text(verbatim: value)
+            .mxType("label")
+            .monospacedDigit()
+            .foregroundStyle(Color.mxInk)
+            .frame(maxWidth: .infinity, alignment: align)
+            .padding(.vertical, 11)
+            .padding(.horizontal, MxSpacing.sp1)
+            .lineLimit(1)
+            .accessibilityIdentifier(header ? "mx.stopwatch.lapHeader" : "mx.stopwatch.lapRow")
+    }
+}
+
+/// The stopwatch's digits: `display-clock` under an hour, `display-clock-sm`
+/// from an hour up (the switch is unconditional, DESIGN.md §3), with the
+/// hundredths in `mxAccentInk` while running and only then.
+///
+/// `mxAccentInk`, not `mxAccent`: the hundredths are text, and `mxAccent`
+/// is for fills and icons only (`MxColor`, DESIGN.md §2 V5-3). Measured on
+/// the page background, `mxAccent` as text reaches a WCAG contrast of 4.08
+/// in light (below the 4.5 minimum) and 7.27 in dark, where `mxAccentInk`
+/// reaches 5.41 and 9.14 — the coordinator's decision, overriding the one
+/// mention of `MxAccent` in the M3 task list.
+struct StopwatchDisplay: View {
+    let duration: Duration
+    let running: Bool
+
+    var body: some View {
+        let parts = StopwatchFormat.parts(duration)
+        let token = parts.hasHours ? "display-clock-sm" : "display-clock"
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(verbatim: parts.main)
+                .mxType(token)
+                .foregroundStyle(Color.mxInk)
+            Text(verbatim: ".\(parts.hundredths)")
+                .mxType(token)
+                .foregroundStyle(running ? Color.mxAccentInk : Color.mxInk)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: parts.rendered))
+        .accessibilityIdentifier("mx.stopwatch.time")
+    }
+}
+
+/// One of the stopwatch's h44 buttons (DESIGN.md §4.1): radius 14, single
+/// line, full width. A disabled button keeps its size and drops to
+/// `opacity .38` — the layout never jumps (brief §5.3).
+struct StopwatchWideButton: View {
+    enum Style {
+        /// `surface` fill with a `line` stroke, `ink` text.
+        case secondary
+        /// `green-soft` fill, `green` 17/600 text: Start / Resume.
+        case soft
+    }
+
+    let key: String
+    let style: Style
+    let enabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            MxLocalizedText(key: key)
+                .font(.system(size: 17, weight: style == .soft ? .semibold : .regular))
+                .foregroundStyle(style == .soft ? Color.mxGreen : Color.mxInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    if style == .secondary {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(Color.mxLine, lineWidth: 1)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.38)
+    }
+
+    private var background: Color {
+        switch style {
+        case .secondary: .mxSurface
+        case .soft: .mxGreenSoft
         }
     }
 }

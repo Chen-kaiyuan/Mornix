@@ -8,6 +8,8 @@ struct MornixApp: App {
     private let store = AlarmStore.live()
     private let settings = AppSettings()
     private let toast = ToastCenter()
+    private let worldClock = WorldClockStore()
+    private let stopwatch = Stopwatch()
 
     /// AlarmKit wiring (M2) of the live store: one forwarding layer, the
     /// scheduler that owns every system call, the two things the system
@@ -49,8 +51,13 @@ struct MornixApp: App {
     ///   -mxLang zh|en                            app language (Settings value)
     ///   -mxHourCycle 12|24                       hour cycle (Settings value)
     ///   -mxNow <ISO-8601>                        frozen "now" for the whole app
-    ///   -mxSeed <name>                           a prepared set of alarms
-    ///   -mxEditor <state>                        open the editor in that state
+    ///   -mxSeed <name>                           a prepared set of alarms; or, for M3,
+    ///                                            world-default | world-many | world-sf |
+    ///                                            world-dubai | world-empty (world clock),
+    ///                                            alarm-states, stopwatch-idle |
+    ///                                            stopwatch-running | stopwatch-paused
+    ///   -mxEditor <state>                        open the editor in that state;
+    ///                                            citySearch:<text> opens the add-city sheet
     ///   -mxRing                                  the ring seed's alarm is ringing
     ///   -mxPermission notDetermined|denied|authorized   the Settings page's permission state
     ///
@@ -128,7 +135,14 @@ struct MornixApp: App {
     /// with the ringing page on top of both.
     private func rootTree(store: AlarmStore, settings: AppSettings, initialTab: MxTab,
                           stack: AlarmKitStack) -> some View {
-        MxToastHost {
+        // With a `world-` / `stopwatch-` seed (Debug only) the pages get the
+        // prepared object instead of the app's own. `DebugLaunchOptions`
+        // does not exist in Release, and neither does the substitution.
+        #if DEBUG
+        let worldClock = DebugLaunchOptions.worldClock ?? worldClock
+        let stopwatch = DebugLaunchOptions.stopwatch ?? stopwatch
+        #endif
+        return MxToastHost {
             MxRootTabView(initialTab: initialTab)
         }
         // `.background` before the `.environment` modifiers: with them in the
@@ -143,6 +157,8 @@ struct MornixApp: App {
         .environment(store)
         .environment(settings)
         .environment(toast)
+        .environment(worldClock)
+        .environment(stopwatch)
         .environment(stack.authorization)
         .environment(stack.scheduler)
         .environment(stack.runtime)
@@ -201,6 +217,8 @@ final class AlarmKitStack {
 final class DebugModelBox {
     var store: AlarmStore?
     var settings: AppSettings?
+    var worldClock: WorldClockStore?
+    var stopwatch: Stopwatch?
 }
 #endif
 
@@ -234,7 +252,9 @@ enum DebugLaunchOptions {
         }
     }
 
-    private static var frozenNow: Date? {
+    /// The instant `-mxNow` freezes the whole app's "now" to, or `nil`.
+    /// Read by the world clock too, so its screenshots show a fixed time.
+    static var frozenNow: Date? {
         ProcessInfo.processInfo.arguments["-mxNow"].flatMap(ISO8601DateFormatter().date(from:))
     }
 
@@ -244,9 +264,22 @@ enum DebugLaunchOptions {
     /// nothing scheduled in the real system.
     @MainActor
     static func applyRingFlag(to stack: AlarmKitStack) {
-        guard ProcessInfo.processInfo.arguments.contains("-mxRing"),
-              let isolated = stack.isolatedSystem else { return }
-        isolated.alarmsList = [SystemAlarmFixture.alarm(id: DebugSeeds.ringingID, state: .alerting)]
+        guard let isolated = stack.isolatedSystem else { return }
+        if ProcessInfo.processInfo.arguments.contains("-mxRing") {
+            isolated.alarmsList = [SystemAlarmFixture.alarm(id: DebugSeeds.ringingID, state: .alerting)]
+        }
+        // `-mxSeed alarm-states` (M2's missing row screenshots): one alarm
+        // the re-schedule is refused for, one snoozing, one paused. The
+        // states come about the way they do in the real app — the listener
+        // derives 贪睡中 / 已暂停 from the system's own alarm states, and
+        // 待重新调度 from `syncOnLaunch` refusing to re-schedule.
+        if ProcessInfo.processInfo.arguments["-mxSeed"] == "alarm-states" {
+            isolated.refusedIDs = [DebugSeeds.rescheduleID]
+            isolated.alarmsList = [
+                SystemAlarmFixture.alarm(id: DebugSeeds.snoozingID, state: .countdown, postAlert: 8 * 60),
+                SystemAlarmFixture.alarm(id: DebugSeeds.pausedID, state: .paused),
+            ]
+        }
     }
 
     /// A store with a frozen clock (`-mxNow`) and, with `-mxSeed three`, three
@@ -288,6 +321,61 @@ enum DebugLaunchOptions {
 
     /// Keeps the process's one Debug store and settings (see `store`).
     @MainActor private static let box = DebugModelBox()
+
+    /// `-mxSeed world-*`: a prepared world clock on throwaway defaults, made
+    /// once per process like `store`. `world-default` is the four default
+    /// cities on a clean store — what the UI tests launch with, so a run
+    /// never inherits the cities an earlier run left behind. `nil` without
+    /// a `world-` seed.
+    @MainActor
+    static var worldClock: WorldClockStore? {
+        if let made = box.worldClock { return made }
+        let name = ProcessInfo.processInfo.arguments["-mxSeed"] ?? ""
+        guard name.hasPrefix("world-") else { return nil }
+        let defaults = UserDefaults(suiteName: "mx-matrix-\(UUID().uuidString)")!
+        let made = WorldClockStore(defaults: defaults)
+        switch name {
+        case "world-many":
+            DebugSeeds.worldMany.forEach { made.add($0) }
+        case "world-sf":
+            DebugSeeds.worldSanFrancisco.forEach { made.add($0) }
+        case "world-dubai":
+            DebugSeeds.worldDubai.forEach { made.add($0) }
+        case "world-empty":
+            made.removeAll()
+        case "world-default":
+            break
+        default:
+            return nil
+        }
+        box.worldClock = made
+        return made
+    }
+
+    /// `-mxSeed stopwatch-*`: a stopwatch launched in a prepared state, on a
+    /// Debug clock that does not move (so `-mxNow` freezing also holds the
+    /// digits still — `ContinuousClock` itself ignores `-mxNow`). `nil`
+    /// without the argument.
+    ///
+    /// `stopwatch-idle` is a clean, idle stopwatch on throwaway defaults with
+    /// the real clock: what the UI tests launch with, so a run never resumes
+    /// a stopwatch an earlier run left running.
+    @MainActor
+    static var stopwatch: Stopwatch? {
+        if let made = box.stopwatch { return made }
+        let name = ProcessInfo.processInfo.arguments["-mxSeed"] ?? ""
+        guard name.hasPrefix("stopwatch-") else { return nil }
+        let defaults = UserDefaults(suiteName: "mx-matrix-\(UUID().uuidString)")!
+        if name == "stopwatch-idle" {
+            let made = Stopwatch(defaults: defaults)
+            box.stopwatch = made
+            return made
+        }
+        let made = Stopwatch(clock: FrozenStopwatchClock(wall: frozenNow ?? Date.now), defaults: defaults)
+        guard DebugSeeds.stopwatch(named: name, into: made) else { return nil }
+        box.stopwatch = made
+        return made
+    }
 
     static var language: MxAppLanguage? {
         switch ProcessInfo.processInfo.arguments["-mxLang"] {
@@ -339,8 +427,26 @@ enum DebugSeeds {
         case "three": three(now: now, calendar: calendar)
         case "neutral": neutral(now: now, calendar: calendar)
         case "ring", "ringNoSnooze": ring(snooze: name == "ring")
+        case "alarm-states": alarmStates(now: now, calendar: calendar)
         default: []
         }
+    }
+
+    // MARK: - Row states the M2 matrix left out
+
+    static let rescheduleID = UUID(uuidString: "77777777-7777-7777-7777-777777777777")!
+    static let snoozingID = UUID(uuidString: "88888888-8888-8888-8888-888888888888")!
+    static let pausedID = UUID(uuidString: "99999999-9999-9999-9999-999999999999")!
+
+    /// `-mxSeed alarm-states`: three enabled alarms, one per live row state
+    /// (`applyRingFlag` sets up the system side). All three repeat daily so
+    /// none of them is expired or rang.
+    static func alarmStates(now: Date, calendar: Calendar) -> [AlarmRecord] {
+        [
+            AlarmRecord(id: rescheduleID, hour: 6, minute: 15, label: "Reschedule", repeat: .daily, enabled: true),
+            AlarmRecord(id: snoozingID, hour: 7, minute: 30, label: "Snoozing", repeat: .daily, enabled: true),
+            AlarmRecord(id: pausedID, hour: 8, minute: 45, label: "Paused", repeat: .daily, enabled: true),
+        ]
     }
 
     /// One enabled weekday alarm at 07:30 with snooze: what `-mxRing` rings.
@@ -378,6 +484,90 @@ enum DebugSeeds {
                         hour: 21, minute: 0, label: "Weekend", repeat: .daily, enabled: false),
         ]
     }
+
+    // MARK: - World clock (M3)
+
+    /// The 12 cities of `-mxSeed world-many`: the four defaults plus eight
+    /// more, among them the catalogue's longest English name (San
+    /// Francisco) and its non-whole-hour zones (Kolkata, Kathmandu, Kuala
+    /// Lumpur) — the rows most likely to overflow.
+    static let worldMany: [City] = [
+        "Asia/Shanghai", "Europe/London", "America/New_York", "Australia/Sydney",
+        "America/Los_Angeles", "Asia/Kolkata", "Asia/Kathmandu", "Asia/Kuala_Lumpur",
+        "Asia/Tokyo", "Europe/Paris", "America/Sao_Paulo", "Pacific/Auckland",
+    ].compactMap(CityCatalogue.city(for:))
+
+    /// The cities `-mxSeed world-sf` adds to the four defaults: the three
+    /// default cities whose time is earlier than San Francisco's, and San
+    /// Francisco. The seeded store therefore shows five cities (New York,
+    /// 21:00, stays on after them). At 02:00Z San Francisco is 18:00 and
+    /// lands fourth — on the first screen even of the smallest phone, where
+    /// in the 12-city list it is tenth, out of a simctl capture's reach.
+    /// This is the set the "San Francisco × en × 12h on the narrow phone"
+    /// check is made on.
+    static let worldSanFrancisco: [City] = [
+        "Asia/Shanghai", "Europe/London", "Australia/Sydney", "America/Los_Angeles",
+    ].compactMap(CityCatalogue.city(for:))
+
+    /// The one city `-mxSeed world-dubai` adds to the four defaults. At the
+    /// matrix's frozen clock (02:00Z) the order is London 02:00, Dubai 06:00
+    /// (row 2), Beijing 10:00, Sydney 13:00, New York 21:00, so Dubai is on
+    /// the first screen. In English its description, "United Arab Emirates
+    /// · Today" (154.125pt), does not fit the 343pt card's 148.625pt text
+    /// column and wraps onto a second line — the `world-dubai` screenshots
+    /// (`m3-se-world-dubai-en12-*.png`) show that wrap, and the checker
+    /// asserts it from the pixels.
+    static let worldDubai: [City] = ["Asia/Dubai"].compactMap(CityCatalogue.city(for:))
+
+    // MARK: - Stopwatch (M3)
+
+    /// Puts `stopwatch` into the state of a `-mxSeed stopwatch-*` set.
+    /// Returns `false` for any other seed name.
+    ///
+    /// The clock is frozen (see `FrozenStopwatchClock`), so "running" here
+    /// means the page shows the running state with digits that hold still —
+    /// what a screenshot needs. `stopwatch-running` reads 1:05:23.45 (the
+    /// hour format); `stopwatch-paused` is paused at 3:23.10 with five laps.
+    @MainActor
+    static func stopwatch(named name: String, into stopwatch: Stopwatch) -> Bool {
+        // Exact constructions: `.seconds(3923.45)` truncates to `.44` (the
+        // Double is a hair below 3923.45), so hundredths are built from
+        // integer seconds + milliseconds.
+        func exact(_ seconds: Int64, _ hundredths: Int64) -> Duration {
+            .seconds(seconds) + .milliseconds(hundredths * 10)
+        }
+        switch name {
+        case "stopwatch-running":
+            stopwatch.debugRestore(running: true, accumulated: exact(3923, 45), laps: [])
+        case "stopwatch-paused":
+            stopwatch.debugRestore(running: false, accumulated: exact(203, 10), laps: [
+                .init(split: exact(30, 0), total: exact(30, 0)),
+                .init(split: exact(15, 0), total: exact(45, 0)),
+                .init(split: exact(55, 0), total: exact(100, 0)),
+                .init(split: exact(61, 0), total: exact(161, 0)),
+                .init(split: exact(42, 10), total: exact(203, 10)),
+            ])
+        default:
+            return false
+        }
+        return true
+    }
+}
+
+/// A `StopwatchClock` whose reading never moves (Debug only). The
+/// screenshot matrix freezes the whole app's "now" with `-mxNow`;
+/// `ContinuousClock` ignores that argument, so a seeded stopwatch is given
+/// this clock instead and its digits hold still for the capture.
+struct FrozenStopwatchClock: StopwatchClock {
+    /// The one reading every `now()` returns.
+    private let instant = ContinuousClock().now
+    let wall: Date
+
+    func now() -> any StopwatchInstant { instant }
+
+    func duration(from start: any StopwatchInstant, to end: any StopwatchInstant) -> Duration { .zero }
+
+    func wallDate() -> Date { wall }
 }
 #endif
 
