@@ -175,6 +175,22 @@ STRINGS = [
     ("sw.pause", "Pause", "暂停"),
     ("sw.resume", "Resume", "继续"),
     ("sw.reset", "Reset", "重置"),
+    ("sw.share", "Share Result", "分享成绩"),
+
+    # ---- share (M4) ----
+    ("share.title", "Share", "分享"),
+    ("share.action", "Share", "分享"),
+    ("share.copyText", "Copy text", "复制文本"),
+    ("share.clock.title", "Time Comparison", "时间对照"),
+    ("share.stopwatch.title", "Stopwatch Result", "秒表成绩"),
+    ("share.kind.clock", "World Clock", "世界时钟"),
+    ("share.kind.stopwatch", "Stopwatch", "秒表"),
+    ("share.moreLaps", "… +%lld more", "… 还有 %lld 次"),
+    ("share.app.subject", "Mornix", "Mornix"),
+    ("share.app.message", "Mornix — alarms, world clock and stopwatch", "Mornix — 闹钟、世界时钟与秒表"),
+    ("settings.share", "Share Mornix", "分享 Mornix"),
+    ("clock.share", "Share time comparison", "分享时间对照"),
+    ("toast.copied", "Copied", "已复制"),
 ]
 
 def entry(en, zh):

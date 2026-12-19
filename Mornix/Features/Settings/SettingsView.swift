@@ -18,6 +18,8 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: MxSpacing.sp8) {
                 group("settings.group.permission") {
                     permissionRow
+                    MxSettingsDivider()
+                    shareMornixRow
                 }
                 group("settings.group.alarm") {
                     snoozeRow
@@ -111,6 +113,38 @@ struct SettingsView: View {
         }
         .buttonStyle(MxPressButtonStyle())
         .accessibilityIdentifier(id)
+    }
+
+    /// "Share Mornix" (M4, brief §1 item 1, §4): a row styled like the
+    /// others whose whole label is a `ShareLink` — the system share sheet
+    /// with the App Store link, its subject the app's name and its message
+    /// the tagline. `subject:` / `message:` take `Text`, resolved here in
+    /// the app's language rather than the system's.
+    ///
+    /// The design's Support group shows this as an accent-ink link with a
+    /// chevron (`.settings-link`); the brief asks for a trailing share icon.
+    @ViewBuilder
+    private var shareMornixRow: some View {
+        ShareLink(item: MxLinks.appStore,
+                  subject: Text(verbatim: text.string("share.app.subject")),
+                  message: Text(verbatim: text.string("share.app.message"))) {
+            HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                MxLocalizedText(key: "settings.share")
+                    .font(.mxBody)
+                    .foregroundStyle(Color.mxAccentInk)
+                Spacer(minLength: MxSpacing.sp4)
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.mxInk2)
+            }
+            // The other rows' metrics: min-height 52, padding 9 × 16.
+            .frame(minHeight: 34)
+            .padding(.vertical, 9)
+            .padding(.horizontal, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityIdentifier("mx.settings.share")
     }
 
     /// Language: Follow system / 简体中文 / English.
