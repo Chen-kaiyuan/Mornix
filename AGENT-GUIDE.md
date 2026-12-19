@@ -236,7 +236,7 @@ docs/reports/    每个里程碑的自评报告
 **任务**
 1. 城市目录扩充到约 40 个：覆盖六个首发国家的主要城市 + 全球常用城市。每个城市含 `tz`（IANA 标识）、中文名、英文名、中英国家名、搜索别名。默认显示 4 个（北京、伦敦、纽约、悉尼）
 2. 世界时钟页：城市行（城市名、国家 · 日期、时间、时区偏移）、按时间排序、添加城市（搜索、去重、空结果提示）、删除
-3. 秒表页：`ContinuousClock` 驱动；启动/暂停/继续/重置；计次（单圈用时 + 累计）；≥ 60 分钟进位小时格式；百分秒用 `MxAccent` 着色
+3. 秒表页：`ContinuousClock` 驱动；启动/暂停/继续/重置；计次（单圈用时 + 累计）；≥ 60 分钟进位小时格式；百分秒用 `MxAccentInk` 着色（文字色，对比度 5.41/9.14）
 
 **验收**
 - [ ] 时区偏移用 `TimeZone` 实时计算；单元测试覆盖：伦敦冬季 GMT+0 → 显示 `UTC`、伦敦夏季 GMT+1；纽约夏/冬季不同偏移
@@ -302,26 +302,39 @@ M0 已做占位条。本里程碑把它做完整。
 1. 跑完整自评矩阵，循环到一轮零新问题
 2. 写 `docs/reports/m<N>-report.md`
 3. `git add` + `git commit`（英文提交信息）到里程碑分支
-4. `git push -u origin feat/m<N>-...`
+4. `git push -u origin feat/m<N>-...`（**协调者做**，见 §7；agent 只本地提交）
 5. **停止。不要合并。** 向协调者报告：分支名、构建结果、测试结果、矩阵扫描结果、**未做的事**、报告路径
 
 ## 7. 如何推送、开 PR、合并（协调者执行，agent 不执行）
 
 令牌保存在 macOS 钥匙串，**永远不要写进任何文件、提交、日志或命令输出**。
 
+**本机的两条事实（2026-12-19 查清）**：
+
+- **SSH 在这台机器上不可用。** `git`/`ssh` 不读 `HTTP_PROXY`，走系统代理这条不稳定路径，且非交互 shell 拿不到钥匙串里的 SSH 授权，
+  握手阶段会挂死（exit 137/143）。**不要用 `git@github.com:` 远程，不要重试 SSH。**
+- **可靠通道是 HTTPS + 沙箱代理 + 一次性 credential helper**，已封装成脚本
+  `.workbuddy-ai/scratch/git-github.sh`（在工作区目录 `/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/` 下）。
+  它在调用时从钥匙串取令牌，只存在于进程内存里。
+
 ```bash
-# 取令牌（只在变量里用，不要 echo）
-T=$(security find-generic-password -s github.com -a Chen-kaiyuan -w)
+G="/Users/chenkaiyuan/WorkBuddy AI/spaces/2026_12_17_16-45-44/.workbuddy-ai/scratch/git-github.sh"
 
-# 推送里程碑分支（SSH 远程已认证，直接 push 即可）
-git push -u origin feat/m0-skeleton
+# 推送里程碑分支（路径含空格，必须加引号）
+"$G" push origin feat/m3-clock-stopwatch
+"$G" fetch origin --prune
+"$G" ls-remote            # 查远端真实状态
 
+# 开 PR / 合并 / 删分支：GitHub REST API，传输一律用 curl（Python urllib 的 TLS 握手在本环境会超时）
+T=$(security find-generic-password -s github.com -a Chen-kaiyuan -w)   # 只在变量里用，不要 echo
 # 开 PR：POST https://api.github.com/repos/Chen-kaiyuan/Mornix/pulls
 #   {"title": "...", "head": "feat/m0-skeleton", "base": "main", "body": "..."}
 # 合并：PUT https://api.github.com/repos/Chen-kaiyuan/Mornix/pulls/<n>/merge
 #   {"merge_method": "merge"}
 # 删远程分支：DELETE https://api.github.com/repos/Chen-kaiyuan/Mornix/git/refs/heads/<branch>
 ```
+
+**任何 git / API 操作失败后，先用 `ls-remote` 或 REST API 查远端真实状态，再决定重试什么**——不要盲目重推。
 
 注意：GitHub 的 GitHub 连接器（MCP）在这个仓库里**只有读权限**，创建分支会返回 `403 Resource not accessible by integration`。读仓库状态可以用它，写操作一律走上面的 API。
 

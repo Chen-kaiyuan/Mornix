@@ -1,5 +1,20 @@
 import SwiftUI
 
+/// Page-level layout rules that depend on the width (DESIGN.md §8).
+enum MxPageLayout {
+    /// The widest page that gets the compact margin (DESIGN.md §8:
+    /// `compact | 320–375 | 页面边距 16`).
+    static let compactWidthLimit: CGFloat = 375
+
+    /// The page margin for a page `width` points wide: 16 up to and
+    /// including 375pt, 20 from 376pt up.
+    static func pageMargin(forWidth width: CGFloat) -> CGFloat {
+        // `pageMarginNarrow` is an untyped `Int` constant; the margin is
+        // spelled as a `CGFloat` here so callers never have to convert it.
+        width <= compactWidthLimit ? CGFloat(MxSpacing.pageMarginNarrow) : MxSpacing.pageMargin
+    }
+}
+
 /// Shared scaffolding for the four tab root views (brief §4.10).
 ///
 /// Structure: the page background is `MxBackground` (so light *and* dark mode
@@ -28,6 +43,25 @@ struct MxPageScaffold<Content: View, Trailing: View>: View {
     }
 
     var body: some View {
+        // The page margin follows the width the scaffold is given
+        // (DESIGN.md §8: 16 on compact widths, 20 otherwise). This is the
+        // one place the width is read: the pages themselves are width-
+        // agnostic, and nothing below has to ask.
+        //
+        // `GeometryReader` is greedy in both axes and top-left-aligns its
+        // child, so the frame below restates the scaffold's own semantics
+        // (fill the proposal, content leading at the top) instead of
+        // inheriting the reader's. `AdBannerTests.reservedHeight` and
+        // `DesignSpacingTests.pageMarginFollowsTheWidth` hold this in place.
+        GeometryReader { proxy in
+            page(margin: MxPageLayout.pageMargin(forWidth: proxy.size.width))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.mxBackground.ignoresSafeArea())
+    }
+
+    /// The scaffold proper, at a settled margin.
+    private func page(margin: CGFloat) -> some View {
         // No spacing on the column: the banner must sit flush under the
         // scroll view so that it reserves exactly its own `60 + 8pt`. The
         // title's `sp-2` gap to the content is set on the title row itself.
@@ -66,7 +100,7 @@ struct MxPageScaffold<Content: View, Trailing: View>: View {
                     .padding(.bottom, MxSpacing.sp2)
                     content()
                 }
-                .padding(.horizontal, MxSpacing.pageMargin)
+                .padding(.horizontal, margin)
                 .padding(.top, MxSpacing.sp2)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
@@ -79,8 +113,11 @@ struct MxPageScaffold<Content: View, Trailing: View>: View {
             }
             #endif
         }
+        // The column fills what it is given, with its content at the top:
+        // the frame `GeometryReader` would otherwise impose is top-left
+        // alignment at the child's ideal size, which would let the scroll
+        // view collapse and leave the banner in the middle of the page.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.mxBackground.ignoresSafeArea())
     }
 }
 

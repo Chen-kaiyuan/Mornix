@@ -86,6 +86,20 @@ enum TimeFormat {
         }
     }
 
+    /// A real instant in a given time zone (the world clock, M3): the hour and
+    /// minute on that zone's wall clock, through the same `parts` as every
+    /// other time in the app.
+    ///
+    /// The calendar is forced to gregorian with its `timeZone` set, so the
+    /// components come from the city's wall clock regardless of the device's
+    /// calendar or region settings.
+    static func parts(for date: Date, in timeZone: TimeZone, cycle: HourCycle, locale: Locale) -> Parts {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let c = cal.dateComponents([.hour, .minute], from: date)
+        return parts(hour: c.hour ?? 0, minute: c.minute ?? 0, cycle: cycle, locale: locale)
+    }
+
     /// Whether an AM/PM column is shown at all (24-hour mode has none).
     static func showsPeriod(cycle: HourCycle) -> Bool { cycle == .h12 }
 

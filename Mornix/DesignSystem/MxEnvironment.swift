@@ -85,6 +85,11 @@ struct MxTimeText: View {
         // 88pt (the design's `.ring-time small`).
         case "display-clock": 22
         case "display-ring": 36
+        // 16.5pt for the world clock's 30pt time: 30 × 0.55 = 16.5
+        // (DESIGN.md §8, AM/PM inline at 0.55×). Left at 16.5 rather than
+        // rounded: the brief's "≈ 17pt" is the same product rounded for
+        // reading, and 16.5 needs no rounding.
+        case "display-city": 16.5
         default: 17
         }
     }

@@ -171,7 +171,10 @@ struct AdBannerTests {
     ///
     /// Since M1 the tab roots read `AlarmStore` / `AppSettings` / `ToastCenter`
     /// from the environment, so they are hosted with those attached — the
-    /// same objects `MornixApp` injects at the root.
+    /// same objects `MornixApp` injects at the root. Since M2 the alarm views
+    /// also need the AlarmKit objects (`m2TestEnvironment`), and since M3
+    /// `WorldClockView` / `StopwatchView` are real pages that read
+    /// `WorldClockStore` / `Stopwatch` (`m3TestEnvironment`).
     @Test("real tab roots: ad fill appears on three tabs and never on Settings")
     @MainActor
     func realRootsFollowShowsAdRule() {
@@ -181,6 +184,7 @@ struct AdBannerTests {
             let store = AlarmStore(fileURL: nil)
             return root
                 .m2TestEnvironment(store: store)
+                .m3TestEnvironment()
                 .environment(store)
                 .environment(AppSettings(defaults: UserDefaults(suiteName: "mx-tests-adbanner")!))
                 .environment(ToastCenter())
