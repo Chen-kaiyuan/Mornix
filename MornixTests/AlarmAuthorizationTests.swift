@@ -9,11 +9,18 @@ import Testing
 @Suite("AlarmAuthorization")
 struct AlarmAuthorizationTests {
     /// Poll `condition` on the main actor until it holds, or give up.
-    private func waitUntil(timeout: TimeInterval = 2, _ condition: @MainActor () -> Bool) async -> Bool {
+    ///
+    /// The wait must actually give up the main actor: the listener that
+    /// applies a pushed authorization is a `@MainActor` task (see
+    /// `AlarmAuthorization.start()`), and this suite is `@MainActor` too, so
+    /// a `Task.yield()` loop only hands it the gaps between iterations. Under
+    /// the full suite's load that lost the race two runs in six (M4 review).
+    /// A short sleep suspends this task outright, so the listener runs.
+    private func waitUntil(timeout: TimeInterval = 5, _ condition: @MainActor () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if condition() { return true }
-            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(10))
         }
         return condition()
     }
