@@ -1,0 +1,111 @@
+import CoreTransferable
+import SwiftUI
+import UIKit
+
+/// Outgoing links (brief §3.1). One place, so the real address replaces the
+/// placeholder in one line.
+enum MxLinks {
+    // replace after App Store Connect creates the record
+    static let appStore = URL(string: "https://apps.apple.com/app/id000000000")!
+}
+
+/// What kind of card is being shared. Carries the data the card and its text
+/// are built from, already resolved for the instant the user tapped.
+enum ShareCardKind: Identifiable, Equatable {
+    /// The world clock at one instant, in the page's own row order.
+    case worldClock(rows: [WorldClockLogic.Row])
+    /// A stopwatch result.
+    case stopwatch(total: Duration, laps: [Stopwatch.Lap])
+
+    /// One card per presentation (`.sheet(item:)`).
+    var id: String {
+        switch self {
+        case .worldClock: "worldClock"
+        case .stopwatch: "stopwatch"
+        }
+    }
+
+    /// Localisation key of the card's title, on the preview sheet and in the
+    /// share sheet's header.
+    var titleKey: String {
+        switch self {
+        case .worldClock: "share.clock.title"
+        case .stopwatch: "share.stopwatch.title"
+        }
+    }
+
+    /// The plain-text twin (brief §2.1).
+    func text(language: MxAppLanguage) -> String {
+        switch self {
+        case let .worldClock(rows): ShareCardText.worldClock(rows: rows, language: language)
+        case let .stopwatch(total, laps): ShareCardText.stopwatch(total: total, laps: laps, language: language)
+        }
+    }
+
+    /// The card as a view, for the preview and the renderer alike.
+    @ViewBuilder
+    var view: some View {
+        switch self {
+        case let .worldClock(rows): ShareWorldClockCard(rows: rows)
+        case let .stopwatch(total, laps): ShareStopwatchCard(total: total, laps: laps)
+        }
+    }
+
+    /// The card's appearance: the app's own setting, not the system's
+    /// (brief §2). `MornixApp.colorScheme(from:)` is the one mapping — `nil`
+    /// means "follow the system", which for a view drawn off-screen is the
+    /// scheme of the screen it is presented from.
+    @MainActor
+    func appearance(settings: AppSettings, fallback: ColorScheme) -> ColorScheme {
+        MornixApp.colorScheme(from: settings.appearance) ?? fallback
+    }
+
+    /// Draw the card off-screen (brief §3.3): 390pt wide, `scale` 2, as tall
+    /// as its content, in `appearance`.
+    ///
+    /// `ImageRenderer` content inherits nothing from the surrounding tree, so
+    /// the app's language, hour cycle and — for the asset colours to resolve
+    /// to the intended appearance — the colour scheme are all set on the
+    /// rendered view explicitly.
+    @MainActor
+    func rendered(language: MxAppLanguage, hourCycle: HourCycle,
+                  appearance: ColorScheme, scale: CGFloat = 2) -> ShareCardImage? {
+        let renderer = ImageRenderer(content: view
+            .environment(\.mx, MxEnvironmentValues(language: language, hourCycle: hourCycle))
+            .environment(\.locale, language.locale)
+            .environment(\.colorScheme, appearance))
+        renderer.scale = scale
+        renderer.proposedSize = ProposedViewSize(width: ShareCardLayout.width, height: nil)
+        guard let image = renderer.uiImage, let png = image.pngData() else { return nil }
+        return ShareCardImage(kind: self, image: image, png: png)
+    }
+}
+
+/// A rendered card: the bitmap the preview sheet shows and the exact PNG
+/// bytes that leave the app — one bitmap for both, so what the user sees is
+/// what gets shared (brief §2).
+///
+/// `Transferable` through `DataRepresentation` as `public.png` (brief §3.2):
+/// the bytes are handed over with the PNG type and the system writes the
+/// file. The proxy exports the preview image the share sheet puts in its
+/// header.
+struct ShareCardImage: Transferable {
+    let kind: ShareCardKind
+    /// The bitmap, `scale` 2: 390pt wide whatever the phone's own scale.
+    let image: UIImage
+    /// `image` as PNG bytes — what is shared.
+    let png: Data
+
+    /// The preview the share sheet shows in its header.
+    var preview: Image { Image(uiImage: image) }
+
+    /// The sheet's title in `language`.
+    func title(in language: MxAppLanguage) -> String {
+        language.string(kind.titleKey, in: .main)
+    }
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(exportedContentType: .png) { card in card.png }
+        ProxyRepresentation(exporting: \.preview)
+    }
+}

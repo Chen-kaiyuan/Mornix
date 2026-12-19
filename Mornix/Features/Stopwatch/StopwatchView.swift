@@ -10,11 +10,35 @@ import SwiftUI
 struct StopwatchView: View {
     @Environment(Stopwatch.self) private var stopwatch
     @Environment(\.mx) private var env
+    /// The share preview sheet (M4), with the result to show.
+    @State private var shareCard: ShareCardKind?
 
     private var text: MxText { MxText(env) }
 
     var body: some View {
-        MxPageScaffold(titleKey: "tab.stopwatch", showsAd: true) {
+        MxPageScaffold(titleKey: "tab.stopwatch", showsAd: true, trailing: {
+            // "Share result" (M4, brief §4) as a trailing accessory of the
+            // title row, shown only once there is a result to share.
+            //
+            // Not a fourth button under the controls: the controls sit
+            // centred between two spacers, so a row added below them lifts
+            // Lap / main / Reset the moment it appears — the jump
+            // "按钮位置不跳动" forbids (AGENT-GUIDE §2).
+            //
+            // The slot is 44pt whether or not the button is in it. The
+            // title text is 40.7pt tall, so a button that came and went
+            // would make the title row 40.7 ↔ 44 and shift everything
+            // below it by half the difference (measured: Lap moved
+            // 3.33pt). A fixed-size placeholder holds the row at 44pt.
+            ZStack {
+                Color.clear
+                    .frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+                if canShare {
+                    shareButton
+                }
+            }
+        }) {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 display
@@ -29,6 +53,44 @@ struct StopwatchView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.top, 56)
         }
+        .sheet(item: $shareCard) { kind in
+            SharePreviewSheet(kind: kind)
+        }
+        .onAppear(perform: openDebugShareSheet)
+    }
+
+    /// Whether there is a result to share (brief §4): not running, and a
+    /// time on the clock — paused with a time, or reset-free with laps.
+    private var canShare: Bool { !stopwatch.isRunning && stopwatch.elapsed > .zero }
+
+    /// The same Icon Circle as the world clock's share button, in the title
+    /// row.
+    private var shareButton: some View {
+        Button {
+            shareCard = Self.shareCardKind(stopwatch: stopwatch)
+        } label: {
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Color.mxAccent)
+                .frame(width: 44, height: 44)
+                .background(Color.mxSurface2, in: Circle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityLabel(text.string("sw.share"))
+        .accessibilityIdentifier("mx.stopwatch.share")
+    }
+
+    /// Debug only: `-mxEditor shareCard` opens the share preview on launch,
+    /// for the screenshot matrix (simctl cannot tap). Compiled out in Release.
+    private func openDebugShareSheet() {
+        #if DEBUG
+        guard DebugLaunchOptions.editor == "shareCard", canShare else { return }
+        shareCard = Self.shareCardKind(stopwatch: stopwatch)
+        #endif
+    }
+
+    private static func shareCardKind(stopwatch: Stopwatch) -> ShareCardKind {
+        .stopwatch(total: stopwatch.elapsed, laps: stopwatch.laps)
     }
 
     /// `elapsed` is a computed property: reading it does not by itself

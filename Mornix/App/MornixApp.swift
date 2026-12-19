@@ -48,6 +48,9 @@ struct MornixApp: App {
     ///
     ///   -mxTab alarms|clock|stopwatch|settings   initial tab
     ///   -mxTheme light|dark                      forced color scheme
+    ///   -mxAppearance light|dark                 the app's appearance *setting*
+    ///                                            (Settings value) — a share card
+    ///                                            follows this, not -mxTheme (M4)
     ///   -mxLang zh|en                            app language (Settings value)
     ///   -mxHourCycle 12|24                       hour cycle (Settings value)
     ///   -mxNow <ISO-8601>                        frozen "now" for the whole app
@@ -55,9 +58,12 @@ struct MornixApp: App {
     ///                                            world-default | world-many | world-sf |
     ///                                            world-dubai | world-empty (world clock),
     ///                                            alarm-states, stopwatch-idle |
-    ///                                            stopwatch-running | stopwatch-paused
+    ///                                            stopwatch-running | stopwatch-paused;
+    ///                                            or, for M4, stopwatch-thirtyLaps |
+    ///                                            stopwatch-thirtyOneLaps
     ///   -mxEditor <state>                        open the editor in that state;
-    ///                                            citySearch:<text> opens the add-city sheet
+    ///                                            citySearch:<text> opens the add-city sheet;
+    ///                                            shareCard opens the share preview (M4)
     ///   -mxRing                                  the ring seed's alarm is ringing
     ///   -mxPermission notDetermined|denied|authorized   the Settings page's permission state
     ///
@@ -304,16 +310,17 @@ enum DebugLaunchOptions {
         return store
     }
 
-    /// Settings with the `-mxLang` / `-mxHourCycle` overrides applied, on
-    /// throwaway defaults so the matrix never reads (or writes) the user's.
-    /// Made once per process, like `store`.
+    /// Settings with the `-mxLang` / `-mxHourCycle` / `-mxAppearance`
+    /// overrides applied, on throwaway defaults so the matrix never reads (or
+    /// writes) the user's. Made once per process, like `store`.
     @MainActor
     static var settings: AppSettings? {
         if let settings = box.settings { return settings }
-        guard language != nil || hourCycle != nil else { return nil }
+        guard language != nil || hourCycle != nil || appearance != nil else { return nil }
         let defaults = UserDefaults(suiteName: "mx-matrix-\(UUID().uuidString)")!
         if let language { defaults.set(language.rawValue, forKey: "settings.language") }
         if let hourCycle { defaults.set(hourCycle.rawValue, forKey: "settings.hourCycle") }
+        if let appearance { defaults.set(appearance.rawValue, forKey: "settings.appearance") }
         let made = AppSettings(defaults: defaults)
         box.settings = made
         return made
@@ -389,6 +396,20 @@ enum DebugLaunchOptions {
         switch ProcessInfo.processInfo.arguments["-mxHourCycle"] {
         case "12": .h12
         case "24": .h24
+        default: nil
+        }
+    }
+
+    /// `-mxAppearance light|dark`: the app's own appearance *setting*
+    /// (`AppSettings.appearance`), as the Settings page would set it. Distinct
+    /// from `-mxTheme`, which forces the colour scheme the whole tree is
+    /// drawn in: with `-mxTheme light -mxAppearance dark` the screen is light
+    /// and a share card — which follows the setting, not the screen — is
+    /// dark, which is what the M4 matrix verifies (brief §2).
+    static var appearance: AppearancePreference? {
+        switch ProcessInfo.processInfo.arguments["-mxAppearance"] {
+        case "light": .light
+        case "dark": .dark
         default: nil
         }
     }
@@ -547,10 +568,29 @@ enum DebugSeeds {
                 .init(split: exact(61, 0), total: exact(161, 0)),
                 .init(split: exact(42, 10), total: exact(203, 10)),
             ])
+        // M4: the share card at its 30-row cap, and one lap past it. Lap n
+        // is n × 0.7 s and the 15th is 0.95 s, so no two totals collide.
+        case "stopwatch-thirtyLaps", "stopwatch-thirtyOneLaps":
+            let count = name == "stopwatch-thirtyLaps" ? 30 : 31
+            let laps = DebugSeeds.laps(count)
+            stopwatch.debugRestore(running: false, accumulated: laps.last?.total ?? .zero, laps: laps)
         default:
             return false
         }
         return true
+    }
+
+    /// `count` laps for the M4 share-card seeds: lap n takes 0.7 s (the
+    /// 15th 0.95 s), oldest first.
+    static func laps(_ count: Int) -> [Stopwatch.Lap] {
+        var made: [Stopwatch.Lap] = []
+        var total = Duration.zero
+        for n in 1...max(count, 0) {
+            let split = n == 15 ? Duration.milliseconds(950) : Duration.milliseconds(700)
+            total += split
+            made.append(.init(split: split, total: total))
+        }
+        return made
     }
 }
 

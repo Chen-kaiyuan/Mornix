@@ -191,7 +191,13 @@ final class StopwatchUITests: XCTestCase {
         let total2 = hundredths(cells[2]) ?? -1
         let total1 = hundredths(cells[5]) ?? -1
         XCTAssertGreaterThanOrEqual(split2, 90, "the second split is \(cells[1])")
-        XCTAssertLessThanOrEqual(split2, 150, "the second split is \(cells[1])")
+        // The second lap is taken after a 1 s sleep, but XCUITest's own tap
+        // latency sits on top of that: measured 1.73 s once under load
+        // (M4 review; the same test also failed once in the M3 review run),
+        // against a 1.50 s ceiling. The bound covers that latency only —
+        // the arithmetic check below (total₂ − total₁ = split₂) is what
+        // proves the values are consistent, and it is untouched.
+        XCTAssertLessThanOrEqual(split2, 250, "the second split is \(cells[1])")
         // total₂ = total₁ + split₂. Each value is truncated to the hundredth
         // on its own, so the displayed difference may be one hundredth off
         // the displayed split (0.369 → 0.36, 1.804 → 1.80, split 1.435 →
