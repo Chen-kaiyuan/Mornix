@@ -124,6 +124,25 @@ struct AdBannerTests {
         }
     }
 
+    // MARK: - Label contrast (AGENT-GUIDE M5 acceptance 3)
+
+    /// The "广告 / Ad" label is `MxAdInk` on the banner's `MxAd` fill. The
+    /// ratio is computed from the asset catalogue, for both appearances, and
+    /// must reach WCAG AA (4.5:1) — DESIGN.md §3.4 "所有文字对比度 ≥ 4.5:1".
+    ///
+    /// This test does not touch `AdBannerView`, so it is the same test in a
+    /// build with `MX_ADS=0`: the tokens exist whether or not the banner is
+    /// compiled, and a token that fell below 4.5 would be wrong in both.
+    @Test("the ad label reaches 4.5:1 on the ad fill in both appearances")
+    func labelContrast() {
+        for dark in [false, true] {
+            let ink = TestColor.rgba("MxAdInk", dark: dark)
+            let ad = TestColor.rgba("MxAd", dark: dark)
+            let ratio = TestColor.contrast(ink, ad)
+            #expect(ratio >= 4.5, "\(dark ? "dark" : "light"): MxAdInk on MxAd is \(ratio):1")
+        }
+    }
+
     // MARK: - Real tab roots, checked by pixel
 
     @MainActor

@@ -16,6 +16,11 @@ import XCTest
 /// Index order is fixed by the `MxTab.allCases` declaration and is guarded by
 /// the `tabButtonCount == 4` assertion, so a reordered tab fails loudly here
 /// rather than passing silently.
+/// The banner assertions are compiled per configuration: `MornixUITests` is
+/// built with the app and sees the same `ENABLE_ADS` flag, so this suite runs
+/// unchanged in a default build and in one made with `MX_ADS=0` — where the
+/// banner must be absent from every tab (`AdBannerUITests` holds the layout
+/// half of that).
 @MainActor
 final class MornixUITests: XCTestCase {
     /// Tab names in `MxTab.allCases` order (must match the app's declaration).
@@ -57,9 +62,16 @@ final class MornixUITests: XCTestCase {
         XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 10), "tab bar not found")
         XCTAssertEqual(buttons.count, tabs.count, "expected \(tabs.count) tab buttons")
 
-        // The ad placeholder must be on the first tab.
-        XCTAssertTrue(app.descendants(matching: .any)["mx.adBanner"].waitForExistence(timeout: 10),
+        // The ad placeholder: on the first tab in a default build, on no tab
+        // at all in a build with ads off.
+        let banner = app.descendants(matching: .any).matching(identifier: "mx.adBanner")
+        #if ENABLE_ADS
+        XCTAssertTrue(banner.firstMatch.waitForExistence(timeout: 10),
                       "ad banner missing on the first tab")
+        #else
+        XCTAssertFalse(banner.firstMatch.waitForExistence(timeout: 3),
+                       "ad banner must not exist on the first tab with ads off")
+        #endif
 
         for (index, tab) in tabs.enumerated() {
             let button = tabButton(app, index: index)
@@ -70,13 +82,17 @@ final class MornixUITests: XCTestCase {
             // The title must be the one of the tab that was tapped.
             XCTAssertEqual(title.label, expectedTitle(tab), "wrong page shown for tab \(index)")
 
-            // Settings is the only tab without the ad placeholder.
-            let banner = app.descendants(matching: .any).matching(identifier: "mx.adBanner")
+            // Settings is the only tab without the ad placeholder — and with
+            // ads off no tab has it.
+            #if ENABLE_ADS
             if tab == "settings" {
                 XCTAssertFalse(banner.firstMatch.exists, "Settings must not show the ad banner")
             } else {
                 XCTAssertTrue(banner.firstMatch.waitForExistence(timeout: 5), "ad banner missing on \(tab)")
             }
+            #else
+            XCTAssertFalse(banner.firstMatch.exists, "\(tab) must not show the ad banner with ads off")
+            #endif
         }
     }
 
