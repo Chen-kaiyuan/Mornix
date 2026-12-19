@@ -16,6 +16,7 @@ struct AlarmEditorView: View {
 
     @Environment(AlarmStore.self) private var store
     @Environment(AppSettings.self) private var settings
+    @Environment(AlarmScheduler.self) private var scheduler
     @Environment(ToastCenter.self) private var toast
     @Environment(\.mx) private var env
     @Environment(\.dismiss) private var dismiss
@@ -395,10 +396,7 @@ struct AlarmEditorView: View {
         let draft = AlarmDraft(hour: hour, minute: minute, label: label.isEmpty ? text.string("alarm.defaultLabel") : label,
                                repeat: `repeat`, weekdays: weekdays, snooze: snooze, sound: sound,
                                targetDate: targetDate)
-        if store.save(draft, id: existing?.id ?? UUID()) != nil {
-            dismiss()
-            toast.show("toast.saved")
-        }
+        persist(draft, id: existing?.id ?? UUID())
     }
 
     // MARK: - Confirm dialogs (brief §4.4)
@@ -444,9 +442,7 @@ struct AlarmEditorView: View {
         case .delete:
             guard confirmed else { return }
             if case .edit(let alarm) = mode {
-                store.delete(id: alarm.id)
-                dismiss()
-                toast.show("toast.deleted")
+                remove(alarm.id)
             }
         }
     }
@@ -458,9 +454,49 @@ struct AlarmEditorView: View {
                                label: label.isEmpty ? text.string("alarm.defaultLabel") : label,
                                repeat: `repeat`, weekdays: weekdays, snooze: snooze, sound: sound,
                                targetDate: targetDate)
-        if store.save(draft, id: existing?.id ?? UUID()) != nil {
-            dismiss()
-            toast.show("toast.saved")
+        persist(draft, id: existing?.id ?? UUID())
+    }
+
+    // MARK: - System (brief §3.5)
+
+    /// Save through the scheduler: the local store first, then the system.
+    /// On a system failure the sheet stays open — the user still has the
+    /// draft — and the toast says which failure it was (the scheduler has
+    /// already rolled the local write back). The first enabled alarm saved
+    /// is when the permission is asked for (brief §5).
+    private func persist(_ draft: AlarmDraft, id: UUID) {
+        Task { @MainActor in
+            do {
+                // `nil`: the store refused the draft (a custom repeat with
+                // no weekday), which `save()` already toasted.
+                guard try await scheduler.save(draft, id: id) != nil else { return }
+                dismiss()
+                toast.show("toast.saved")
+            } catch {
+                let key = scheduler.lastFailure?.messageKey ?? AlarmScheduler.Failure.failed.messageKey
+                scheduler.acknowledgeFailure()
+                // `limitReached` keeps the record, switched off: the edit is
+                // saved, so the sheet closes on it.
+                if key == AlarmScheduler.Failure.limitReached.messageKey { dismiss() }
+                toast.show(key)
+            }
+        }
+    }
+
+    /// Delete through the scheduler: stop (when ringing) → cancel → local
+    /// delete (AGENT-GUIDE §2.2 V5-7). If the system refuses, the record
+    /// stays and so does the sheet.
+    private func remove(_ id: UUID) {
+        Task { @MainActor in
+            do {
+                try await scheduler.delete(id: id)
+                dismiss()
+                toast.show("toast.deleted")
+            } catch {
+                let key = scheduler.lastFailure?.messageKey ?? AlarmScheduler.Failure.failed.messageKey
+                scheduler.acknowledgeFailure()
+                toast.show(key)
+            }
         }
     }
 }

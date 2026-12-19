@@ -9,6 +9,10 @@ enum StatusPill: Equatable, Sendable {
     case rang
     /// A `custom` repeat with no weekday selected.
     case noRepeat
+    /// An enabled alarm the system no longer holds and could not be
+    /// re-scheduled (brief §3.4, last row). Shown from the runtime state, not
+    /// derived from the record — `statusPill(for:)` never returns it.
+    case unscheduled
 
     /// Localisation key of the pill's text.
     var titleKey: String {
@@ -16,6 +20,7 @@ enum StatusPill: Equatable, Sendable {
         case .expired: "pill.expired"
         case .rang: "pill.rang"
         case .noRepeat: "pill.noRepeat"
+        case .unscheduled: "pill.unscheduled"
         }
     }
 

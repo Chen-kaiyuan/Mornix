@@ -5,5 +5,8 @@
 	<!-- Default value. InfoPlist.xcstrings supplies the en / zh-Hans localisations. -->
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Mornix needs to schedule alarms so they can ring at the time you set.</string>
+	<!-- The alarm's Live Activity (lock screen and Dynamic Island, M2). -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>
