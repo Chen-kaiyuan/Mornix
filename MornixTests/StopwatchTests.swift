@@ -309,6 +309,24 @@ struct StopwatchTests {
         #expect(paused.laps.map(\.split).map(StopwatchFormat.string) == ["00:30.00", "00:15.00", "00:55.00", "01:01.00", "00:42.10"])
         #expect(DebugSeeds.stopwatch(named: "no-such-seed", into: paused) == false)
     }
+
+    /// The M4 share-card seeds: exactly 30 and 31 laps, paused, with the
+    /// total the last lap ended at.
+    @Test("the M4 screenshot seeds: 30 and 31 laps, paused, totals consistent")
+    @MainActor
+    func debugShareSeeds() {
+        for (name, count) in [("stopwatch-thirtyLaps", 30), ("stopwatch-thirtyOneLaps", 31)] {
+            let watch = Stopwatch(clock: Self.clock(), defaults: isolatedDefaults())
+            #expect(DebugSeeds.stopwatch(named: name, into: watch))
+            #expect(watch.phase == .paused)
+            #expect(watch.laps.count == count)
+            #expect(watch.elapsed == watch.laps.last?.total)
+            #expect(!watch.isRunning && watch.elapsed > .zero, "\(name) must have a result to share")
+        }
+        #expect(DebugSeeds.laps(3).map(\.total).map(StopwatchFormat.string) == ["00:00.70", "00:01.40", "00:02.10"])
+        // 30 × 0.70 s + one 0.95 s (the 15th) = 21.95 s.
+        #expect(StopwatchFormat.string(DebugSeeds.laps(31).last!.total) == "00:21.95")
+    }
     #endif
 }
 

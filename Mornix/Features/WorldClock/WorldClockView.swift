@@ -17,18 +17,34 @@ struct WorldClockView: View {
     /// The instant the list is drawn for. Bumped every tick.
     @State private var now = WorldClockView.currentNow()
     @State private var showingSheet = false
+    /// The share preview sheet (M4), with the card to show.
+    @State private var shareCard: ShareCardKind?
 
     private var text: MxText { MxText(env) }
 
     var body: some View {
         MxPageScaffold(titleKey: "tab.clock", showsAd: true, trailing: {
-            addButton
+            // With no city there is nothing to compare, so no share button
+            // (brief §4). It sits beside the "+", in the title row, so the
+            // row's height — and every page's title position — is the same
+            // whether it is there or not.
+            if !store.cityList.isEmpty {
+                HStack(spacing: MxSpacing.sp2) {
+                    shareButton
+                    addButton
+                }
+            } else {
+                addButton
+            }
         }) {
             list
         }
         .task(id: scenePhase) { await tickWhileActive() }
         .sheet(isPresented: $showingSheet) {
             CityPickerSheet()
+        }
+        .sheet(item: $shareCard) { kind in
+            SharePreviewSheet(kind: kind)
         }
         .onAppear(perform: openDebugSheet)
     }
@@ -38,10 +54,44 @@ struct WorldClockView: View {
     /// cannot tap). Compiled out in Release.
     private func openDebugSheet() {
         #if DEBUG
+        // One editor state per launch: the share preview when asked for and
+        // there is a card to show; otherwise what the state says.
+        if DebugLaunchOptions.editor == "shareCard",
+           let kind = Self.shareCardKind(store: store, at: now, env: env) {
+            shareCard = kind
+            return
+        }
         guard !showingSheet, let state = DebugLaunchOptions.editor,
               state.hasPrefix("citySearch:") else { return }
         showingSheet = true
         #endif
+    }
+
+    /// The rows of the page, as the share card shows them: the same call the
+    /// list makes, so the card's order is the on-screen order.
+    private static func shareCardKind(store: WorldClockStore, at now: Date,
+                                      env: MxEnvironmentValues) -> ShareCardKind? {
+        let cities = store.cityList
+        guard !cities.isEmpty else { return nil }
+        return .worldClock(rows: WorldClockLogic.rows(for: cities, at: now, reference: .current,
+                                                      cycle: env.hourCycle, locale: env.language.locale))
+    }
+
+    /// "Share time comparison" (M4, brief §4): icon-only, 44pt, the same
+    /// Icon Circle as the "+" beside it.
+    private var shareButton: some View {
+        Button {
+            shareCard = Self.shareCardKind(store: store, at: now, env: env)
+        } label: {
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Color.mxAccent)
+                .frame(width: 44, height: 44)
+                .background(Color.mxSurface2, in: Circle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityLabel(text.string("clock.share"))
+        .accessibilityIdentifier("mx.clock.share")
     }
 
     private var addButton: some View {
