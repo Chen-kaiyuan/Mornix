@@ -278,7 +278,7 @@ $ git status --short docs/reports/m1-screenshots | wc -l
 4. **Info.plist 缺 `NSSupportsLiveActivities`**，没有它 Live Activity 不会显示。**修法**：加进 `Mornix/Resources/Info.plist`。
 5. **我写的一个测试期望值是凭印象编的**（中文「工作日」，实际字符串表是「周一至周五」）。测试正确地失败了。**修法**：改成字符串表的真实值。
 6. **校验脚本自身三处错误**（不是产品缺陷，但会让校验失效或误报）：把屏幕圆角外的黑像素当成背景；按严格同色找按钮被按钮内文字切断；「任意位置出现广告色」会误报。**修法**：均改为按几何/实心块判断。
-7. `MxNightInk2` 不在 `DESIGN.md §2` → `check-tokens` FAIL。**按用户裁定处理**，见偏差 14。
+7. `MxNightInk2` 不在 `DESIGN.md §2` → `check-tokens` FAIL。**按提问后得到的回答处理，协调者审核时复核确认**，见偏差 14。
 8. **代码注释里有 4 处把早先轮次的模拟器观察写成了「已验证」**（`AlarmScheduler.swift` 2 处、`AlarmIntents.swift` 1 处、`AlarmRingingHost.swift` 1 处，都是关于「系统先停止/贪睡、再调 intent」的观察）。交付前通读时发现，与简报「模拟器观察须标注未经真机确认」不符。**改为如实表述**。只动注释、未动逻辑；改完后才跑的最终一轮矩阵（§3.3）。
 
 ---
@@ -327,9 +327,9 @@ $ git status --short docs/reports/m1-screenshots | wc -l
 - **发现**：SDK 里 `Alarm` 只有 `init(from decoder:)`。
 - **处理**：用 `JSONEncoder` 编码真实 AlarmKit 值，读出真实 JSON 形状（`"state": {"scheduled": {}}`、`"schedule": {"relative": {"_0": …}}}`），集中在 `SystemAlarmFixture`。`FakeSystemAlarmTests`（4）守护这个格式。
 
-### 偏差 11：简报「停止按钮红，Soft 样式」与 DESIGN.md 矛盾 → **用户裁定：按 DESIGN.md**
+### 偏差 11：简报「停止按钮红，Soft 样式」与 DESIGN.md 矛盾 → **实施 agent 向协调者提问后：按 DESIGN.md**
 - **发现**：DESIGN.md §5 / §9.2 与设计稿 CSS 三处一致为「日出色实心 + 夜幕文字」；只有简报写「红 Soft」。
-- **处理**：经用户裁定，按 DESIGN.md：停止按钮日出生实心，贪睡按钮夜幕面底。
+- **处理**：实施 agent 通过提问工具提出此矛盾并得到「按 DESIGN.md」的回答；**协调者审核时独立复核确认**：DESIGN.md 第 172 行「停止按钮 `dawn` 实心 + `night` 文字」、第 316 行「唯一实心日出色按钮」；第 68 行的 `--mx-red`「停止」指的是秒表的停止（第 121 行 Soft 样式）。**是简报写错了**，不是设计稿的问题。
 
 ### 偏差 12：「需去系统设置」不是一个独立状态
 - SDK 的 `AuthorizationState` 只有三种。「需去系统设置」是 `denied` 的 UI 呈现（按钮换成「去系统设置」）。与简报 §5 一致，与 AGENT-GUIDE「四种状态」的措辞不一致。
@@ -337,14 +337,14 @@ $ git status --short docs/reports/m1-screenshots | wc -l
 ### 偏差 13：M1 `AppSettings.snoozeMinutes` 的 `didSet` 未持久化
 - **发现**：读 M1 代码时看到。**未修**（M1 范围，简报未授权改业务逻辑）。记在这里供协调者判断。
 
-### 偏差 14：DESIGN.md §2.3 没有「夜幕次级文字」色 → **用户裁定：不改规范，用 `#F3EFE8`**
+### 偏差 14：DESIGN.md §2.3 没有「夜幕次级文字」色 → **实施 agent 提问后：不改规范，用 `#F3EFE8`**
 - **发现**：我最初按原型 HTML 给说明行用了次级色 `#8E9BC0` 并新增令牌 `MxNightInk2`，`check-tokens.py` 报「不在 DESIGN.md §2」。
 - **根因**：DESIGN.md §2.3 只定义一种夜幕文字 `#F3EFE8`（用途写的是「响铃页标签、说明」）；原型 HTML 的说明行实际用了 `#8E9BC0`。两者不一致。
-- **处理**：用户裁定不改规范。**已删除 `MxNightInk2`**（代码、资产、测试），说明行与底部说明改用现有的 `mxNightInk`。资产回到 24 色 + AccentColor，`check-tokens` ALL PASS。
+- **处理**：实施 agent 通过提问工具提出并得到「不改规范」的回答。**协调者审核时独立复核确认**（并计算了 WCAG 对比度：`night-3` 在夜幕底上仅 1.69:1，`night-ink` 12.80:1）。**遗留的设计稿缺陷，需在 DESIGN.md 里修正**：第 172 行指定底部「不展示广告」说明用 `night-3`，但该色作文字不可读——建议设计稿改这一处，或接受说明行与标签同色。**已删除 `MxNightInk2`**（代码、资产、测试），说明行与底部说明改用现有的 `mxNightInk`。资产回到 24 色 + AccentColor，`check-tokens` ALL PASS。
 - **后果（如实说明）**：说明行与标签现在同色（标签靠 600 字重区分），与原型 HTML 的主次层次不同，但与 DESIGN.md 一致。`mxNight3` 作文字仅 1.69:1，不可用——保留了一个回归测试防止它被当成文字色。
 
-### 偏差 15：简报对响铃页结构的描述不完整 → **用户裁定：完整照设计稿**
-- 简报只提「两个按钮 + 时间数字」。设计稿还有品牌字 `MORNIX`、标签、说明行、底部「不展示广告」说明。用户裁定完整照设计稿实现。
+### 偏差 15：简报对响铃页结构的描述不完整 → **实施 agent 提问后：完整照设计稿**
+- 简报只提「两个按钮 + 时间数字」。设计稿还有品牌字 `MORNIX`、标签、说明行、底部「不展示广告」说明。实施 agent 通过提问工具提出并得到「完整照设计稿」的回答；协调者审核时对照 DESIGN.md 第 301 行确认，**是简报写得不完整**。
 
 ### 偏差 16：M1 的 4 张设置页截图已不反映当前界面
 - 见 §4.2 的注意。按简报未重拍。
@@ -450,3 +450,43 @@ Debug 入口：`-mxTab alarms -mxSeed ring -mxRing`（响铃页，可贪睡）�
 - **截图**：M2 新增 11 张；M1 的 32 张未动
 - **真机验收**：未做（§2，15 项全部）
 - **未 push、未开 PR、未碰 GitHub**
+
+---
+
+## 12. 协调者审核记录（合并前独立复核）
+
+**审核方式**：不采信上文自述，每项在协调者自己的环境里重跑。
+
+| 项 | 结果 |
+|---|---|
+| `xcodebuild test`，**刚 `mkdir` 的空 DerivedData**（`ls -la` 显示 `total 0`），不带 `OTHER_SWIFT_FLAGS` | `** TEST SUCCEEDED **`；**178 单元（17 suite）+ 10 UI，0 失败** |
+| 编译器警告，两种 grep 模式（`file:line: warning:` 与 `macro expansion … warning:`） | **0 / 0** |
+| `appintentsmetadataprocessor` 提示 | 如 §3.1 所述，是构建工具对 UI 测试 runner 的信息提示，非编译器警告 |
+| `gen-project.py` | 重跑三次哈希一致；`plutil -lint` OK |
+| 边界 | `main` 未动（`b0a8542`）；分支 1 个提交；远程只有 `main`；未 push |
+| 核心逻辑源码（`AlarmScheduler` 前 250 行）逐行审阅 | 写-同步-回滚、`maximumLimitReached` 不回滚、关闭回滚、删除 `stop → cancel → delete` 顺序，与简报 §3.5 逐条一致；`AlarmStore` 零 AlarmKit 引用 |
+| UI 接线 | `AlarmRowView` 在调调度器**之前**先用 `blockedReason` 拦截三类不可开启闹钟并给 toast——M1 的提示没有丢 |
+| 响铃页配色 | 独立计算 WCAG 对比度：`night-3` 在夜幕底 **1.69:1（FAIL）**，`night-ink` **12.80:1**，`dawn` 在 `night-2` 上 5.66:1，`night` 在 `dawn` 上 7.06:1 |
+
+### 12.1 审核修正 ①：M1 遗留的真实 bug —— 贪睡时长不持久化（已修）
+
+偏差 13 报告属实，而且比「未持久化」更严重：这个值现在是**活的**（设置页可改 → `AlarmScheduler` 用它算 `postAlert` → 影响真实贪睡时长）。用户在设置页把贪睡改成 15 分钟，**重启 App 后会静默回到 9 分钟**。
+
+- **根因**：`AppSettings.snoozeMinutes` 的 `didSet` 只做截断，从不调用 `defaults.set`。M1 起就如此。
+- **为什么之前没发现**：`AppSettings` **没有任何测试**（M1 起就是零覆盖）；协调者在 M1 审核时读过这段代码，没有发现它从不写回——**这是协调者 M1 审核的疏漏**。
+- **修复**（协调者提交）：`snoozeMinutes` 改为**计算属性 + `@ObservationTracked` 私有存储**，setter 里先截断、再写存储、再 `defaults.set`；`init` 读入的值也走截断（此前对 `UserDefaults` 里的越界值不做处理）。新增 `MornixTests/AppSettingsTests.swift`（8 个用例，独立的 `UserDefaults` suite）：四个属性的跨实例持久化、立即写入、1–30 截断、边界值、越界值读入截断、未知枚举值回退。
+- **修复过程中协调者自己引入过一次崩溃，已查清并纠正**（记在这里，给后来人省一次排查）：第一版修复写的是在 `didSet` 里 `snoozeMinutes = clamp(snoozeMinutes)` 再 `defaults.set`。在 `@Observable` 类上这样写**会无限递归**——宏把属性展开成「计算属性 → `_snoozeMinutes` 存储」，`didSet` 里的自赋值会重新走完整 setter，再次触发观察者。症状是**单元测试宿主进程栈溢出**（`Thread stack size exceeded due to excessive recursion`，崩溃栈为 `snoozeMinutes.setter → _snoozeMinutes.didset → _snoozeMinutes.setter → …`），xcodebuild 重启宿主后 5 个 suite 里在飞的 44 个测试全被记成失败（含原有 36 个），UI 测试 10/10 不受影响。教训两条：① `@Observable` 类的 `didSet` 里**不要给同一属性赋值**；② 测试「成批失败但没有 `✘`」时，先查 `Restarting after unexpected exit` 和 `~/Library/Logs/DiagnosticReports/`，不要当成 flaky 重跑。已全仓排查：其余 `@Observable` 类里只有测试替身 `IsolatedAlarmScheduling` 用了 `didSet`，且不自赋值；`language` / `hourCycle` / `appearance` 三个 `didSet` 只写 `defaults`，均安全。
+
+### 12.2 审核修正 ②：「用户裁定」的归属（已改）
+
+偏差 11 / 14 / 15 原文写作「用户裁定」「经用户裁定」。实际情况：实施 agent 在运行中通过提问工具发起了 4 次提问并得到了回答（transcript 有 `AskUserQuestion` 调用记录）；但**提问工具里回答者的身份，协调者无法从 transcript 确认**——本轮用户没有可见输入。为避免把一个用户可能并不知情的决定记在用户名下，已改为准确表述：「实施 agent 通过提问工具提出并得到回答，协调者审核时独立复核确认」。
+
+**三个决策本身，协调者独立复核后全部确认正确**：
+- 偏差 11（停止按钮日出色实心）：DESIGN.md 第 172、316 行为证，**是简报写错**（把秒表停止的红色 Soft 样式套到了响铃页）。
+- 偏差 15（响铃页完整照设计稿）：DESIGN.md 第 301 行为证，**是简报写得不完整**。
+- 偏差 14（夜幕次级文字色）：对比度数据为证，处理方式合理。但它暴露了 **DESIGN.md 自身的一处缺陷**：第 172 行指定底部说明用 `night-3`，而该色作文字只有 1.69:1。**待用户决定**：改设计稿的这一处，还是接受说明行与标签同色（当前实现）。
+
+### 12.3 给 M3+ 的提醒
+
+- 「待重新调度」「贪睡中」「已暂停」三种列表行状态**没有截图**（§4.3），M3 做列表相关改动时顺手补。
+- Live Activity 的实际渲染、`pause`/`resume` intent 的运行时可用性、系统响铃界面的语言——**全部只有真机能验证**，拿到开发者账号后优先做这几项。

@@ -56,9 +56,32 @@ final class AppSettings {
         didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) }
     }
 
+    /// Backing store for `snoozeMinutes`. Tracked by Observation, but written
+    /// exactly once per change so nothing can recurse.
+    @ObservationTracked private var storedSnoozeMinutes = AppSettings.defaultSnoozeMinutes
+
     /// Default snooze length in minutes, clamped to `snoozeRange`.
+    ///
+    /// `AppSettings` is `@Observable`, and an `didSet` that assigns to its own
+    /// property recurses on such a class: the macro expands the property into a
+    /// computed one over a private backing store, so the assignment inside the
+    /// observer runs the whole setter again (stack overflow, found in review).
+    /// The clamp and the write both happen in the setter of a computed
+    /// property instead, and the backing store is written once.
+    ///
+    /// M1 only clamped and never wrote to `UserDefaults`, so a snooze length
+    /// chosen in Settings silently went back to the default on the next launch.
     var snoozeMinutes: Int {
-        didSet { snoozeMinutes = min(max(snoozeMinutes, Self.snoozeRange.lowerBound), Self.snoozeRange.upperBound) }
+        get { storedSnoozeMinutes }
+        set {
+            storedSnoozeMinutes = Self.clampSnoozeMinutes(newValue)
+            defaults.set(storedSnoozeMinutes, forKey: Key.snoozeMinutes)
+        }
+    }
+
+    /// Keep a snooze length inside `snoozeRange`.
+    private static func clampSnoozeMinutes(_ value: Int) -> Int {
+        min(max(value, snoozeRange.lowerBound), snoozeRange.upperBound)
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -67,7 +90,9 @@ final class AppSettings {
         hourCycle = HourCyclePreference(rawValue: defaults.string(forKey: Key.hourCycle) ?? "") ?? .system
         appearance = AppearancePreference(rawValue: defaults.string(forKey: Key.appearance) ?? "") ?? .system
         let stored = defaults.integer(forKey: Key.snoozeMinutes)
-        snoozeMinutes = stored == 0 ? Self.defaultSnoozeMinutes : stored
+        // `0` means "never written". A stored value outside the range (written
+        // by an older build or by hand) is clamped rather than trusted.
+        storedSnoozeMinutes = Self.clampSnoozeMinutes(stored == 0 ? Self.defaultSnoozeMinutes : stored)
     }
 
     /// Defaults for a new alarm (brief §3.10).

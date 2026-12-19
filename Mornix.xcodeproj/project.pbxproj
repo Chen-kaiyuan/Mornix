@@ -62,6 +62,7 @@
 		9F37B0EB0A3BCA16ECC51BBD /* AlarmScheduleMappingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8544CEAF5A7D46B98009DB75 /* AlarmScheduleMappingTests.swift */; };
 		8676EE57FE7C48FC53EC0995 /* AlarmSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B128E73A9764A20D4B19911A /* AlarmSchedulerTests.swift */; };
 		EA46755D80BFA6FAC244C3BB /* AlarmStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E22D8A0C7E1F46B9E8B5F6 /* AlarmStoreTests.swift */; };
+		40A00F815A4B9AB2CE9A6F01 /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E92E11B49382B00299734D4 /* AppSettingsTests.swift */; };
 		EB2AD41249B227DD877CEA84 /* DesignTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */; };
 		CFF1E83973815E74588A5D49 /* DesignTypeAndSpacingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B986B9FEA88DD888A2ADEE3 /* DesignTypeAndSpacingTests.swift */; };
 		E1DF75FE113D8412AB42BE7F /* FakeAlarmScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DE53479D901A7129A69C543 /* FakeAlarmScheduler.swift */; };
@@ -170,6 +171,7 @@
 		8544CEAF5A7D46B98009DB75 /* AlarmScheduleMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmScheduleMappingTests.swift"; sourceTree = "<group>"; };
 		B128E73A9764A20D4B19911A /* AlarmSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmSchedulerTests.swift"; sourceTree = "<group>"; };
 		A1E22D8A0C7E1F46B9E8B5F6 /* AlarmStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmStoreTests.swift"; sourceTree = "<group>"; };
+		3E92E11B49382B00299734D4 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppSettingsTests.swift"; sourceTree = "<group>"; };
 		3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DesignTokenTests.swift"; sourceTree = "<group>"; };
 		8B986B9FEA88DD888A2ADEE3 /* DesignTypeAndSpacingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DesignTypeAndSpacingTests.swift"; sourceTree = "<group>"; };
 		9DE53479D901A7129A69C543 /* FakeAlarmScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FakeAlarmScheduler.swift"; sourceTree = "<group>"; };
@@ -444,6 +446,7 @@
 				8544CEAF5A7D46B98009DB75 /* AlarmScheduleMappingTests.swift */,
 				B128E73A9764A20D4B19911A /* AlarmSchedulerTests.swift */,
 				A1E22D8A0C7E1F46B9E8B5F6 /* AlarmStoreTests.swift */,
+				3E92E11B49382B00299734D4 /* AppSettingsTests.swift */,
 				3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */,
 				8B986B9FEA88DD888A2ADEE3 /* DesignTypeAndSpacingTests.swift */,
 				9DE53479D901A7129A69C543 /* FakeAlarmScheduler.swift */,
@@ -789,6 +792,7 @@
 				9F37B0EB0A3BCA16ECC51BBD /* AlarmScheduleMappingTests.swift in Sources */,
 				8676EE57FE7C48FC53EC0995 /* AlarmSchedulerTests.swift in Sources */,
 				EA46755D80BFA6FAC244C3BB /* AlarmStoreTests.swift in Sources */,
+				40A00F815A4B9AB2CE9A6F01 /* AppSettingsTests.swift in Sources */,
 				EB2AD41249B227DD877CEA84 /* DesignTokenTests.swift in Sources */,
 				CFF1E83973815E74588A5D49 /* DesignTypeAndSpacingTests.swift in Sources */,
 				E1DF75FE113D8412AB42BE7F /* FakeAlarmScheduler.swift in Sources */,
