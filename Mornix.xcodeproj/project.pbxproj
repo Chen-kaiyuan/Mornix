@@ -82,6 +82,7 @@
 		10EEED0D6CC9587DD030AB55 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F652D8E688162FF3860243 /* TestSupport.swift */; };
 		B36A596AA6CC7512A8364481 /* TimeFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E95683A66B565DF64E4168F /* TimeFormatTests.swift */; };
 		69562A8DC7D13F08B78D0322 /* WorldClockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAC47E0FFE4792D870C0A18D /* WorldClockTests.swift */; };
+		4F8606B1F36727D2FB0816D3 /* AdBannerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */; };
 		9F0D4B55D14E0270EF8112FE /* AlarmFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */; };
 		801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */; };
 		A4BBFE63699505CC554DB0CA /* StopwatchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90342935200F98445ACE8D3 /* StopwatchUITests.swift */; };
@@ -202,6 +203,7 @@
 		02F652D8E688162FF3860243 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TestSupport.swift"; sourceTree = "<group>"; };
 		6E95683A66B565DF64E4168F /* TimeFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TimeFormatTests.swift"; sourceTree = "<group>"; };
 		FAC47E0FFE4792D870C0A18D /* WorldClockTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorldClockTests.swift"; sourceTree = "<group>"; };
+		A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerUITests.swift"; sourceTree = "<group>"; };
 		4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmFlowUITests.swift"; sourceTree = "<group>"; };
 		A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixUITests.swift"; sourceTree = "<group>"; };
 		D90342935200F98445ACE8D3 /* StopwatchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StopwatchUITests.swift"; sourceTree = "<group>"; };
@@ -210,14 +212,17 @@
 		2D449DCE29EB02D3FD57350E /* m0-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m0-report.md"; sourceTree = "<group>"; };
 		25C1DCA3BB06FF3CD95ACF8B /* m1-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m1-report.md"; sourceTree = "<group>"; };
 		3033489FE54E87664A9289C3 /* m2-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m2-report.md"; sourceTree = "<group>"; };
-		F47B5F9711738B56E3ECDE01 /* check-m3-screenshots.cpython-313.pyc */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m3-screenshots.cpython-313.pyc"; sourceTree = "<group>"; };
+		FD8F0C4E9C534442C28D8F27 /* m3-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m3-report.md"; sourceTree = "<group>"; };
+		687BDC5D23792D408893D8A1 /* m5-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m5-report.md"; sourceTree = "<group>"; };
 		D64BF4E0FA9C9376DCE272FF /* capture-m1-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m1-matrix.sh"; sourceTree = "<group>"; };
 		5DE0B831AB01B0861E19EC9E /* capture-m2-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m2-matrix.sh"; sourceTree = "<group>"; };
 		897BC826E2210F4DA2E90433 /* capture-m3-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m3-matrix.sh"; sourceTree = "<group>"; };
+		478B5A946FE0C6FF816282AD /* capture-m5-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m5-matrix.sh"; sourceTree = "<group>"; };
 		813E045A14DD97B6309D0F30 /* capture-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-matrix.sh"; sourceTree = "<group>"; };
 		B0C7FD2D047959B9581713F3 /* check-m1-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m1-screenshots.py"; sourceTree = "<group>"; };
 		7FDA785F6B7FEF7AD1417AB5 /* check-m2-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m2-screenshots.py"; sourceTree = "<group>"; };
 		8E7D7F5CA3DDF72C1B864CC2 /* check-m3-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m3-screenshots.py"; sourceTree = "<group>"; };
+		D602BBBC2CECD117DC975802 /* check-m5-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m5-screenshots.py"; sourceTree = "<group>"; };
 		54814CCEB4B75F9206507BA2 /* check-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-screenshots.py"; sourceTree = "<group>"; };
 		0B841643394A63C6ABEF2B76 /* check-tokens.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-tokens.py"; sourceTree = "<group>"; };
 		1E9C5652896DA241B9304B2E /* gen-project.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-project.py"; sourceTree = "<group>"; };
@@ -500,6 +505,7 @@
 		4D8D47269E3566B541F6CB6B /* MornixUITests */ = {
 			isa = PBXGroup;
 			children = (
+				A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */,
 				4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */,
 				A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */,
 				D90342935200F98445ACE8D3 /* StopwatchUITests.swift */,
@@ -536,6 +542,8 @@
 				2D449DCE29EB02D3FD57350E /* m0-report.md */,
 				25C1DCA3BB06FF3CD95ACF8B /* m1-report.md */,
 				3033489FE54E87664A9289C3 /* m2-report.md */,
+				FD8F0C4E9C534442C28D8F27 /* m3-report.md */,
+				687BDC5D23792D408893D8A1 /* m5-report.md */,
 
 			);
 			name = "reports";
@@ -548,29 +556,20 @@
 				D64BF4E0FA9C9376DCE272FF /* capture-m1-matrix.sh */,
 				5DE0B831AB01B0861E19EC9E /* capture-m2-matrix.sh */,
 				897BC826E2210F4DA2E90433 /* capture-m3-matrix.sh */,
+				478B5A946FE0C6FF816282AD /* capture-m5-matrix.sh */,
 				813E045A14DD97B6309D0F30 /* capture-matrix.sh */,
 				B0C7FD2D047959B9581713F3 /* check-m1-screenshots.py */,
 				7FDA785F6B7FEF7AD1417AB5 /* check-m2-screenshots.py */,
 				8E7D7F5CA3DDF72C1B864CC2 /* check-m3-screenshots.py */,
+				D602BBBC2CECD117DC975802 /* check-m5-screenshots.py */,
 				54814CCEB4B75F9206507BA2 /* check-screenshots.py */,
 				0B841643394A63C6ABEF2B76 /* check-tokens.py */,
 				1E9C5652896DA241B9304B2E /* gen-project.py */,
 				4810C75C9685036E2EE1374A /* gen-strings.py */,
-				10B1310F2636E39E7FF7F03D /* __pycache__ */,
 
 			);
 			name = "scripts";
 			path = "scripts";
-			sourceTree = "<group>";
-		};
-		10B1310F2636E39E7FF7F03D /* __pycache__ */ = {
-			isa = PBXGroup;
-			children = (
-				F47B5F9711738B56E3ECDE01 /* check-m3-screenshots.cpython-313.pyc */,
-
-			);
-			name = "__pycache__";
-			path = "__pycache__";
 			sourceTree = "<group>";
 		};
 		5151B46607EBC8890D8DFCC2 /* Products */ = {
@@ -869,6 +868,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4F8606B1F36727D2FB0816D3 /* AdBannerUITests.swift in Sources */,
 				9F0D4B55D14E0270EF8112FE /* AlarmFlowUITests.swift in Sources */,
 				801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */,
 				A4BBFE63699505CC554DB0CA /* StopwatchUITests.swift in Sources */,
