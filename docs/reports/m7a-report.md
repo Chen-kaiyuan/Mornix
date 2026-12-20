@@ -58,7 +58,7 @@ One row per item of the brief.
 
 **The commit** — the one that carries the three changes and was reviewed: `1ed41d2049768b61df366eff120363da3f3644b3`. At the time it was
 made it was the only commit on `feat/m7-foundation` whose parent is `be82863`, and `git show --stat 1ed41d2` gives exactly these
-nine paths and no others. Two further commits were added after the review, neither touching a source file — they are listed in
+nine paths and no others. Further commits were added after the review, none touching a source file — they are listed in
 "Follow-up commits" at the end of this report; `be82863..feat/m7-foundation` is therefore no longer one line:
 
 ```
@@ -791,13 +791,15 @@ A third run after the commit, where `git status --short` must print nothing, is 
 
 ## Follow-up commits
 
-Two commits were added on `feat/m7-foundation` after `1ed41d2`, on the coordinator's instruction. Neither touches a source file,
-a test, a resource or the generator; the tree that was built and tested for the three changes is not altered by them.
+Commits were added on `feat/m7-foundation` after `1ed41d2`, on the coordinator's instruction. None touches a source file, a test,
+a resource or the generator; the tree that was built and tested for the three changes is not altered by them. The first two are
+listed below; a later one that only edits this report is described under it.
 
 | # | Parent | Paths | What |
 |---|---|---|---|
 | 1 | `1ed41d2` | `scripts/whose-app.sh` (new, mode `100755`), `docs/reports/m7a-report.md` | The script, checked in with the two fixes; this report, with the `35F9.1` decision and the whose-app section |
 | 2 | commit 1 | `Mornix.xcodeproj/project.pbxproj` only | The generator's four lines — kept apart from the script so that the change can be read on its own at the merge |
+| — | commit 2 | `docs/reports/m7a-report.md` only | The note at the head of the whose-app section: that script is to be replaced at the merge by the other engineer's version. A report edit, not a change to the tree |
 
 This file is inside commit 1, so it cannot hold either hash. Both are in the message that announced them; and either can be
 found without it: commit 1 is `git log --format=%H --diff-filter=A -- scripts/whose-app.sh`, and commit 2 is the commit whose
