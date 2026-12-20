@@ -13,6 +13,21 @@ enum MxPageLayout {
         // spelled as a `CGFloat` here so callers never have to convert it.
         width <= compactWidthLimit ? CGFloat(MxSpacing.pageMarginNarrow) : MxSpacing.pageMargin
     }
+
+    /// How far the last control of a bottom sheet's content column sits
+    /// above the sheet's bottom edge: the home indicator's 34pt (DESIGN.md
+    /// §4.4: the tab bar is "h84, 34 of it the safe area"), the line every
+    /// page keeps its primary controls above. The design does not change
+    /// with the device, so neither does this.
+    static let sheetBottomReserve: CGFloat = 34
+
+    /// The bottom padding of a sheet's content column:
+    /// `sheetBottomReserve` less whatever the system has already inset —
+    /// 34 on a phone with a home indicator, so nothing to add; 0 on the SE,
+    /// so the whole reserve.
+    static func sheetBottomPadding(systemInset: CGFloat) -> CGFloat {
+        max(0, sheetBottomReserve - systemInset)
+    }
 }
 
 /// Shared scaffolding for the four tab root views (brief §4.10).

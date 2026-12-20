@@ -289,6 +289,63 @@ struct WorldClockTests {
         }
     }
 
+    // MARK: - Description line separator (M7)
+
+    /// M3 report §4.1 / §6 item 6: on the 375pt phone the description of
+    /// Dubai ("United Arab Emirates · Today") and Auckland ("New Zealand ·
+    /// Tomorrow") wrapped with the "·" alone at the start of the second line.
+    /// The separator is bound to the country with a no-break space (U+00A0),
+    /// so a line can only break after the "·". Pinned for the two rows the
+    /// report names, in both languages.
+    @Test("Dubai's and Auckland's description binds the separator to the country with U+00A0")
+    @MainActor
+    func separatorIsBoundToTheCountry() {
+        let date = TestClock.date(2026, 12, 19, 2, 0, zone: "UTC")
+        for language in [MxAppLanguage.en, .zhHans] {
+            for tz in ["Asia/Dubai", "Pacific/Auckland"] {
+                let row = WorldClockLogic.rows(for: [city(tz)], at: date, reference: Self.tz("UTC"),
+                                               cycle: .h12, locale: language == .en ? TestClock.en : TestClock.zh)[0]
+                let text = CityRowView.description(row.city, day: row.dayText, in: language)
+                let separator = try! #require(text.firstIndex(of: "·"), "\(tz) in \(language.rawValue): no separator in \"\(text)\"")
+                let before = text.index(before: separator)
+                #expect(text[before] == "\u{00A0}", "\(tz) in \(language.rawValue): the character before \"·\" is U+\(text[before].unicodeScalars.first!.value) in \"\(text.debugDescription)\"")
+                // The space after the "·" stays a breaking one.
+                let after = text.index(after: separator)
+                #expect(text[after] == " ", "\(tz) in \(language.rawValue): the character after \"·\" is not a space in \"\(text.debugDescription)\"")
+            }
+        }
+    }
+
+    /// Every city's description is built the one way: exactly one "·",
+    /// preceded by U+00A0 and followed by a space, with text on both sides —
+    /// and the text is the country and the day, nothing else. Checked over
+    /// the whole catalogue in both languages, so a second construction
+    /// cannot slip in.
+    @Test("every city's description has the same shape: country, U+00A0, ·, space, day")
+    @MainActor
+    func descriptionShapeIsUniform() {
+        let date = TestClock.date(2026, 12, 19, 2, 0, zone: "UTC")
+        for (language, locale) in [(MxAppLanguage.en, TestClock.en), (.zhHans, TestClock.zh)] {
+            let rows = WorldClockLogic.rows(for: CityCatalogue.all, at: date, reference: Self.tz("UTC"),
+                                            cycle: .h24, locale: locale)
+            #expect(rows.count == 40)
+            for row in rows {
+                let text = CityRowView.description(row.city, day: row.dayText, in: language)
+                let parts = text.components(separatedBy: "·")
+                #expect(parts.count == 2, "\(row.city.tz) in \(language.rawValue): \(parts.count - 1) separators in \"\(text.debugDescription)\"")
+                let country = parts[0], day = parts[1]
+                #expect(country.hasSuffix("\u{00A0}"), "\(row.city.tz) in \(language.rawValue): \"\(text.debugDescription)\"")
+                #expect(day.hasPrefix(" "), "\(row.city.tz) in \(language.rawValue): \"\(text.debugDescription)\"")
+                #expect(String(country.dropLast()) == row.city.country(in: language), "\(row.city.tz) in \(language.rawValue)")
+                #expect(String(day.dropFirst()) == row.dayText, "\(row.city.tz) in \(language.rawValue)")
+                // No other no-break space anywhere: the day itself stays as
+                // the string table gives it.
+                #expect(!row.dayText.contains("\u{00A0}") && !row.city.country(in: language).contains("\u{00A0}"),
+                        "\(row.city.tz) in \(language.rawValue)")
+            }
+        }
+    }
+
     // MARK: - 6. Persistence (brief §4.5)
 
     private func isolatedDefaults() -> UserDefaults {
@@ -424,7 +481,9 @@ struct WorldClockTests {
     private static func measure(_ row: WorldClockLogic.Row, language: MxAppLanguage, cycle: HourCycle) -> Measured {
         let env = MxEnvironmentValues(language: language, hourCycle: cycle)
         let name = renderedWidth(Text(verbatim: row.city.name(in: language)).mxType("body-strong").environment(\.mx, env))
-        let description = renderedWidth(Text(verbatim: "\(row.city.country(in: language)) · \(row.dayText)")
+        // The description exactly as `CityRowView` builds it — through the
+        // same function, separator included.
+        let description = renderedWidth(Text(verbatim: CityRowView.description(row.city, day: row.dayText, in: language))
             .mxType("micro-ink3").environment(\.mx, env))
         // The time column: the time over the offset, right-aligned, as
         // `CityRowView` builds it (its `.fixedSize()` is what is measured).
@@ -434,6 +493,8 @@ struct WorldClockTests {
         }
         .fixedSize()
         .environment(\.mx, env))
+        // The label keeps the plain " · " of a readable report line; what is
+        // measured and compared is the description above.
         return Measured(label: "\(language.rawValue) \(cycle == .h12 ? "12" : "24")h [\(row.city.name(in: language)) | \(row.city.country(in: language)) · \(row.dayText) | \(row.time.rendered) | \(row.offset)]",
                         name: name, description: description, timeColumn: timeColumn)
     }
@@ -550,38 +611,46 @@ struct WorldClockTests {
         "en 12h [Auckland | New Zealand · Tomorrow | 12:30 AM | +12h]",
     ]
 
-    /// The one city name that does not fit the text column of the 343pt card
-    /// at the sampled instants — a measured defect, recorded, not accepted
-    /// as right. `布宜诺斯艾利斯` (Buenos Aires, six characters, 115.875pt)
-    /// against a 98.5pt column when the Chinese 12-hour time is at its
-    /// widest ("下午 11:00" over "GMT−3", a 140.5pt time column): hosted
-    /// for real, the name's frame comes back 83pt wide, i.e. cut with an
-    /// ellipsis. A name may never wrap (`lineLimit(1)`), so it truncates.
+    /// The one city name that is wider than the text column of the 343pt card
+    /// at the sampled instants: `布宜诺斯艾利斯` (Buenos Aires, six
+    /// characters, 115.875pt) against a 98.5pt column when the Chinese
+    /// 12-hour time is at its widest ("下午 11:00" over "GMT−3", a 140.5pt
+    /// time column).
     ///
-    /// The brief asserts "the city name fits every city on the three test
-    /// widths — verified below". It does not on this one row; the M3 report
-    /// has the numbers. Fixing it would mean shrinking a type token or
-    /// letting a name wrap, both outside this milestone's two decisions, so
-    /// the test holds the defect still and fails on any second one.
-    private static let truncatedNamesOn375: Set<String> = [
+    /// Until 2026-12-20 a name was one line (`lineLimit(1)`), so this row was
+    /// cut with an ellipsis — a defect the M3 report recorded and this test
+    /// held still. The user has since allowed a name to wrap (M7b), so the
+    /// name is now two lines on this row and nothing is cut:
+    /// `everyRowFits375` asserts the set of names wider than the column is
+    /// exactly this one (the premise of `longNameWrapsOntoASecondLine`,
+    /// which reads the real row back and measures it).
+    private static let wrappingNamesOn375: Set<String> = [
         "zh-Hans 12h [布宜诺斯艾利斯 | 阿根廷 · 昨天 | 下午 11:00 | GMT\u{2212}3]",
     ]
 
     /// AGENT-GUIDE acceptance 2: every city × zh/en × 12/24h fits the card.
-    /// On the 375pt phone that holds for all 800 sampled rows but one name
-    /// (`truncatedNamesOn375`), which is asserted here as exactly that one
-    /// and nothing more. A description may wrap instead of being cut, so a
-    /// description wider than the column passes only if it is one of the
+    /// On the 375pt phone no city name is cut: the names are at most two
+    /// lines, and the only one that needs the second line is
+    /// `wrappingNamesOn375`. A description may wrap instead of being cut, so
+    /// a description wider than the column passes only if it is one of the
     /// rows known to wrap.
-    @Test("every catalogue row fits the card on the 375pt phone (one name, Buenos Aires in Chinese 12h, is known to truncate)")
+    @Test("every catalogue row fits the card on the 375pt phone (no name is cut; Buenos Aires in Chinese 12h wraps)")
     @MainActor
     func everyRowFits375() {
         let rows = Self.sampledInstants.flatMap(measuredRowsAt)
         // 40 cities × 4 language/cycle pairs × 5 instants.
         #expect(rows.count == 40 * 4 * 5)
         let tooWideNames = Set(rows.filter { $0.name > Self.textColumn(card: Self.cardWidthOn375, timeColumn: $0.timeColumn) }.map(\.label))
-        #expect(tooWideNames == Self.truncatedNamesOn375,
+        #expect(tooWideNames == Self.wrappingNamesOn375,
                 "city names wider than the text column: \(tooWideNames.sorted().joined(separator: "; "))")
+        // … and every one of them fits on two lines: the name is no wider
+        // than two text columns. (A name that needed a third line would be
+        // cut again — `lineLimit(2)`.)
+        let overTwoLines = rows.filter {
+            $0.name > 2 * Self.textColumn(card: Self.cardWidthOn375, timeColumn: $0.timeColumn)
+        }
+        #expect(overTwoLines.isEmpty,
+                "\(overTwoLines.count) names do not fit two lines: \(overTwoLines.map { "\($0.label) = \($0.name)pt" }.joined(separator: "; "))")
         let unwrappedOver = rows.filter {
             $0.description > Self.textColumn(card: Self.cardWidthOn375, timeColumn: $0.timeColumn)
                 && !Self.wrappingRowsOn375.contains($0.label)
@@ -642,11 +711,132 @@ struct WorldClockTests {
         #expect(abs(wrapped - 79.5) <= 0.5, "a city row is \(wrapped)pt tall, expected 79.5pt")
     }
 
+    /// A city name wraps instead of being cut (M7b; until 2026-12-20 it was
+    /// one line and the one name wider than the text column was truncated
+    /// with an ellipsis — M3 report). The row height is asserted on the real
+    /// row views through a `UIHostingController`, the app's layout path.
+    ///
+    /// Unlike a wrapped description, a wrapped name does cost height, and
+    /// this test records how much rather than wish it away: two lines of
+    /// `body-strong` (41pt) and the 2pt gap over a one-line description
+    /// (13.5) make the text column 56.5pt — taller than the 51.5pt time
+    /// column that until now set every row's height. The row is
+    /// 79.5 + 5 = 84.5pt: 5pt taller, on the one row of the catalogue where
+    /// it happens.
+    ///
+    /// The wrapped row is Buenos Aires's in Chinese 12h at the matrix's
+    /// frozen clock — the row `wrappingNamesOn375` names, where the time
+    /// column is at its widest ("下午 11:00" over "GMT−3"). Beijing's, in
+    /// the same language and cycle, is one line ("上午 10:00").
+    @Test("a long city name wraps to two lines: the row is 5pt taller, and nothing else changes")
+    @MainActor
+    func longNameWrapsOntoASecondLine() {
+        let frozen = ISO8601DateFormatter().date(from: "2026-12-19T02:00:00Z")!
+        func row(_ tz: String) -> WorldClockLogic.Row {
+            WorldClockLogic.rows(for: [city(tz)], at: frozen, reference: Self.tz("UTC"),
+                                 cycle: .h12, locale: TestClock.zh)[0]
+        }
+        func height(_ r: WorldClockLogic.Row) -> CGFloat {
+            let host = UIHostingController(rootView: CityRowView(row: r, onDelete: {})
+                .environment(\.mx, MxEnvironmentValues(language: .zhHans, hourCycle: .h12))
+                .frame(width: Self.cardWidthOn375))
+            return host.sizeThatFits(in: CGSize(width: Self.cardWidthOn375, height: CGFloat.greatestFiniteMagnitude)).height
+        }
+        // The premise, measured on the real rows: Buenos Aires's name is
+        // wider than its text column and so wraps; Beijing's is not.
+        let buenosAires = row("America/Argentina/Buenos_Aires"), beijing = row("Asia/Shanghai")
+        #expect(buenosAires.time.rendered == "下午 11:00" && buenosAires.dayText == "昨天")
+        #expect(beijing.time.rendered == "上午 10:00" && beijing.dayText == "今天")
+        let long = Self.measure(buenosAires, language: .zhHans, cycle: .h12)
+        let column = Self.textColumn(card: Self.cardWidthOn375, timeColumn: long.timeColumn)
+        #expect(long.name > column, "布宜诺斯艾利斯 now fits one line; the row under test no longer wraps")
+        #expect(long.name <= 2 * column, "布宜诺斯艾利斯 needs more than two lines (\(long.name)pt over a \(column)pt column)")
+        #expect(Self.measure(beijing, language: .zhHans, cycle: .h12).name <= column, "北京 now wraps; this test compares two wrapped rows")
+        let wrapped = height(buenosAires), oneLine = height(beijing)
+        #expect(abs(oneLine - 79.5) <= 0.5, "北京 (one line) is \(oneLine)pt tall, expected 79.5pt")
+        // The one exception to "a city row is 79.5pt" — and exactly this
+        // one: the text column, two lines of `body-strong` over a one-line
+        // description, is now taller than the time column (measured 84.5
+        // against 79.5; the UI test `testLongCityNameWrapsInsteadOfTruncating`
+        // reads the two-line name back on the SE).
+        #expect(abs(wrapped - 84.5) <= 0.5,
+                "布宜诺斯艾利斯 (two lines) is \(wrapped)pt tall, expected 84.5pt (79.5 + 5)")
+    }
+
+    /// Which names may wrap (`CityRowView.nameWraps`): those with a word
+    /// break, and runs of three or more ideographs. Everything else stays
+    /// one line and shrinks — see `shortIdeographicNameStaysOnOneLine`.
+    @Test("a name wraps only where the break falls between words or leaves two characters on the first line")
+    func nameWrapsOnlyWhereItCanBreak() {
+        for name in ["San Francisco", "Buenos Aires", "Kuala Lumpur", "São Paulo", "布宜诺斯艾利斯", "洛杉矶", "约翰内斯堡"] {
+            #expect(CityRowView.nameWraps(name), "\(name) should be allowed to wrap")
+        }
+        for name in ["北京", "香港", "台北", "东京", "Beijing", "Kathmandu", "Istanbul", "Türkiye"] {
+            #expect(!CityRowView.nameWraps(name), "\(name) should stay on one line")
+        }
+    }
+
+    /// The rule above exists for this row. A text breaks between any two
+    /// CJK characters *before* it shrinks, so given two lines a two-character
+    /// name becomes one character per line, full size: with an unconditional
+    /// `lineLimit(2)`, 北京 read 北 / 京 on the 18 Pro (zh 12h,
+    /// `.accessibility1`: a 25pt-wide, 63pt-tall name), and the row was
+    /// 28pt taller. It must stay one line, as before M7b — shrunk, not
+    /// stacked.
+    ///
+    /// Measured on the real row through a `UIHostingController`, the app's
+    /// layout path, as `longNameWrapsOntoASecondLine` measures the long
+    /// name. (Not off-screen: `ImageRenderer` gives this row a wider name
+    /// column and lays 北京 out on one line either way, so it cannot tell
+    /// the fix from the regression.)
+    ///
+    /// At `.accessibility1` the description under the name wraps ("中国 ·
+    /// 今天" on two lines), and with the time column that makes a 105.7pt
+    /// row — the height of any row of this shape whose name is one line.
+    /// A name stacked into two 26.35pt lines made it 133.7pt.
+    @Test("a two-character ideographic name stays on one line where the column is narrow (北京, .accessibility1)")
+    @MainActor
+    func shortIdeographicNameStaysOnOneLine() {
+        let frozen = ISO8601DateFormatter().date(from: "2026-12-19T02:00:00Z")!
+        func row(_ tz: String) -> WorldClockLogic.Row {
+            WorldClockLogic.rows(for: [city(tz)], at: frozen, reference: Self.tz("UTC"),
+                                 cycle: .h12, locale: TestClock.zh)[0]
+        }
+        let env = MxEnvironmentValues(language: .zhHans, hourCycle: .h12)
+        /// A row's height on a `width`-wide card at a text size.
+        func height(_ r: WorldClockLogic.Row, card width: CGFloat, _ typeSize: DynamicTypeSize) -> CGFloat {
+            let host = UIHostingController(rootView: CityRowView(row: r, onDelete: {})
+                .environment(\.mx, env)
+                .environment(\.dynamicTypeSize, typeSize)
+                .frame(width: width))
+            return host.sizeThatFits(in: CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)).height
+        }
+        // The 18 Pro's card: 402 − 2 × 16.
+        let card: CGFloat = 402 - 32
+        let beijing = row("Asia/Shanghai")
+        // The premise: at `.accessibility1` the two characters do not fit
+        // the column unscaled. Two are 52.7pt (2 × 26.35); the time column
+        // of this row at that size measured 216.7pt on the device, leaving
+        // the name 71.7pt — enough for two characters shrunk to 0.7, not
+        // enough for two lines that are not one character each.
+        #expect(beijing.time.rendered == "上午 10:00", "the row under test is no longer the frozen-clock Beijing row")
+        // One line: the row is as tall as one whose name is a single
+        // unscaled character — the description's two lines and the time
+        // column set the height, not the name.
+        let oneLine = height(beijing, card: card, .accessibility1)
+        #expect(abs(oneLine - 105.67) <= 0.5,
+                "北京 at `.accessibility1` makes a \(oneLine)pt row; one line of name is 105.7pt (two stacked characters: 133.7)")
+        // … and at the default size, where the name fits, the row is the
+        // usual 79.5pt — the fix changes nothing there.
+        #expect(abs(height(beijing, card: card, .large) - 79.5) <= 0.5)
+    }
+
     /// KNOWN LIMITATION (M3 report). A 320pt phone is narrower than any
     /// width the design or the matrix names; at its 288pt card some city
-    /// names do not fit the text column, and a name is never allowed to
-    /// wrap (`lineLimit(1)`), so they truncate. This records the state; it
-    /// is not a goal.
+    /// names do not fit the text column. Until 2026-12-20 a name was never
+    /// allowed to wrap (`lineLimit(1)`) and they truncated; now the ones
+    /// with a break (`CityRowView.nameWraps`) wrap and the rest still
+    /// shrink or truncate. This records the state; it is not a goal.
     @Test("known limitation: 320pt phones truncate some rows")
     @MainActor
     func narrowPhoneTruncates() {

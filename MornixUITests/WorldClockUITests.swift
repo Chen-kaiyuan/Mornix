@@ -86,9 +86,11 @@ final class WorldClockUITests: XCTestCase {
         let offsets = elements(app, "mx.clock.cityOffset").allElementsBoundByIndex.map(\.label)
         XCTAssertEqual(offsets, ["UTC", "+8h", "+11h", "\u{2212}5h"])
         // The description line is "country · day"; New York is still on Dec 18.
+        // The separator is bound to the country with a no-break space (M7),
+        // so a row that wraps breaks after the "·", never before it.
         let metas = elements(app, "mx.clock.cityMeta").allElementsBoundByIndex.map(\.label)
-        XCTAssertEqual(metas, ["United Kingdom · Today", "China · Today",
-                               "Australia · Today", "United States · Yesterday"])
+        XCTAssertEqual(metas, ["United Kingdom\u{00A0}· Today", "China\u{00A0}· Today",
+                               "Australia\u{00A0}· Today", "United States\u{00A0}· Yesterday"])
 
         // The "+" meets the 44pt minimum.
         let add = element(app, "mx.clock.add").frame
@@ -187,7 +189,7 @@ final class WorldClockUITests: XCTestCase {
         let times = elements(app, "mx.clock.cityTime").allElementsBoundByIndex.map(\.label)
         XCTAssertEqual(times, ["上午 2:00", "上午 10:00", "下午 1:00", "下午 9:00"])
         let metas = elements(app, "mx.clock.cityMeta").allElementsBoundByIndex.map(\.label)
-        XCTAssertEqual(metas, ["英国 · 今天", "中国 · 今天", "澳大利亚 · 今天", "美国 · 昨天"])
+        XCTAssertEqual(metas, ["英国\u{00A0}· 今天", "中国\u{00A0}· 今天", "澳大利亚\u{00A0}· 今天", "美国\u{00A0}· 昨天"])
         let offsets = elements(app, "mx.clock.cityOffset").allElementsBoundByIndex.map(\.label)
         XCTAssertEqual(offsets, ["UTC", "GMT+8", "GMT+11", "GMT\u{2212}5"])
         XCTAssertEqual(element(app, "mx.clock.add").label, "添加城市")
