@@ -189,6 +189,12 @@ STRINGS = [
     ("share.app.subject", "Mornix", "Mornix"),
     ("share.app.message", "Mornix — alarms, world clock and stopwatch", "Mornix — 闹钟、世界时钟与秒表"),
     ("settings.share", "Share Mornix", "分享 Mornix"),
+    # M8 stage A: App Store review requires an in-app privacy policy link.
+    ("settings.privacy", "Privacy Policy", "隐私政策"),
+    # M8 stage A: ICP filing number, shown only once mainland China ships.
+    # Empty on purpose — the Settings page hides the whole row while it is
+    # empty. Fill in both languages when the filing number is issued.
+    ("settings.icp", "", ""),
     ("clock.share", "Share time comparison", "分享时间对照"),
     ("toast.copied", "Copied", "已复制"),
 ]
