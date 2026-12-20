@@ -304,3 +304,138 @@ struct DesignSpacingTests {
         return CGFloat(left) / scale
     }
 }
+
+@Suite("Design · the confirm dialog's height")
+struct ConfirmDialogHeightTests {
+    /// The column the card's top and bottom edges are read down: 45pt from
+    /// the screen's left edge. The dialog is 375pt wide and the card at most
+    /// 340 (`MxConfirmDialog.maxWidth`), so the card's left edge is at 17.5
+    /// and its 22pt corner ends at 39.5 — x = 45 is on the card's straight
+    /// edge, in the 20pt of padding above the title and below the buttons,
+    /// where nothing but the card's fill is drawn.
+    private static let probeX = 45
+
+    /// The column the primary button is read down: its centre. The card is
+    /// 340pt wide, its 300pt of content split 144 / 12 / 144, so the right
+    /// button spans 173–317 on the screen and x = 265 is its middle, clear
+    /// of its 14pt corner.
+    private static let buttonX = 265
+
+    /// The dimmed page below the scrim: `MxBackground` under 32% black.
+    private static func isPage(_ p: (Int, Int, Int)) -> Bool {
+        p.0 < 200 && abs(p.0 - p.1) <= 6 && abs(p.1 - p.2) <= 8
+    }
+
+    /// `MxAccent` #C9501F, the primary button's fill — or its like under the
+    /// card's shadow-darkened lower part, matched within 12.
+    private static func isAccent(_ p: (Int, Int, Int)) -> Bool {
+        abs(p.0 - 201) <= 12 && abs(p.1 - 80) <= 12 && abs(p.2 - 31) <= 12
+    }
+
+    /// A 1x rendering of `view` in a 375 × `height` container: its height in
+    /// points and a pixel reader. `ImageRenderer` draws the settled layout;
+    /// at 1x a pixel is a point.
+    @MainActor
+    private func rendered<V: View>(_ view: V, height: CGFloat) -> (height: Int, pixel: (Int, Int) -> (Int, Int, Int)) {
+        let renderer = ImageRenderer(content: view
+            .frame(width: 375, height: height)
+            .environment(\.mx, MxEnvironmentValues(language: .en, hourCycle: .h12)))
+        renderer.scale = 1
+        guard let cg = renderer.uiImage?.cgImage else {
+            Issue.record("the view did not render")
+            return (0, { _, _ in (0, 0, 0) })
+        }
+        let w = cg.width, h = cg.height
+        var buf = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                            space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let reader: (Int, Int) -> (Int, Int, Int) = { x, y in
+            let i = (y * w + x) * 4
+            return (Int(buf[i]), Int(buf[i + 1]), Int(buf[i + 2]))
+        }
+        return (h, reader)
+    }
+
+    @MainActor
+    private func dialog(message: String) -> some View {
+        MxConfirmDialog(titleKey: "confirm.tomorrow.title", message: message,
+                        cancelKey: "confirm.again", confirmKey: "confirm.tomorrow",
+                        style: .affirmative, onConfirm: {}, onCancel: {})
+            .background(Color.mxBackground)
+    }
+
+    /// The card in a screen-sized rendering: the first and last rows on
+    /// which the probe column is *not* the dimmed page — the card's own
+    /// fill, whatever the shadow does to its colour — between the page
+    /// above and the page below, read down `probeX`. The card is centred
+    /// and leaves at least `maxHeightReserve` of page above and below, so
+    /// the first non-page row from the top is its top edge and the first
+    /// from the bottom its bottom edge.
+    @MainActor
+    private func card(_ message: String, screenHeight: CGFloat)
+        -> (top: Int, bottom: Int, screen: Int, pixel: (Int, Int) -> (Int, Int, Int))? {
+        let r = rendered(dialog(message: message), height: screenHeight)
+        let x = Self.probeX
+        guard let top = (0..<r.height).first(where: { !Self.isPage(r.pixel(x, $0)) }),
+              let bottom = (0..<r.height).last(where: { !Self.isPage(r.pixel(x, $0)) }) else { return nil }
+        return (top, bottom, r.height, r.pixel)
+    }
+
+    /// A message far too long for the screen. The card is capped at the
+    /// screen less `MxConfirmDialog.maxHeightReserve` above and below, and
+    /// the primary button — which never scrolls — is whole, its bottom 20pt
+    /// (the card's padding) above the card's bottom edge.
+    @Test("a card too tall for the screen is capped and keeps its buttons")
+    @MainActor
+    func tallCardIsCappedAndKeepsItsButtons() {
+        let long = Array(repeating: "This alarm's time has already passed today.", count: 40).joined(separator: " ")
+        for screen in [300, 667] {
+            guard let c = card(long, screenHeight: CGFloat(screen)) else {
+                Issue.record("no card found in the rendering at \(screen)pt")
+                continue
+            }
+            let reserve = Int(MxConfirmDialog.maxHeightReserve)
+            #expect(c.screen == screen, "the container is \(c.screen)pt tall, expected \(screen)")
+            // It does not fit, so it takes all the space it is allowed.
+            #expect(c.top == reserve, "at \(screen)pt: the card starts at \(c.top)pt, expected the \(reserve)pt reserve")
+            #expect(c.bottom == screen - 1 - reserve,
+                    "at \(screen)pt: the card ends at \(c.bottom)pt, expected \(screen - 1 - reserve)pt (the \(reserve)pt reserve)")
+            let accent = (c.top...c.bottom).filter { Self.isAccent(c.pixel(Self.buttonX, $0)) }
+            guard let first = accent.first, let last = accent.last else {
+                Issue.record("at \(screen)pt: no primary button found down its centre in the capped card")
+                continue
+            }
+            #expect(last - first + 1 >= 42, "at \(screen)pt: the primary button is \(last - first + 1)pt tall, expected ~44")
+            #expect(abs((c.bottom - last) - 20) <= 1,
+                    "at \(screen)pt: the primary button ends \(c.bottom - last)pt above the card's bottom edge, expected the 20pt padding")
+        }
+    }
+
+    /// The same dialog with a message that fits: the card is as tall as its
+    /// content on every screen, centred, far below the cap — the layout
+    /// every size of the matrix produces, where nothing scrolls.
+    @Test("a card that fits is as tall as its content on every screen")
+    @MainActor
+    func fittingCardIsNotCapped() {
+        let short = "7:00 AM has already passed today."
+        var height: Int?
+        for screen in [220, 400, 667] {
+            guard let c = card(short, screenHeight: CGFloat(screen)) else {
+                Issue.record("no card found in the rendering at \(screen)pt")
+                continue
+            }
+            let h = c.bottom - c.top + 1
+            if let height {
+                #expect(h == height, "at \(screen)pt: the card is \(h)pt tall, but \(height)pt at the previous screen size")
+            }
+            height = h
+            // Centred: as far from the top of the screen as from the bottom.
+            #expect(abs(c.top - (screen - 1 - c.bottom)) <= 1,
+                    "at \(screen)pt: \(c.top)pt above the card, \(screen - 1 - c.bottom)pt below")
+            let reserve = Int(MxConfirmDialog.maxHeightReserve)
+            #expect(h < screen - 2 * reserve, "at \(screen)pt: the card is \(h)pt tall against a \(screen - 2 * reserve)pt cap")
+        }
+    }
+}

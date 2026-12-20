@@ -122,28 +122,39 @@ struct AlarmEditorView: View {
     // MARK: - Sheet
 
     private var sheetBody: some View {
-        VStack(spacing: 0) {
-            Capsule()
-                .fill(Color.mxLine)
-                .frame(width: 36, height: 5)
-                .padding(.top, MxSpacing.sp2)
-            header
-            ScrollView {
-                VStack(alignment: .leading, spacing: MxSpacing.sp4) {
-                    timeField
-                    repeatField
-                    if `repeat` == .custom {
-                        weekdayField
+        // The sheet's content column, inset as `SharePreviewSheet` insets
+        // its own (`MxPageLayout.sheetBottomPadding`): where the system
+        // insets the column by the bottom safe area (the 18 Pro: 34pt)
+        // nothing is added; where it does not (the SE: 0pt) the column
+        // keeps the 34pt home-indicator reserve above the sheet's bottom
+        // edge, so the footer's red Delete button never runs into it.
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                Capsule()
+                    .fill(Color.mxLine)
+                    .frame(width: 36, height: 5)
+                    .padding(.top, MxSpacing.sp2)
+                header
+                ScrollView {
+                    VStack(alignment: .leading, spacing: MxSpacing.sp4) {
+                        timeField
+                        repeatField
+                        if `repeat` == .custom {
+                            weekdayField
+                        }
+                        labelField
+                        soundField
+                        snoozeField
                     }
-                    labelField
-                    soundField
-                    snoozeField
+                    .padding(MxSpacing.sp6)
                 }
-                .padding(MxSpacing.sp6)
+                if case .edit = mode {
+                    footer
+                }
             }
-            if case .edit = mode {
-                footer
-            }
+            // The footer is outside the scroll view, so the reserve comes
+            // off the scroll view's height, never off the footer's.
+            .padding(.bottom, MxPageLayout.sheetBottomPadding(systemInset: proxy.safeAreaInsets.bottom))
         }
         .background(Color.mxSurface.ignoresSafeArea())
         // No identifier on the sheet: a container's identifier replaces every
