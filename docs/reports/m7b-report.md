@@ -22,13 +22,14 @@
 | Change 4 — `DESIGN.md` line 172 | **Done.** `micro` `night-3` → `micro` `night-ink` | §Change 4 |
 | Change 5 — editor footer clears the safe area | **Done.** SE: Delete `(16, 577, 343, 44)` → maxY **621.0**, 12pt clear of the 633 line (its fill ran 611.0–654.5 before — M6 report §6(a)); the same frame in all four variants; every field reachable by scrolling. 18 Pro: `(16, 784, 370, 44)`, maxY 828 against 840, identical to the baseline | §Change 5 |
 | The M6 §5 attribution | **Corrected.** The confirm dialog never reached the safe area. Each figure with its image: on the SE the delete-confirm card ends at **412.5** (`.large`) and **434.0** (`.accessibility1`, the image M6 §5 names); on the 18 Pro at **522.0 / 544.0** (delete confirm) and **530.0 / 555.7** (tomorrow confirm). The largest, 555.7, is 284pt above the 840 line. The pixels below 633 on the SE image are the *editor footer's* label under the scrim | §Correcting the attribution |
-| **Defect found on the SE, pre-existing, not fixed** | zh 12h `.accessibility1`: the time column takes 217.5 of the 343pt card and leaves the text column 43.5pt; the long name reads "布…", its description "阿…". On `be82863` the same name read "…" alone. Three modifier-only fixes measured on the SE, all rejected; **the coordinator's decision on the fix is pending** | §Discovered product defects |
+| **Defect found on the SE, pre-existing, not fixed** | zh 12h `.accessibility1`: the time column takes 217.5 of the 343pt card and leaves the text column 43.5pt; the long name reads "布…", its description "阿…". On `be82863` the same name read "…" alone. Three modifier-only fixes measured on the SE, all rejected; **resolved 2026-12-21 — the user ruled: ship and record it; one assertion is gated as a known issue** | §Discovered product defects |
 | Unit tests, 18 Pro | WorldClock suite **29 / 29**; `ConfirmDialogHeightTests` **2 / 2** | §Builds and tests |
 | UI tests, 18 Pro | `DynamicTypeUITests` **17 / 17** | §Builds and tests |
 | Full run, 18 Pro (unit + UI, empty DerivedData) | **None.** Started 20:22:23, killed by this engineer 20:34:26 — it was launched on a device the coordinator had assigned to the other engineer. The interrupted run's 38 UI passes are not counted | §Builds and tests, §Devices shared |
-| Unit + UI on the SE, empty DerivedData | Unit **260 / 260**; UI **76 / 77** — **the current code, with Defect 1**; the one failure is `testLongCityNameWrapsInsteadOfTruncating` at the SE's `.accessibility1` size. Not the final number: the run predates the corrected assertion — **see the coordinator's note: the assertion is now a gated `XCTExpectFailure`, the full run is to be repeated on the merged tree** | §Builds and tests |
+| Unit + UI on the SE, empty DerivedData, **merged tree** (`31a182e`) | Unit **262 / 262**; UI **81 / 81**, `** TEST SUCCEEDED **`, with exactly **1 expected failure** — the gated `XCTExpectFailure` at `:619` on Defect 1. 0 source warnings, 0 relaunches. (Superseded: the engineer's **76 / 77** on this branch alone, before the assertion was corrected — kept in §Builds and tests as history.) | §Builds and tests, §Coordinator's merge note |
+| Unit + UI on the 18 Pro, empty DerivedData, **merged tree** (`31a182e`) | Unit **262 / 262**; UI **81 / 81**, `** TEST SUCCEEDED **`, **0 expected failures** (the gate is false on the 18 Pro). 0 source warnings, 0 relaunches. Closes the 18 Pro full-run gap this branch had | §Coordinator's merge note |
 | Screenshots, 18 Pro | **26**, all newer than the last source edit; checker **26 / 26**; with the editor/share/confirm exemptions removed **10 clean / 0 with ink** | §Screenshots |
-| Screenshots, SE | `PENDING` (104 planned) | §Screenshots |
+| Screenshots, SE, **merged tree** | **134 committed**: the 104-image matrix, Buenos Aires **16** (the set §Screenshots asked for), the scrolled-to-bottom proof **8**, landscape **6**. Checker, committed table (only `city-picker` exempt): the 72 `m6-se-*` matrix names **72 / 72**, 0 with a note; landscape **6 / 6**. The 56 `m7b-se-*` are outside the checker's name regex and are evidenced by frames, tests and the eye (§Screenshots) | §Screenshots, §Coordinator's merge note |
 | Warnings | **0 source warnings** in every 18 Pro log. One tool message, not a source warning, in each UI log: `appintentsmetadataprocessor … no AppIntents.framework dependency found` | §Builds and tests |
 
 **The one thing to know.** Change 1 as first implemented broke a row it was not meant to touch. `lineLimit(2)` applied to
@@ -678,8 +679,8 @@ regression fix and showed 北京 stacked; it was discarded and re-captured whole
 Checker (`check-m6-screenshots.py`'s functions, unmodified, run through a wrapper on this directory — the committed
 `main()` expects a full M6 set and would print ~190 "missing" lines): **26 pass, 0 fail.** Run again for the five
 editor/share/confirm pages with `SAFE_AREA_EXEMPT["editor"]`, `["share"]` and `["confirm"]` popped: **10 clean, 0 with
-ink.** On the 18 Pro both exemptions are removable. **The checker itself was not modified.** The SE is the device the
-exemptions were recorded on; whether they are removable there is `PENDING`.
+ink.** On the 18 Pro both exemptions are removable. (The checker was modified afterwards, by the coordinator, once
+the SE had been measured too: the three exemptions are removed from `SAFE_AREA_EXEMPT` — §Coordinator's merge note.)
 
 ### Zero change on the 18 Pro, from the final images
 
@@ -702,11 +703,53 @@ difference is confined to the status-bar clock (`(176, 77)–(315, 117)` px at 3
 So on the 18 Pro **none of the five changes alters a pixel at the default size**, and Change 1 alters none at
 `.accessibility1` either: the wider phone never had the long name wider than its column at `.large`.
 
-### SE
+### SE — merged tree (`31a182e`): 134 images, committed
 
-`PENDING` for the matrix itself. Buenos Aires (no debug seed carries it) is captured through the picker by
-`DynamicTypeUITests.testCaptureBuenosAiresMatrix` into the runner's container; its 16 images are to be copied next to
-the matrix.
+**Written by the coordinator.** The SE had no matrix on this branch alone; the one below was taken on the merged tree
+after the full run, by the same script (`scripts/capture-m7b-matrix.sh <fresh DerivedData> /tmp/m7b-se-shots-merged se`,
+00:42:10–00:50:36 — after the last source edit at 00:08:12 and the merge commit at 00:09:13). Buenos Aires (no debug
+seed carries it) was captured through the picker by `DynamicTypeUITests.testCaptureBuenosAiresMatrix` during that run,
+00:22:16–00:25:11, into the runner's container; the 16 were copied next to the matrix, as this section asked.
+
+| Set | Images | Variants | How checked |
+|---|---|---|---|
+| the matrix — `share`, `share-sf`, `editor`, `confirm`, `confirm-tomorrow`, `clock` ×16; `clock-sf`, `clock-dubai`, `clock-many` ×4 | **104** | en/zh × 12/24h × light/dark × `.large`/`.accessibility1` | the checker's own functions |
+| Buenos Aires through the picker, `world-empty` | **16** | the same 16 | by eye, below |
+| scrolled to the bottom, `-bottom` (`alarms`, `alarms-empty`, `city-picker`, `clock`, `editor`, `settings`, `share`, `stopwatch`) | **8** | en 12h light `.accessibility1` | the checker's `--settled`; the "scrolled-to-bottom proof" §Known undone asked for |
+| `m6-ring-landscape-*`, re-taken by `OrientationUITests` | **6** | en/zh × light/dark, `.large`/`.accessibility1` | `check_landscape` |
+
+**What the checker covers, and what it does not.** `check-m6-screenshots.py`'s name regex accepts `m6-<device>-<page>-…`
+only. Of the 160 files in `docs/reports/m7b-screenshots/` (134 SE + the 18 Pro's 26), **88 are checked**: the 82
+matrix-named `m6-*` through `check_file` (SE **72 / 72**, 18 Pro **10 / 10**, **0 files with a safe-area note**) and the
+6 landscape through `check_landscape` (`/tmp/m7-merge-lead/check-160.log`). **The 72 `m7b-*` files are not** — the pages
+`clock-buenosaires`, `clock-sf`, `clock-dubai`, `clock-many`, `share-sf`, `confirm-tomorrow` have no M6 baseline and
+no page rule; for them the evidence is the UI tests' frames, the pixel comparisons below, and the eye, not the checker.
+Their pixel size and that they are not blank were checked (72 / 72). Committed `main()` is not usable on this directory
+(it expects the full M6 set and globs `m6-*` only); the functions were called through a wrapper, the checker's code
+unmodified.
+
+**A trap in the names.** 64 of the SE files carry an `m6-se-*` name so that the checker recognises the page. 56 of
+them have a same-named file in `docs/reports/m6-screenshots/` — **a different image**: the M6 one is before the fixes
+(the footer and the share actions in the safe area), the one here is after. Compare by directory, never by name alone.
+
+**Buenos Aires on the SE, this branch alone against the merged tree** (`/tmp/m7-merge-lead/ba-se-b-vs-merged.png`,
+16 against 16, **0 pairs byte-identical**): the only change is the one §Screenshots predicted — the other engineer's
+non-breaking space binds the "·" to the country. At en 12h and en 24h `.accessibility1` the description read
+"Argentina" / "· Yesterday" on this branch and reads "Argentina ·" / "Yesterday" on the merged tree. At zh 12h
+`.large` the name is two lines, whole ("布宜诺斯艾" / "利斯"), the time whole — unchanged. At zh 12h `.accessibility1`
+it is still "布" / "…", the description "阿" / "…" — Defect 1, the known issue; the committed image is the merged
+tree's (`m7b-se-clock-buenosaires-zh12-light-ax1.png`, sha-256 not equal to this branch's).
+
+**Seen by eye on the merged tree, SE** (`/tmp/m7-merge-lead/se-footer-before-after.png`, M6 image on the left, merged
+on the right, the 633 line drawn): the editor's Delete — `Delete Alarm` en 12h `.accessibility1`, `删除闹钟` zh 12h
+`.large` dark — and the share sheet's `Copy text` / `Share`, `复制文本` / `分享`: **below the line on the M6 image,
+wholly above it on the merged tree**, all four. The delete-confirm dialog is above the line on *both* images — what
+M6 §5 saw below the line is the editor footer's label under the scrim, as §Correcting the attribution says; the picture
+shows the two labels to be one. `confirm-tomorrow` (en 12h `.accessibility1`, zh 12h `.large`, en 24h `.accessibility1`
+dark) and `share-sf` en 12h `.accessibility1`: the card whole and above the line, its two buttons equal, no text cut
+(`/tmp/m7-merge-lead/se-confirm-tomorrow-share-sf.png`). **No new problem seen.**
+
+### SE — Buenos Aires before and after, on this branch alone
 
 **Buenos Aires before and after, on the SE — done.** Two sets of 16 on one device, same seed (`world-empty` + Buenos
 Aires through the picker), same frozen clock, same launch arguments; only the code differs: `be82863` rendered in the
@@ -756,7 +799,7 @@ The +28.5 of en 24h `.accessibility1` is the one this engineer did not foresee a
 the change that row was fine. Whether the 18 Pro shows it too is **not measured** — no Buenos Aires image at en 24h
 `.accessibility1` exists for the 18 Pro, and the 18 Pro is not this engineer's to use.
 
-### Visual inspection
+### Visual inspection — 18 Pro
 
 18 Pro: the four clock pages tiled at zh 12h `.accessibility1`, zh 12h `.large`, en 12h `.accessibility1` and
 `clock-many` zh 12h `.accessibility1` — 北京 one line in each; 加尔各答 and 加德满都 2 + 2; no ellipsis.
@@ -866,6 +909,107 @@ description to two lines. It is readable and is not part of the known issue.
 
 ---
 
+## Coordinator's merge note — 2026-12-21, 00:09 – 01:40
+
+**Written by the coordinator. Not by the implementation engineer.** This section records what the merge of
+`feat/m7-foundation` (A: privacy manifest, the "·" separator, blocked-toggle tests) and `feat/m7-layout` (B: this
+report's five changes) produced, and the numbers the merged tree gave. Where this section and the engineer's text
+above disagree on a number, this section is the later and the fuller run, and says so; nothing of the engineer's is
+deleted.
+
+### The merge
+
+Dry-run worktree `/private/tmp/m7-merge-dryrun-wt`, detached, on `main` `be82863`:
+
+| Commit | What |
+|---|---|
+| `a4456b8` | `feat/m7-foundation` merged in — clean, 0 conflicts |
+| `31a182e` | `feat/m7-layout` merged in — **3 conflicts**, all resolved: `CityRowView.swift` (both added a `static func` at the same `}`; **both kept** — `description(_:day:in:)` from A, `nameWraps(_:)` from B; 0 markers, braces 15 / 15, body line 69 calls A's helper), `scripts/whose-app.sh` (add/add — B's taken, mode 100755), `project.pbxproj` (rebuilt by `gen-project.py`, 0 markers) |
+| `21cd8d2` | the checker: `SAFE_AREA_EXEMPT` loses `editor`, `share`, `confirm`; only `city-picker` remains |
+
+**The test this report said to look at first** (§Merge: "`everyRowFits375` is where the two changes meet") passed on
+both devices in the full runs below — the second half reads `Measured.name` (B), the third `Measured.description`
+through A's `measure()`, and both hold.
+
+`gen-project.py` run twice on `31a182e` and again twice after the screenshots were committed: **0 changes** each time
+(pbxproj sha-256 `827b0929…` before and after). Four new files are registered twice each; `whose-app.sh` keeps only B's
+object id.
+
+**One thing found while proving that, and it is not in any commit.** The generator's `scan_files` skips hidden files and
+bitmaps but not `__pycache__` / `.pyc`, so a `.pyc` written by importing the checker from under `scripts/` is swept into
+`project.pbxproj` on the next run (two hunks: a `__pycache__` group and a `.pyc` file reference). It was caught by the
+"0 changes" check on `21cd8d2`, which showed `M project.pbxproj` — a first for this tree. Checked: `.gitignore` has
+`__pycache__/` and `*.pyc` (so `git status` never listed the file); the `.pyc` is in **no** committed pbxproj
+(`be82863`, `d1762f0`, `30335c2`, `a4456b8`, `31a182e`, `21cd8d2`: 0 matches each) and in no committed tree; it was
+born 00:56:17, after the test logs (00:40) and the SE matrix (00:50), so no evidence was produced with it present.
+Removed, pbxproj restored from the commit, generator re-run clean. **Open, not fixed here:** `scan_files` should skip
+`__pycache__` — a one-line fix for the next branch that touches `scripts/`; until then, run the generator with
+`PYTHONDONTWRITEBYTECODE=1` and treat any `__pycache__` entry in a pbxproj diff as a stop.
+
+### Full runs on the merged tree (`31a182e`), empty DerivedData, both devices
+
+`21cd8d2` changes one file, the checker's `.py`; no Swift, no resource. The runs are therefore of the tree that is
+being merged.
+
+| | SE `2605EAC5…` | 18 Pro `FFD01FF8…` |
+|---|---|---|
+| log, window | `/tmp/merge-se.log`, 00:09:50 → 00:40:56 | `/tmp/merge-pro.log`, 00:09:57 → 00:40:51 |
+| Unit (Swift Testing) | **262 / 262**, 25 suites | **262 / 262**, 25 suites |
+| XCTest bundles in the same log | 0 + 24 + 3 executed, 0 failures, 0 unexpected | same |
+| UI | **81 / 81**, 0 failures | **81 / 81**, 0 failures |
+| Verdict | `** TEST SUCCEEDED **` | `** TEST SUCCEEDED **` |
+| Expected failures | **exactly 1**: `DynamicTypeUITests.swift:619 … ("18.5") is not greater than ("26.0")`, reason = the known issue | **0** — the gate is false on the 18 Pro |
+| Source warnings (`file:line: warning:` and `macro expansion … warning:`) | **0 / 0** | **0 / 0** |
+| Tool message (`appintentsmetadataprocessor`) | 1, not a source warning | 1 |
+| Relaunches (`Restarting after unexpected exit`; `N unexpected` ≠ 0; crash reports in the window) | **0 / 0 / 0** | **0 / 0 / 0** |
+
+A word on the relaunch line, because it was nearly reported wrongly: a loose `grep -i crash` over these logs returns
+**8** on each. Read one by one they are six test *titles* ("… does not crash", "… not a crash", "… without crashing",
+all ✔) and two simulator-runtime `objc` class-duplicate notices. The precise patterns give 0. The number is 0; the 8 is
+the grep's, not the run's.
+
+Counts against `main`, read off the sources (`@Test` / `func test`): unit 262 = `be82863`'s 255 **+ 7**; UI 81 = 73
+**+ 8** = `BlockedToggleUITests` +4 (A's new file) and `DynamicTypeUITests` 13 → 17 (+4, B's). **The 18 Pro full run
+this report lacked is now had**; the SE's is now on the merged tree, with the gated assertion in place.
+
+### The three exemptions, removed with evidence on both devices
+
+`SAFE_AREA_EXEMPT["editor" | "share" | "confirm"]` existed because, on the SE, those three pages had ink in the
+bottom safe area. Change 2 and Change 5 move that ink out. The removal is held by measurement, not by intent:
+
+| Device | Images | Through the checker with the exemptions present | with them popped | Source of the images |
+|---|---|---|---|---|
+| SE | 48 (`editor`, `share`, `confirm` × 16) | 48 / 48 ok, 0 with a note | **48 / 48 ok, 0 with a note** | the merged-tree matrix, 00:42–00:50 (`/tmp/check-exempt-se.log`) |
+| 18 Pro | 6 (`editor`, `share`, `confirm` × 2) | 6 / 6 ok, 0 with a note | **6 / 6 ok, 0 with a note** | this branch's committed images (`/tmp/check-exempt-pro.log`) |
+
+`city-picker` stays and is load-bearing — measured, not assumed, on the 20 non-scrolled `city-picker` images of the
+committed M6 matrix (`docs/reports/m6-screenshots/`, the images the exemption was recorded on): with the exemption
+**20 / 20 ok, all 20 carrying the note**; with it popped **0 / 20 ok — 20 / 20 fail** on "N px of ink in the bottom safe
+area … a control is under the home indicator" (334–1716 px; `/tmp/m7-merge-lead/check-citypicker-m6.log`). The list
+rows scroll through the bottom safe area by design, so the exemption is right to stay. (A first draft of this
+sentence said "19 of 20" from memory; it was measured before being kept and the number is 20 of 20.) After the removal
+the committed table (`['city-picker']` only) was run directly: SE **64 / 64**, 18 Pro **10 / 10**
+(`/tmp/check-real-{se,pro}.log`), and, once the SE matrix was committed, over the whole directory — §Screenshots → SE.
+
+### What the coordinator looked at, and did not just read
+
+The merged tree's SE images were inspected before being committed, not after: Buenos Aires, this branch against the
+merged tree, four variants side by side (§Screenshots → SE); the bottoms of the editor, the share sheet and the confirm
+dialog against the M6 images with the 633 line drawn (same section); `confirm-tomorrow` in three variants and
+`share-sf`. **No new problem seen.** The known issue is where it is supposed to be and nowhere else.
+
+### What is still open after this note
+
+| Open | Where |
+|---|---|
+| Defect 1 — the user ruled: ship, record, fix later by an explicit font-size computation; the `XCTExpectFailure` at `:619` will say "expected failure … but none recorded" when it is fixed | §Resolution of Defect 1 |
+| Defect 4 (en 24h `.accessibility1`: `Buenos Aires` one line → two) — a side effect of Change 1, readable, taller; not measured on the 18 Pro | §Discovered product defects |
+| `gen-project.py` does not skip `__pycache__` | above |
+| Defects 2 and 3 (stale comments; the SE sheet's 1.45pt inset) | §Discovered product defects |
+| M2's 15 real-device acceptance items; VoiceOver order on a device | outside M7 |
+
+---
+
 ## Merge — what the coordinator needs to look at
 
 Measured with `git merge-file` on `be82863` for each file both engineers changed (no branch or commit made):
@@ -886,11 +1030,12 @@ It is changed by both; the conclusion (clean) holds, the reason did not. The tab
 
 ## Known undone, and limitations
 
-- **SE: the matrix, the checker, zero change against `m6-screenshots`, the scrolled-to-bottom proof.** `PENDING` on the
-  device. (Done on the SE: the unit + UI run of the current code — §Builds and tests; Buenos Aires before and after —
-  §Screenshots.)
-- **The SE run is to be repeated** once the fix for Defect 1 is decided or declined: the recorded one predates the
-  corrected assertion.
+- ~~**SE: the matrix, the checker, zero change against `m6-screenshots`, the scrolled-to-bottom proof.**~~ **Done by the
+  coordinator on the merged tree** — §Screenshots → SE: 134 images, the checker 72 / 72 + 6 / 6, the scrolled proof 8.
+  *Not done:* a pixel "zero change" comparison of the SE matrix against `m6-screenshots`; on the SE five changes are
+  *meant* to alter pixels, so there is nothing to hold at zero there (the 18 Pro is the device for that, §Screenshots).
+- ~~**The SE run is to be repeated**~~ **Done on the merged tree**: 262 / 262, 81 / 81 with the one expected failure
+  (§Coordinator's merge note).
 - **18 Pro full run** from an empty DerivedData: **none.** The one attempt was this engineer's to make on a device that
   was not theirs to use at that moment; it was killed (§Devices shared). The suites that were run on the 18 Pro on the
   final tree are in §Builds and tests.
@@ -906,7 +1051,7 @@ It is changed by both; the conclusion (clean) holds, the reason did not. The tab
   the column than it did". It was not right (21.5 was how far the old footer ran *into* the safe area, a different
   quantity). It was left as it was so that the test file's last edit stayed at 19:58:28 and the runs recorded here were
   of the final tree; **it has since been corrected**, in the same edit as the `.accessibility1` assertion below, so the
-  file's last edit is now later than every run recorded in this report — which is why the SE run is to be repeated.
+  file's last edit is now later than every run recorded in this report — which is why the SE run was to be repeated. **It has been, on the merged tree** (§Coordinator's merge note).
 - The comparison with `be82863` covers the `world-default` seed only (three images). No `be82863` rendering of
   `world-many`, `world-sf` or `world-dubai` exists, so the `m7b-pro-clock-*` images are evidence by inspection only.
   (The coordinator ruled that no base rendering of `world-many` will be made: its purpose is to show wrapping by eye, and
