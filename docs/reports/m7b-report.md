@@ -26,7 +26,7 @@
 | Unit tests, 18 Pro | WorldClock suite **29 / 29**; `ConfirmDialogHeightTests` **2 / 2** | §Builds and tests |
 | UI tests, 18 Pro | `DynamicTypeUITests` **17 / 17** | §Builds and tests |
 | Full run, 18 Pro (unit + UI, empty DerivedData) | **None.** Started 20:22:23, killed by this engineer 20:34:26 — it was launched on a device the coordinator had assigned to the other engineer. The interrupted run's 38 UI passes are not counted | §Builds and tests, §Devices shared |
-| Unit + UI on the SE, empty DerivedData | Unit **260 / 260**; UI **76 / 77** — **the current code, with Defect 1**; the one failure is `testLongCityNameWrapsInsteadOfTruncating` at the SE's `.accessibility1` size. Not the final number: the run predates the corrected assertion and is to be repeated once the fix is decided | §Builds and tests |
+| Unit + UI on the SE, empty DerivedData | Unit **260 / 260**; UI **76 / 77** — **the current code, with Defect 1**; the one failure is `testLongCityNameWrapsInsteadOfTruncating` at the SE's `.accessibility1` size. Not the final number: the run predates the corrected assertion — **see the coordinator's note: the assertion is now a gated `XCTExpectFailure`, the full run is to be repeated on the merged tree** | §Builds and tests |
 | Screenshots, 18 Pro | **26**, all newer than the last source edit; checker **26 / 26**; with the editor/share/confirm exemptions removed **10 clean / 0 with ink** | §Screenshots |
 | Screenshots, SE | `PENDING` (104 planned) | §Screenshots |
 | Warnings | **0 source warnings** in every 18 Pro log. One tool message, not a source warning, in each UI log: `appintentsmetadataprocessor … no AppIntents.framework dependency found` | §Builds and tests |
@@ -52,7 +52,7 @@ One row per change in the brief.
 
 | # | Acceptance | Result | Evidence |
 |---|---|---|---|
-| 1 | 长城市名可换行；375pt 上零名字被截断 | **Pass at `.large` on both phones; FAIL on the SE at `.accessibility1` in zh 12h — a pre-existing defect, decision pending.** | `.large`: 布宜诺斯艾利斯 is two lines, 83.0 × 41.0, description complete, on the SE (`buenos (32.0, 452.0, 83.0, 41.0)`). `.accessibility1`: on the 18 Pro two lines (36.3 × 44.3); on the SE "布…" — `testLongCityNameWrapsInsteadOfTruncating` fails at `:597` there and is left failing on purpose (§Builds and tests). `everyRowFits375`: the set of names wider than the column is exactly {布宜诺斯艾利斯 zh 12h}; `longNameWrapsOntoASecondLine` 84.5 against 79.5. §Change 1, §Discovered product defects |
+| 1 | 长城市名可换行；375pt 上零名字被截断 | **Pass at `.large` on both phones; on the SE at `.accessibility1` in zh 12h a pre-existing defect — recorded as a known issue by the user's ruling (coordinator's note under §Discovered product defects).** | `.large`: 布宜诺斯艾利斯 is two lines, 83.0 × 41.0, description complete, on the SE (`buenos (32.0, 452.0, 83.0, 41.0)`). `.accessibility1`: on the 18 Pro two lines (36.3 × 44.3); on the SE "布…" — `testLongCityNameWrapsInsteadOfTruncating` fails there on the width of the name; that one assertion is now wrapped in a gated `XCTExpectFailure` (§Discovered product defects → Resolution). `everyRowFits375`: the set of names wider than the column is exactly {布宜诺斯艾利斯 zh 12h}; `longNameWrapsOntoASecondLine` 84.5 against 79.5. §Change 1, §Discovered product defects |
 | 2 | SE 分享预览按钮下沿进安全区 | **Pass** | `testShareActionsClearTheHomeIndicatorLine` passed on the SE (en/zh, `.large`/`.accessibility1`): Copy / Share maxY 647.51 → **614.96**; 18 Pro 821.83 ≤ 840, unchanged. §Change 2 |
 | 3 | confirm 对话框内容可滚动、按钮固定；默认尺寸零变化 | **Pass.** Default size pixel-identical; tall card capped; Reduce Motion unaffected | 8 SE confirm frames identical before and after (`.large` and `.accessibility1`, zh and en); 0 px differ below the status bar on 8 SE shots. `ConfirmDialogHeightTests` 2 / 2. §Change 3 |
 | 4 | `DESIGN.md` 172 | **Pass** | The line reads `micro` `night-ink`. `check-tokens.py` passes. §Change 4 |
@@ -780,7 +780,7 @@ the change that row was fine. Whether the 18 Pro shows it too is **not measured*
 
 | # | Defect | Evidence | Repro |
 |---|---|---|---|
-| 1 | **The name column is narrow at `.accessibility1` in zh 12h — unreadable on the SE.** The time column is `.fixedSize()` and takes what it needs: "下午 11:00" is **217.5pt** on the SE (216.7 on the 18 Pro), leaving the text column **43.5pt** on the SE (71.7 on the 18 Pro). On the SE 布宜诺斯艾利斯's name frame is 18.5pt wide — "布" then "…" — and its description "阿…"; 北京 is shrunk to 0.86 (18.5 × 22.5). **Pre-existing, in a different form:** on `be82863` the same row shows "…" alone for the name (ink 15.0 × 2.5pt) and "阿…" for the description, and 北京 is "…" too; this change made 北京 readable (one line, shrunk) and the long name one character better, no more. Only zh + the largest size + a two-digit-hour time row; en 12h `.accessibility1` on the SE is readable ("Buenos / Aires"). **Open — the coordinator has ruled the fix belongs in the time column; three modifier-only candidates were measured on the SE and all rejected (§Screenshots → SE, and the candidate table below); the decision is pending** | frames: `/tmp/m7b-cand-cur.log` (final tree), `/tmp/m7b-baseline-se-default.log` (`be82863`); images `/tmp/m7b-buenosaires-se/m7b-se-clock-buenosaires-zh12-light-ax1.png` (final tree) and `/tmp/m7b-baseline-se-shots/base-se-buenosaires-worldempty-zh12-light-ax1.png` (base); UI test fails at `DynamicTypeUITests.swift:597` on the SE (18.5 not > 26) | SE, zh, 12h, `.accessibility1`, world clock, add Buenos Aires |
+| 1 | **The name column is narrow at `.accessibility1` in zh 12h — unreadable on the SE.** The time column is `.fixedSize()` and takes what it needs: "下午 11:00" is **217.5pt** on the SE (216.7 on the 18 Pro), leaving the text column **43.5pt** on the SE (71.7 on the 18 Pro). On the SE 布宜诺斯艾利斯's name frame is 18.5pt wide — "布" then "…" — and its description "阿…"; 北京 is shrunk to 0.86 (18.5 × 22.5). **Pre-existing, in a different form:** on `be82863` the same row shows "…" alone for the name (ink 15.0 × 2.5pt) and "阿…" for the description, and 北京 is "…" too; this change made 北京 readable (one line, shrunk) and the long name one character better, no more. Only zh + the largest size + a two-digit-hour time row; en 12h `.accessibility1` on the SE is readable ("Buenos / Aires"). **Open, recorded as a known issue — the user ruled on 2026-12-21: ship and record it; the coordinator measured the time-column cap and five variants on the SE, none acceptable (§Resolution of Defect 1 below)** | frames: `/tmp/m7b-cand-cur.log` (final tree), `/tmp/m7b-baseline-se-default.log` (`be82863`); images `/tmp/m7b-buenosaires-se/m7b-se-clock-buenosaires-zh12-light-ax1.png` (final tree) and `/tmp/m7b-baseline-se-shots/base-se-buenosaires-worldempty-zh12-light-ax1.png` (base); UI test fails at `DynamicTypeUITests.swift:597` on the SE (18.5 not > 26) | SE, zh, 12h, `.accessibility1`, world clock, add Buenos Aires |
 | 2 | Stale comments: `WorldClockTests.narrowPhoneTruncates` says "a name is never allowed to wrap (`lineLimit(1)`)", and `WorldClockUITests` has the same claim in its city-meta notes | `grep -n "never allowed to wrap" MornixTests/WorldClockTests.swift` | — |
 | 3 | The SE's sheet reports a bottom safe-area inset of ≈ 1.45, not 0 | `proxy.safeAreaInsets.bottom` on the SE | SE, any sheet |
 | 4 | **A side effect of Change 1 (this engineer's), not pre-existing:** at `.accessibility1` on the SE, en 24h, `Buenos Aires` was one whole line on `be82863` and is two lines after the change — the row 106.0 → 134.5pt. `nameWraps` gives every name with a space two lines, and SwiftUI takes two unshrunk lines over one shrunk line. Readable; taller. Not fixed: the coordinator's condition for any change to the row is that the 18 Pro stays pixel-identical, and this one would have to be measured there first (en 24h `.accessibility1`, Buenos Aires — no such 18 Pro image exists) | §Screenshots → SE (card-height table) | SE, en, 24h, `.accessibility1`, add Buenos Aires |
@@ -814,6 +814,55 @@ fit". The two ways to say it — `ViewThatFits`, or measuring the card first (`o
 only below a column width — are both outside what the coordinator had approved, so the decision is theirs: **(A)**
 `ViewThatFits` around the time column, **(B)** measure first, **(C)** record Defect 1 as pre-existing and leave it.
 Pending.
+
+### Resolution of Defect 1 — the coordinator, 2026-12-20 23:19 – 2026-12-21 00:06
+
+**Written by the coordinator. The user's ruling: ship and record it. Defect 1 stays open as a known issue; nothing
+in `CityRowView.swift` changes.**
+
+How it was reached. The user first chose a cap on the time column (45 % of the card). The coordinator verified that
+on the SE before handing it out, with a temporary probe (`world-default` 4 rows and Buenos Aires, frames read per row):
+
+- `.frame(maxWidth: 154.35, alignment: .trailing)` on the time column — the cap as specified. The four default rows
+  are fixed: at `.accessibility1` 北京's name goes 18.5 → 50.0pt wide and its description 12.0 → 84.5, and at `.large`
+  **the page is 0 px different below the status bar** (the 564 differing pixels are the status-bar clock,
+  23:19 → 23:22). `alignment: .trailing` is required: without it the time column sits 16pt left at `.large`.
+- But on the Buenos Aires row the cap **truncates the time**: "下午 11:00" renders as "下午 11:…". Measured with a
+  `GeometryReader` written to the app container: the HStack offers the capped column **119.5pt** =
+  (249 − the spacer's 10) / 2 — it splits what is left between the flexible views — and 119.5 is under the 130.5pt
+  the time needs at `minimumScaleFactor(0.6)`, so the line is cut.
+- Five variants were measured on the SE and all rejected: `.layoutPriority(1)` on the time column alone (the time is
+  whole, but at `.large`, en 24h, `Buenos Aires` goes from one line to two and its description breaks before the "·"
+  — a regression, 20,950 px); `Spacer.layoutPriority(-1)`; `fixedSize(horizontal: false)` on the text column; both
+  columns at `.layoutPriority(1)` (readings identical to the bare cap); removing the spacer (the Buenos Aires time
+  is still cut, and at `.large` every row centres — 伦敦's time moves from x 178.5 to 140.35). `ViewThatFits` (the
+  engineer's option A) cannot work in this structure: with an elastic spacer in the row the first candidate is always
+  offered more than it needs, so it never falls through.
+
+So no layout modifier alone does it; the fix is the engineer's option **(B)**, an explicit font-size computation
+(roughly 30 lines: measure the card, measure the time, scale the font when the time exceeds 45 %). The user was
+shown the three cards side by side and chose **not to fix it now** — the combination is narrow (375pt phone,
+Chinese, the largest text size, a seven-character city name) — and to go on to M8.
+
+What changed in the tree as a result: `DynamicTypeUITests.testLongCityNameWrapsInsteadOfTruncating` wraps **one**
+assertion — the width of 布宜诺斯艾利斯, `:619` — in `XCTExpectFailure`, gated on `app.frame.width <= 375 &&
+size.name != "large"`. The height assertion is **not** wrapped: "布…" is 44.5pt tall, two lines, so it holds. Every
+other assertion in the test, the 18 Pro at `.accessibility1` included, stays hard. When Defect 1 is fixed the test
+will fail with "expected failure … but none recorded" — that is the signal to remove the wrapper.
+
+| Run (this tree, the test alone, empty DerivedData) | Result |
+| --- | --- |
+| SE, 2026-12-21 00:03, `/tmp/known-issue-se2.log` | **passed**; exactly one `Expected failure`, `("18.5") is not greater than ("26.0")`, reason = the known issue |
+| 18 Pro, 2026-12-21 00:01, `/tmp/known-issue-pro.log` | **passed**; no `XCTExpectFailure` fired (the gate is false there) |
+| Mutation — the gate forced `false`, SE, `/tmp/mut-se.log` | **failed**, `:623 … ("18.5") is not greater than ("26.0")` — the wrapper hides nothing else |
+
+The first version of the wrapper also wrapped the height assertion and failed on the SE with "Expected failure … but
+none recorded" (the height holds); it was corrected before anything was written here. The earlier "the test fails at
+`:597`" is now `:619` — the comment block above the branch moved the line.
+
+The 18 Pro at `.accessibility1` in zh 12h is **also** affected by the defect, less severely: the time column takes
+216.7 of the 370pt card and the text column has 71.7pt, so 布宜诺斯艾利斯 wraps to two lines at 36.3pt wide and its
+description to two lines. It is readable and is not part of the known issue.
 
 ---
 

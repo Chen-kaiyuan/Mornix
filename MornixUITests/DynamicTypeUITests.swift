@@ -578,6 +578,23 @@ final class DynamicTypeUITests: XCTestCase {
             // wider than the text column at both sizes (`WorldClockTests`:
             // 115.9pt against 98.5pt), so it wraps; on the 370pt card it fits
             // one line at `.large` and wraps at `.accessibility1`.
+            // Known issue, ruled by the user on 2026-12-20 (M7 report,
+            // §Discovered product defects, defect 1): on the 375pt phone at
+            // `.accessibility1` in zh 12h the time column, "下午 11:00",
+            // takes 217.5 of the 343pt card and leaves the text column
+            // 43.5pt — the name reads "布…", 18.5pt wide and 44.5 tall.
+            // Pre-existing: on `be82863` the same row showed "…" alone. The
+            // fix needs an explicit font-size computation (measured: no
+            // layout modifier alone does it — the HStack splits the space
+            // left between the time column and the spacer, and 119.5pt is
+            // under the 130.5pt the time needs at `minimumScaleFactor(0.6)`),
+            // so the user chose to ship and record it. Exactly this
+            // combination is expected to fail below, on the WIDTH assertion
+            // only; the 18 Pro at the same size, and both phones at
+            // `.large`, stay hard assertions. When the defect is fixed this
+            // will fail as "expected failure but none recorded" — remove it
+            // then.
+            let knownIssue375Accessibility1 = app.frame.width <= 375 && size.name != "large"
             if app.frame.width <= 375 || size.name != "large" {
                 // Two lines. Not "twice 北京's height": a shrunk line is
                 // shorter in proportion, and this name is shrunk to fit its
@@ -594,8 +611,18 @@ final class DynamicTypeUITests: XCTestCase {
                 // … and it takes its two lines as text, not as one
                 // character a line: it is wider than one character of the
                 // type (26.35pt at `.accessibility1`, 17 at `.large`).
-                XCTAssertGreaterThan(buenos.frame.width, size.name == "large" ? 17 : 26,
-                                     "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.width)pt wide — one character, so it is stacked")
+                // (This is the assertion the known issue trips: "布…" is
+                // 44.5pt tall — two lines, so the height holds — but only
+                // 18.5pt wide. Measured 2026-12-20 23:59 on the SE.)
+                if knownIssue375Accessibility1 {
+                    XCTExpectFailure("known issue: 375pt phone, zh 12h, .accessibility1 — the name is cut (M7 report, defect 1)") {
+                        XCTAssertGreaterThan(buenos.frame.width, size.name == "large" ? 17 : 26,
+                                             "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.width)pt wide — one character, so it is stacked")
+                    }
+                } else {
+                    XCTAssertGreaterThan(buenos.frame.width, size.name == "large" ? 17 : 26,
+                                         "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.width)pt wide — one character, so it is stacked")
+                }
             } else {
                 // One line: it fits the column, so it is exactly one line tall.
                 XCTAssertEqual(buenos.frame.height, line, accuracy: 0.5,
