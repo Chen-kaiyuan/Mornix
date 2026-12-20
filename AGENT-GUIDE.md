@@ -329,51 +329,50 @@ M0 已做占位条。本里程碑把它做完整。
 
 ### M8 — 上架准备：签名、真机验收、图标、商店素材、提审（分支 `feat/m8-release`）
 
-**状态：草稿 v1（2026-12-21 01:55），用户已裁定三项：图标 = 方案 ⑤；隐私政策 = 独立仓库 `mornix-privacy`（Pages 方式 A）；供应地区 = 英国、美国、中国香港、中国台湾、中国澳门。** 联系邮箱与开发者姓名待用户提供。与 M0–M7 不同，M8 里有几步**只能由开发者本人操作**
-（涉及 Apple ID 会话、真机、Touch ID），agent 不能代做；每个任务都标了执行者。
+**状态：草稿 v2（2026-12-21 02:45）。用户已裁定：图标 = 方案 ⑤；隐私政策 = 独立仓库 `mornix-privacy`（Pages 方式 A）；供应地区 = 英国、美国、中国香港、中国台湾、中国澳门。** 联系邮箱与开发者姓名待用户提供。M8 里有几步**需要真实设备或 Apple ID 会话**（插线、在手机上点「信任」、App Store Connect 网页）；Xcode 图形界面里的操作由协调者用电脑操控工具完成（2026-12-21 已实测可用，见下）。每个任务都标了执行者。
 
-**本机事实（2026-12-21 01:40 查清，agent 不要重复探测）**
+**本机事实（2026-12-21 01:40 首查，02:40 实测更新；agent 不要重复探测）**
 - Xcode 27.3（27C47）已登录一个**付费的个人开发者账号**（`teamType = Individual`，`isFreeProvisioningTeam = false`）
-- 团队 ID 已写入 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` 的 `DEVELOPMENT_TEAM`（该文件被 `.gitignore` 排除、永不提交；只对 Debug 生效）。**不要把团队 ID 写进 `project.pbxproj` 或 `gen-project.py`**
-- **命令行签名在这台机器上行不通**：`xcodebuild -allowProvisioningUpdates` 报 `No Accounts`，根因是 Xcode 的账号凭据存在 Xcode 自己的钥匙串服务里（`com.apple.dt.Xcode.KeychainService`），命令行进程拿不到。**签名、Archive、上传都必须在 Xcode 图形界面里做**；agent 负责把工程和脚本准备到「用户点一下就能过」的程度
-- **没有连接过任何物理 iPhone**（`devicectl list devices` 全是 `simulated`）。真机验收需要用户把手机用线连上并信任
+- **Team 已在 Xcode 的 Signing & Capabilities 里选好**（Mornix target，Debug 与 Release 都是）。选 Team 的同时 Xcode **已自动生成开发证书**：钥匙串里有 1 个有效签名身份 `Apple Development`。团队 ID 另写在 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` 的 `DEVELOPMENT_TEAM`（被 `.gitignore` 排除、永不提交；只对 Debug 生效）
+- **`project.pbxproj` 里不许出现 `DEVELOPMENT_TEAM`**。Xcode 一打开工程就会把 `project.pbxproj` 与 `xcshareddata/xcschemes/Mornix.xcscheme` 整体重写（对象按字母序重排、`LastUpgradeCheck` 改成 2730，并把团队 ID 写进 pbxproj）。**这是 Xcode 的行为，不是谁改的；提交前一律 `git checkout -- Mornix.xcodeproj/project.pbxproj Mornix.xcodeproj/xcshareddata/xcschemes/Mornix.xcscheme`**。仓库里的 `project.pbxproj` 只能由 `scripts/gen-project.py` 产出
+- **命令行签名在这台机器上行不通**：`xcodebuild -allowProvisioningUpdates` 报 `No Accounts`，根因是 Xcode 的账号凭据存在 Xcode 自己的钥匙串服务里（`com.apple.dt.Xcode.KeychainService`），命令行进程拿不到。**签名、Archive、上传都必须在 Xcode 图形界面里做**；agent 负责把工程和脚本准备到「点一下就能过」的程度
+- **没有连接过任何物理 iPhone**（`devicectl list devices` 全是 `simulated`；`~/Library/Developer/Xcode/iOS DeviceSupport` 为空）。因此 Xcode 签名页目前有**两条黄色警告**（不是错误）：`Communication with Apple failed. Your team has no devices from which to generate a provisioning profile.` 与 `No profiles for 'com.mornix.app' were found`。点 Try Again 不会变——**根因就是没有登记过真机**，要用户用线连上 iPhone 并在手机上点「信任」之后才能生成描述文件。**这是 M8 唯一的硬阻塞**
 
 **任务**
 
-*阶段 A — 工程准备（agent 做）*
-1. 修 `gen-project.py`：`scan_files` 跳过 `__pycache__` 与 `.pyc`（M7 遗留）
-2. `gen-project.py` 加 `gen-project.py --release` 或等价方式，产出 Release 配置的签名设置说明；`Config/Release.xcconfig` 若需要则新建
-3. 隐私政策 URL：`ShareCard.swift` 之外，新增 App 内「设置 → 关于」里的隐私政策链接与备案编号展示位（大陆上架用，先留空字符串 + 本地化键）
-4. 替换 `ShareCard.swift:9` 的 App Store 占位链接 `id000000000` —— 需要先有 App Store Connect 的 App 记录（见阶段 C）
-5. `gen-project.py` 产出两套商店截图所需的启动参数已存在（各矩阵脚本），写一个 `scripts/capture-store-shots.sh` 只拍商店需要的组合
+*阶段 A — 工程准备（agent 做；不依赖真机，可先做）*
+1. 修 `gen-project.py`：`scan_files` 跳过 `__pycache__` 与 `.pyc`（M7 遗留；跑生成器时加 `PYTHONDONTWRITEBYTECODE=1`）
+2. `Config/Local.xcconfig.example` 的说法对齐实测：注释里写明「Xcode 里选 Team 会重写 pbxproj，提交前要还原」；若要 Release 也有团队 ID，评估 `Config/Release.xcconfig` + 同一个本地 include 是否可行，**结论写进报告，可行才做**
+3. App 内「设置 → 隐私政策」链接与备案编号展示位（App Store 审核要求 App 内可访问隐私政策；备案编号为大陆上架用，先留空字符串 + 本地化键，空则不显示该行）。位置：`SettingsView.swift` 权限组里「分享简醒」行之后，样式沿用现有行（`MxSettingsDivider` 分隔，accessibility identifier `mx.settings.privacy`）。URL 指向 `https://chen-kaiyuan.github.io/mornix-privacy/`，用 `MxLinks` 统一管理
+4. 替换 `ShareCard.swift:9` 的 App Store 占位链接 `id000000000` —— 需要先有 App Store Connect 的 App 记录（见阶段 D），**阶段 A 只把它收进 `MxLinks.appStore` 一处，不填真实值**
+5. 写一个 `scripts/capture-store-shots.sh`，只拍商店需要的组合（复用各矩阵脚本的启动参数）
+6. **App 图标（方案 ⑤）落到 `AppIcon.appiconset`**：珊瑚底 `#C9501F` + 白色 `6:30`，Light 字重数字，无其它图形，无圆角无透明（系统自动裁圆角）。单尺寸 1024×1024 PNG 即可（Xcode 27 自动生成其余尺寸）；按 `Contents.json` 现有格式登记。渲染用矢量脚本生成，保证可复现（脚本放 `scripts/`，产物入库）
 
-*阶段 B — 开发者在 Xcode 里做（用户做，agent 给逐步截图说明）*
-6. 打开工程 → Signing & Capabilities → 确认 Team 已选中、`com.mornix.app` 与 `com.mornix.app.widgets` 两个 target 都显示「Status: 绿色」。这一步成功 = 账号有效、证书已生成
-7. 连接真机 → 信任 → 选为运行目标 → 运行。首次运行会在开发者账号里登记这台设备
-8. **M2 真机验收 15 项**（清单见 §M2；每项录屏留档到 `docs/reports/m8-device-acceptance/`，文件名 `NN-<项目>.mov`）：仅一次（今天/明天）、每天、工作日、周末、自定义；前台/后台/锁屏响铃；静音开关；专注模式；贪睡一轮与多轮；响铃时杀掉 App；重启后闹钟仍在；改时区后重复闹钟按本地时间响
-9. 真机 VoiceOver：走完「新建闹钟 → 保存 → 开关 → 删除」，录屏
-10. Accessibility Inspector 跑全部页面，零警告（截图）
+*阶段 B — 真机与签名（用户插线 + 协调者操作 Xcode）*
+7. **用户**：数据线连接 iPhone → 手机上点「信任」并输锁屏密码 → 告诉协调者。之后协调者用电脑操控工具在 Xcode 里：把运行目标切到该设备 → 签名页点 Try Again → 两条黄色警告消失、Status 变绿。首次运行会在开发者账号里登记这台设备
+8. **M2 真机验收 15 项**（清单见 §M2；每项录屏留档到 `docs/reports/m8-device-acceptance/`，文件名 `NN-<项目>.mov`）：仅一次（今天/明天）、每天、工作日、周末、自定义；前台/后台/锁屏响铃；静音开关；专注模式；贪睡一轮与多轮；响铃时杀掉 App；重启后闹钟仍在；改时区后重复闹钟按本地时间响。**需要人在手机旁操作**，由用户执行、协调者记录
+9. 真机 VoiceOver：走完「新建闹钟 → 保存 → 开关 → 删除」，录屏（用户执行）
+10. Accessibility Inspector 跑全部页面，零警告（截图）——协调者可用电脑操控工具操作 Xcode 完成
 
 *阶段 C — 商店素材*
-11. App 图标：**方案 ⑤ 已选定（用户 2026-12-21）——珊瑚底 `#C9501F` + 白色 `6:30`，Light 字重数字，无其它图形**（候选图在工作区 `mornix-icon-concepts/`；选 ⑤ 而非 ① 的原因：① 的夜幕底在深色壁纸上与背景融合）。定稿后 `gen-project.py` 已登记 `Assets.xcassets`，只需放入 `AppIcon.appiconset` 的 1024 + 各尺寸；单尺寸 1024 即可（Xcode 27 自动生成）
-12. 商店截图两套（6.7" 与 6.5"；简中 + 英文），来源 = 阶段 A 的脚本。至少一张灵动岛机型
-13. 文案（简中 + 英文）：名称（简醒 / Mornix）、副标题、描述、关键词、推广文本、支持 URL、隐私政策 URL、营销 URL（可空）
-14. 隐私政策页：**独立公开仓库 `Chen-kaiyuan/mornix-privacy` + GitHub Pages（用户 2026-12-21 选 A）**；草稿在工作区 `Mornix-隐私政策-草稿.md`。内容 = App 不收集任何数据、无账号、无追踪、广告（二期）会用 AdMob 及其隐私清单链接
+11. 商店截图两套（6.7" 与 6.5"；简中 + 英文），来源 = 阶段 A 第 5 项的脚本。至少一张灵动岛机型
+12. 文案（简中 + 英文）：名称（简醒 / Mornix）、副标题、描述、关键词、推广文本、支持 URL、隐私政策 URL、营销 URL（可空）
+13. 隐私政策页：**独立公开仓库 `Chen-kaiyuan/mornix-privacy` + GitHub Pages（用户 2026-12-21 选 A）**；`index.html` 已写好（中英双语、自包含），**6 个 `{{...}}` 占位符待填**（生效日期 / 开发者姓名 / 联系邮箱 × 中英）。**占位符清零之前不要开 Pages**。草稿在工作区 `Mornix-隐私政策-草稿.md`
 
-*阶段 D — 提审（用户在 Xcode 与 App Store Connect 里做）*
-15. Product → Archive → Distribute → App Store Connect → TestFlight（内部测试）
-16. App Store Connect：新建 App、填 Bundle ID、年龄分级（4+）、隐私问卷（不收集数据）、价格（免费）、**供应地区**：英国、美国、中国香港、中国台湾、中国澳门（用户 2026-12-21 裁定；中国大陆等备案号）。语言仅简中 + 英文
-17. 上传截图与文案 → 提交审核
+*阶段 D — 提审（用户在 Xcode 与 App Store Connect 里做；Xcode 内步骤协调者可代操）*
+14. Product → Archive → Distribute → App Store Connect → TestFlight（内部测试）
+15. App Store Connect：新建 App、填 Bundle ID、年龄分级（4+）、隐私问卷（不收集数据）、价格（免费）、**供应地区**：英国、美国、中国香港、中国台湾、中国澳门（用户 2026-12-21 裁定；中国大陆等备案号）。语言仅简中 + 英文
+16. 上传截图与文案 → 提交审核
 
 **验收**
-- [ ] 阶段 A 的改动在两设备全量测试上仍是 262 / 81，0 警告；生成器重跑零改动
-- [ ] 阶段 B 第 6 项截图：两个 target 签名状态绿色
+- [ ] 阶段 A 的改动在两设备全量测试上仍是 262 / 81，0 警告；生成器重跑零改动；`project.pbxproj` 里 `DEVELOPMENT_TEAM` 0 命中
+- [ ] 阶段 B 第 7 项截图：Mornix 与 MornixWidgets 两个 target 签名状态绿色、无黄色警告
 - [ ] M2 真机验收 15 项，每项有录屏；任何一项失败 → 记入报告，**不合并**
 - [ ] 真机 VoiceOver 录屏；Accessibility Inspector 零警告截图
-- [ ] 图标在主屏幕、设置页、搜索页三处目检（深浅背景各一）
+- [ ] `AppIcon.appiconset` 里有 1024 图；重跑图标脚本后产物逐字节不变；图标在主屏幕、设置页、搜索页三处目检（深浅背景各一）
 - [ ] 商店截图：两套尺寸 × 两语言，无截断、无占位符、灵动岛机型至少一张
 - [ ] 文案：中英文各一份，无「TODO」、无占位 URL
-- [ ] 隐私政策 URL 可公开访问（无痕窗口验证），App 内与商店页都能点进去
+- [ ] 设置页有「隐私政策」行（identifier `mx.settings.privacy`），点开是隐私政策页；`mornix-privacy/index.html` 里 `{{` 0 命中；隐私政策 URL 可公开访问（无痕窗口验证），App 内与商店页都能点进去
 - [ ] TestFlight 构建可安装到真机并运行
 - [ ] `docs/reports/m8-report.md`，**必须写明「提审结果：已提交 / 被拒（原因）/ 未提交」**
 
