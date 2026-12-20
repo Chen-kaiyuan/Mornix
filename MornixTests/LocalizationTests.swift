@@ -94,4 +94,43 @@ struct LocalizationTests {
         #expect(lprojs.contains("en"), "localizations: \(lprojs.sorted())")
         #expect(lprojs.contains("zh-Hans"), "localizations: \(lprojs.sorted())")
     }
+
+    /// AGENT-GUIDE task 6: Chinese text puts a half-width space between a
+    /// CJK character and an ASCII letter or digit — 「贪睡 9 分钟」, not
+    /// 「贪睡9分钟」. Checked mechanically over the whole zh-Hans table, so a
+    /// new key cannot regress it. Format placeholders (`%d`, `%@`, `%02d`)
+    /// are taken out first: their letters are syntax, not visible text.
+    @Test("zh-Hans puts a space between CJK and Latin letters or digits")
+    func zhSpacing() throws {
+        let zh = try table("zh-Hans", "Localizable")
+        // The CJK ranges as *characters*, not as ICU escapes: written as
+        // `"\\u{3400}"` the pattern reaches ICU as the literal text
+        // `\u{3400}`, which is not an escape it knows (NSCocoaErrorDomain
+        // 2048, "the value is invalid") — the test threw instead of
+        // checking. Swift's own `\u{…}` puts the character itself in the
+        // pattern, and a literal character is valid inside a `[…]` class.
+        let cjk = "\u{3400}-\u{4DBF}\u{4E00}-\u{9FFF}"
+        // Format placeholders (`%d`, `%@`, `%02d`) are taken out first: their
+        // letters are syntax, not visible text.
+        let placeholder = try NSRegularExpression(pattern: "%[0-9]*l?[d@fsuU]")
+        // A CJK character straight against an ASCII letter or digit, either
+        // way round.
+        let adjacent = try NSRegularExpression(pattern: "(?:[\(cjk)][A-Za-z0-9]|[A-Za-z0-9][\(cjk)])")
+        var offenders: [String] = []
+        for (key, value) in zh.sorted(by: { $0.key < $1.key }) {
+            let visible = placeholder.stringByReplacingMatches(in: value, range: NSRange(value.startIndex..., in: value), withTemplate: "")
+            let range = NSRange(visible.startIndex..., in: visible)
+            if let first = adjacent.firstMatch(in: visible, range: range) {
+                // `NSTextCheckingResult.range` is in UTF-16 units; convert
+                // through `Range(_:in:)` rather than offsetting a
+                // `String.Index` by it (the two agree only while every
+                // character is one UTF-16 unit).
+                if let hit = Range(first.range, in: visible) {
+                    offenders.append("\"\(key)\": …\(visible[hit])… in \"\(value)\"")
+                }
+            }
+        }
+        let report = offenders.joined(separator: "\n")
+        #expect(offenders.isEmpty, "CJK and Latin/digit with no space between:\n\(report)")
+    }
 }

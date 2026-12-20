@@ -160,12 +160,12 @@ struct WorldClockEmptyStateView: View {
     var body: some View {
         VStack(spacing: MxSpacing.sp1) {
             MxLocalizedText(key: "clock.emptyTitle")
-                .mxType("body")
+                .mxScaledType("body")
                 .foregroundStyle(Color.mxInk2)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("mx.clock.emptyTitle")
             MxLocalizedText(key: "clock.emptyHint")
-                .mxType("caption")
+                .mxScaledType("caption")
                 .foregroundStyle(Color.mxInk2)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("mx.clock.emptyHint")

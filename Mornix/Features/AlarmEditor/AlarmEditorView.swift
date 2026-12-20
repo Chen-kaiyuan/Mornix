@@ -154,7 +154,7 @@ struct AlarmEditorView: View {
     private var header: some View {
         ZStack {
             MxLocalizedText(key: mode == .new ? "editor.newTitle" : "editor.editTitle")
-                .mxType("title-sheet")
+                .mxScaledType("title-sheet")
                 .foregroundStyle(Color.mxInk)
                 .accessibilityIdentifier("mx.editor.title")
             HStack {
@@ -173,7 +173,7 @@ struct AlarmEditorView: View {
     private func ghostButton(_ key: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             MxLocalizedText(key: key)
-                .font(.system(size: 17, weight: .regular))
+                .mxScaledFont(size: 17, weight: .regular)
                 .foregroundStyle(Color.mxAccentInk)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -207,7 +207,7 @@ struct AlarmEditorView: View {
 
     private func fieldLabel(_ key: String) -> some View {
         MxLocalizedText(key: key)
-            .font(.system(size: 11, weight: .medium))
+            .mxScaledFont(size: 11, weight: .medium)
             .foregroundStyle(Color.mxInk2)
     }
 
@@ -223,7 +223,7 @@ struct AlarmEditorView: View {
                 } label: {
                     HStack(spacing: MxSpacing.sp2) {
                         Text(verbatim: repeatTitle(`repeat`))
-                            .font(.mxBody)
+                            .mxScaledType("body")
                             .foregroundStyle(Color.mxInk)
                         Spacer()
                         Image(systemName: "chevron.down")
@@ -255,7 +255,7 @@ struct AlarmEditorView: View {
                         if picked { weekdays.remove(day) } else { weekdays.insert(day) }
                     } label: {
                         Text(verbatim: names[day] ?? "")
-                            .font(.system(size: 12, weight: picked ? .semibold : .medium))
+                            .mxScaledFont(size: 12, weight: picked ? .semibold : .medium)
                             .foregroundStyle(picked ? Color.mxOnAccent : Color.mxInk2)
                             .frame(maxWidth: .infinity, minHeight: 36)
                             .background(picked ? Color.mxAccent : Color.mxSurface,
@@ -278,7 +278,7 @@ struct AlarmEditorView: View {
                 TextField(text: $label) {
                     MxLocalizedText(key: "editor.labelPlaceholder")
                 }
-                .font(.mxBody)
+                .mxScaledType("body")
                 .foregroundStyle(Color.mxInk)
                 // 44pt tall, and the accessibility element reports the full
                 // frame (not just the text's intrinsic 22pt).
@@ -301,7 +301,7 @@ struct AlarmEditorView: View {
                 } label: {
                     HStack(spacing: MxSpacing.sp2) {
                         Text(verbatim: text.string(sound.nameKey))
-                            .font(.mxBody)
+                            .mxScaledType("body")
                             .foregroundStyle(Color.mxInk)
                         Spacer()
                         Image(systemName: "chevron.down")
@@ -322,10 +322,10 @@ struct AlarmEditorView: View {
             HStack(alignment: .center, spacing: MxSpacing.sp4) {
                 VStack(alignment: .leading, spacing: 2) {
                     MxLocalizedText(key: "editor.snooze")
-                        .font(.mxBody)
+                        .mxScaledType("body")
                         .foregroundStyle(Color.mxInk)
                     Text(verbatim: snoozeMeta)
-                        .mxType("caption")
+                        .mxScaledType("caption")
                         .foregroundStyle(Color.mxInk2)
                 }
                 Spacer()
@@ -357,7 +357,7 @@ struct AlarmEditorView: View {
                 confirm = .delete
             } label: {
                 MxLocalizedText(key: "editor.delete")
-                    .font(.system(size: 17, weight: .semibold))
+                    .mxScaledFont(size: 17, weight: .semibold)
                     .foregroundStyle(Color.mxRed)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .padding(.horizontal, MxSpacing.sp6)

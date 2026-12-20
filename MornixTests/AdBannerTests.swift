@@ -198,7 +198,18 @@ struct AdBannerTests {
     @MainActor
     func realRootsFollowShowsAdRule() {
         let size = CGSize(width: 393, height: 852)
-        let adLight = UIColor(named: "MxAd", in: .main, compatibleWith: UITraitCollection(userInterfaceStyle: .light))!
+        // `resolvedColor(with:)` is not optional here. `UIColor(named:compatibleWith:)`
+        // returns a dynamic colour; asked for its components without resolving it
+        // against a trait collection, it answers for the *current* one. The
+        // image is always rendered light, so when the test process inherits a
+        // dark appearance — a simulator left in dark mode by a screenshot run,
+        // or a device in dark mode — the reference came back as the dark `MxAd`
+        // and nothing in a light image matched it: measured `(0.149, 0.137, 0.110)`
+        // instead of `(0.945, 0.925, 0.886)`, the fill read 0.0 on three pages.
+        // `labelContrast` above has always resolved the colour and was never
+        // affected.
+        let lightTraits = UITraitCollection(userInterfaceStyle: .light)
+        let adLight = UIColor(named: "MxAd", in: .main, compatibleWith: lightTraits)!.resolvedColor(with: lightTraits)
         func hosted(_ root: some View) -> some View {
             let store = AlarmStore(fileURL: nil)
             return root

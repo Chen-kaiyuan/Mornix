@@ -129,21 +129,27 @@ struct StopwatchView: View {
     }
 
     private var lapTable: some View {
-        VStack(spacing: 0) {
+        let locale = text.locale
+        return VStack(spacing: 0) {
             lapRow(text.string("sw.lap"), text.string("sw.split"), text.string("sw.total"), header: true)
             // Newest first (the prototype's `[...lapEntries].reverse()`).
             ForEach(Array(stopwatch.laps.enumerated()).reversed(), id: \.offset) { index, lap in
                 lapRow("\(text.string("sw.lap")) \(index + 1)",
-                       StopwatchFormat.string(lap.split), StopwatchFormat.string(lap.total), header: false)
+                       StopwatchFormat.string(lap.split), StopwatchFormat.string(lap.total), header: false,
+                       spokenSplit: StopwatchFormat.spoken(lap.split, locale: locale),
+                       spokenTotal: StopwatchFormat.spoken(lap.total, locale: locale))
             }
         }
     }
 
-    private func lapRow(_ a: String, _ b: String, _ c: String, header: Bool) -> some View {
+    /// `spokenSplit` / `spokenTotal` are the VoiceOver names of the two time
+    /// cells; a header row has none (its cells are words already).
+    private func lapRow(_ a: String, _ b: String, _ c: String, header: Bool,
+                        spokenSplit: String? = nil, spokenTotal: String? = nil) -> some View {
         HStack(spacing: 0) {
             lapCell(a, header: header, align: .leading)
-            lapCell(b, header: header, align: .trailing)
-            lapCell(c, header: header, align: .trailing)
+            lapCell(b, header: header, align: .trailing, spoken: spokenSplit)
+            lapCell(c, header: header, align: .trailing, spoken: spokenTotal)
         }
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -152,16 +158,31 @@ struct StopwatchView: View {
         }
     }
 
-    private func lapCell(_ value: String, header: Bool, align: Alignment) -> some View {
-        Text(verbatim: value)
-            .mxType("label")
+    /// One cell of the lap table. A time cell carries its reading as the
+    /// accessibility **value** and a sentence as its **name** — VoiceOver
+    /// says "42 seconds" rather than "zero zero four two one zero" (the
+    /// audit's "Label not human-readable"), and the exact reading stays
+    /// readable for anything that needs the number. A word cell has the
+    /// text alone.
+    @ViewBuilder
+    private func lapCell(_ value: String, header: Bool, align: Alignment, spoken: String? = nil) -> some View {
+        let cell = Text(verbatim: value)
+            .mxScaledType("label")
             .monospacedDigit()
             .foregroundStyle(Color.mxInk)
             .frame(maxWidth: .infinity, alignment: align)
             .padding(.vertical, 11)
             .padding(.horizontal, MxSpacing.sp1)
             .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .accessibilityIdentifier(header ? "mx.stopwatch.lapHeader" : "mx.stopwatch.lapRow")
+        if let spoken {
+            cell
+                .accessibilityLabel(Text(verbatim: spoken))
+                .accessibilityValue(Text(verbatim: value))
+        } else {
+            cell
+        }
     }
 }
 
@@ -179,19 +200,31 @@ struct StopwatchDisplay: View {
     let duration: Duration
     let running: Bool
 
+    @Environment(\.mx) private var env
+
     var body: some View {
         let parts = StopwatchFormat.parts(duration)
         let token = parts.hasHours ? "display-clock-sm" : "display-clock"
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(verbatim: parts.main)
-                .mxType(token)
-                .foregroundStyle(Color.mxInk)
-            Text(verbatim: ".\(parts.hundredths)")
-                .mxType(token)
-                .foregroundStyle(running ? Color.mxAccentInk : Color.mxInk)
+        // Rule 1: the digits follow the text size up to the cap, then stay
+        // fixed (the page is not scrollable; taller digits would overflow).
+        MxCappedDynamicType(cap: .mxDisplayCap) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(verbatim: parts.main)
+                    .mxScaledType(token)
+                    .foregroundStyle(Color.mxInk)
+                Text(verbatim: ".\(parts.hundredths)")
+                    .mxScaledType(token)
+                    .foregroundStyle(running ? Color.mxAccentInk : Color.mxInk)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: parts.rendered))
+        // Name and value are split the way a stopwatch reads: VoiceOver says
+        // the sentence ("3 minutes, 23 seconds") — the audit flags the
+        // drawn digits "03:23.10" as not human-readable — and the value
+        // keeps the exact reading as drawn, for tests and assistive tech
+        // that want the number.
+        .accessibilityLabel(Text(verbatim: StopwatchFormat.spoken(duration, locale: MxText(env).locale)))
+        .accessibilityValue(Text(verbatim: parts.rendered))
         .accessibilityIdentifier("mx.stopwatch.time")
     }
 }
@@ -215,7 +248,7 @@ struct StopwatchWideButton: View {
     var body: some View {
         Button(action: action) {
             MxLocalizedText(key: key)
-                .font(.system(size: 17, weight: style == .soft ? .semibold : .regular))
+                .mxScaledFont(size: 17, weight: style == .soft ? .semibold : .regular)
                 .foregroundStyle(style == .soft ? Color.mxGreen : Color.mxInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

@@ -3,6 +3,11 @@ import SwiftUI
 
 @main
 struct MornixApp: App {
+    /// M6: the one UIKit hook the app needs — which orientations a window may
+    /// use. It asks `OrientationGate`, never a second source of truth: the
+    /// gate holds the `AlarmRuntimeState` of the stack in use.
+    @UIApplicationDelegateAdaptor(MxAppDelegate.self) private var appDelegate
+
     /// The app's single instance of each observable model, created once and
     /// handed to the tree through the environment.
     private let store = AlarmStore.live()
@@ -86,6 +91,9 @@ struct MornixApp: App {
         let theme: ColorScheme? = nil
         let stack = liveStack
         #endif
+        // M6: the orientation gate reads this stack's ringing state. Idempotent
+        // — the same stack every time `body` runs — so it is safe from here.
+        let _ = appDelegate.orientationGate.runtime = stack.runtime
         rootTree(store: store, settings: settings, initialTab: tab, stack: stack)
             .preferredColorScheme(theme ?? Self.colorScheme(from: settings.appearance))
             .onAppear(perform: startAlarmKit(stack))

@@ -52,8 +52,10 @@ struct MxTypeModifier: ViewModifier {
 
 extension View {
     /// Typeset `content` with one row of the DESIGN.md §3 scale, including
-    /// its letter-spacing. Prefer this over `.font(.mx…)` wherever the row
-    /// has a non-zero tracking value, so the spacing is never forgotten.
+    /// its letter-spacing, at the row's **fixed** size. This is the
+    /// image-safe path (share cards, `ImageRenderer`) and what the token
+    /// tests measure. On-screen views use `mxScaledType(_:)`
+    /// (`MxDynamicType.swift`), the twin that follows Dynamic Type.
     func mxType(_ token: String) -> some View {
         modifier(MxTypeScale.row(named: token)!.modifier)
     }

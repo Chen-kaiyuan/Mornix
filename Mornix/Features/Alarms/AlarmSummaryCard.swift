@@ -8,6 +8,10 @@ import SwiftUI
 struct AlarmSummaryCard: View {
     @Environment(AlarmStore.self) private var store
     @Environment(\.mx) private var env
+    /// The AM/PM run's size (`body-strong`, 17/600), following Dynamic Type
+    /// like the rest of the line (rule 2, no cap). A `Font` inside a `Text`
+    /// interpolation is a value, so the metric is resolved here.
+    @ScaledMetric(relativeTo: .body) private var periodSize: CGFloat = 17
 
     var body: some View {
         let text = MxText(env)
@@ -16,7 +20,7 @@ struct AlarmSummaryCard: View {
         let tint: Color = active ? .mxAccentInk : .mxInk2
         VStack(alignment: .leading, spacing: MxSpacing.sp1) {
             MxLocalizedText(key: "summary.title")
-                .mxType("caption-strong")
+                .mxScaledType("caption-strong")
                 .foregroundStyle(tint)
             if let next {
                 timeLine(next.date, text)
@@ -25,17 +29,17 @@ struct AlarmSummaryCard: View {
                 // from iOS 26. `Text(verbatim:)` keeps the countdown and the
                 // user's label out of the localisation table.
                 Text("\(Text(verbatim: TimeFormat.countdown(to: next.date, from: store.now(), locale: text.locale)))\(Text(verbatim: " · "))\(Text(verbatim: next.alarm.label))")
-                    .mxType("caption")
+                    .mxScaledType("caption")
                     .foregroundStyle(tint)
                     .lineLimit(2)
                     .accessibilityIdentifier("mx.alarms.summaryDetail")
             } else {
                 MxLocalizedText(key: "summary.none")
-                    .mxType("title-summary")
+                    .mxScaledType("title-summary")
                     .foregroundStyle(tint)
                     .accessibilityIdentifier("mx.alarms.summaryNone")
                 MxLocalizedText(key: "summary.noneHint")
-                    .mxType("caption")
+                    .mxScaledType("caption")
                     .foregroundStyle(tint)
                     .accessibilityIdentifier("mx.alarms.summaryHint")
             }
@@ -60,12 +64,12 @@ struct AlarmSummaryCard: View {
         if let period = parts.period, !parts.periodFirst {
             // The AM/PM run is `body-strong` (17/600): the only 17/600 row of
             // DESIGN.md §3, reached through the scale rather than a literal size.
-            Text("\(Text(verbatim: relative))\(Text(verbatim: " "))\(Text(verbatim: parts.digits))\(Text(verbatim: " "))\(Text(verbatim: period).font(.mxBodyStrong))")
-                .mxType("title-summary")
+            Text("\(Text(verbatim: relative))\(Text(verbatim: " "))\(Text(verbatim: parts.digits))\(Text(verbatim: " "))\(Text(verbatim: period).font(.system(size: periodSize, weight: .semibold).monospacedDigit()))")
+                .mxScaledType("title-summary")
                 .foregroundStyle(Color.mxAccentInk)
         } else {
             Text("\(Text(verbatim: relative))\(Text(verbatim: " "))\(Text(verbatim: parts.rendered))")
-                .mxType("title-summary")
+                .mxScaledType("title-summary")
                 .foregroundStyle(Color.mxAccentInk)
         }
     }

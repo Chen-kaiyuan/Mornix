@@ -38,14 +38,14 @@ struct MxConfirmDialog: View {
 
             VStack(spacing: 0) {
                 MxLocalizedText(key: titleKey)
-                    .mxType("title-sheet")
+                    .mxScaledType("title-sheet")
                     .foregroundStyle(Color.mxInk)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, MxSpacing.sp1)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("mx.confirm.title")
                 Text(message)
-                    .mxType("caption")
+                    .mxScaledType("caption")
                     .foregroundStyle(Color.mxInk2)
                     .multilineTextAlignment(.center)
                     .padding(.top, MxSpacing.sp2 - 2)
@@ -61,7 +61,7 @@ struct MxConfirmDialog: View {
                     radius: 24, y: 16)
             .padding(.horizontal, MxSpacing.sp6)
         }
-        .transition(.scale(scale: 0.96).combined(with: .opacity))
+        .mxTransition(.scale(scale: 0.96).combined(with: .opacity), reduced: .opacity)
     }
 
     /// `clamp(300px, 100vw − 32px, 340px)` — 270 would truncate the English
@@ -104,7 +104,7 @@ struct MxDialogButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 16, weight: style == .secondary ? .regular : .semibold))
+                .mxScaledFont(size: 16, weight: style == .secondary ? .regular : .semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(foreground)
@@ -134,16 +134,5 @@ struct MxDialogButton: View {
         case .secondary: Color.mxInk
         case .destructive: Color.mxRed
         }
-    }
-}
-
-/// Press state of the design's filled buttons: `opacity .72` + `scale(.97)`
-/// (DESIGN.md §4.1), 120 ms. Disabled controls keep their size.
-struct MxPressButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.72 : 1)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

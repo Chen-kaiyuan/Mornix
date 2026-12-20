@@ -59,11 +59,11 @@ struct MxToastHost<Content: View>: View {
                 if let message = toast.current {
                     MxToastView(text: language.string(message.key, in: .main))
                         .padding(.bottom, ToastCenter.bottomOffset)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .mxTransition(.move(edge: .bottom).combined(with: .opacity), reduced: .opacity)
                         .accessibilityIdentifier("mx.toast")
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: toast.current)
+            .mxAnimation(.easeOut(duration: 0.2), reduced: .easeOut(duration: 0.1), value: toast.current)
     }
 }
 
@@ -73,8 +73,7 @@ struct MxToastView: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 13, weight: .medium))
-            .monospacedDigit()
+            .mxScaledFont(size: 13, weight: .medium, monospacedDigit: true)
             .foregroundStyle(Color.mxBackground)
             .padding(.vertical, MxSpacing.sp3)
             .padding(.horizontal, MxSpacing.sp6 + 2)

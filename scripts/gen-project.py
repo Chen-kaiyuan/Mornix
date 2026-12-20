@@ -537,7 +537,13 @@ def generate():
                     ("INFOPLIST_KEY_UIApplicationSceneManifest_Generation", "YES"),
                     ("INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents", "YES"),
                     ("INFOPLIST_KEY_UILaunchScreen_Generation", "YES"),
-                    ("INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone", "UIInterfaceOrientationPortrait"),
+                    # M6: portrait everywhere except the ringing page, which
+                    # also lays out in landscape. The app delegate narrows this
+                    # to `.portrait` unless an alarm is alerting. The separator
+                    # is a space: the build setting is a list, and the built
+                    # product's Info.plist gets the array
+                    # `UISupportedInterfaceOrientations~iphone`.
+                    ("INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone", "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"),
                 ]
             if key == "MornixWidgets":
                 settings += [

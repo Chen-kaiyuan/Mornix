@@ -215,6 +215,86 @@ struct ShareCardTests {
         #expect(card.png.prefix(8) == Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))
     }
 
+    // MARK: 3b. The card is an image (M6, brief §2.2)
+
+    /// The card kind of each case, with a fixed content.
+    private static func kinds() -> [String: ShareCardKind] {
+        let laps: [Stopwatch.Lap] = [
+            .init(split: sec(30), total: sec(30)),
+            .init(split: sec(15), total: sec(45)),
+            .init(split: sec(55), total: sec(100)),
+        ]
+        return [
+            "worldClock": .worldClock(rows: rows()),
+            "stopwatch": .stopwatch(total: sec(100), laps: laps),
+        ]
+    }
+
+    /// Off-screen render of `content` at the size the card is drawn at.
+    @MainActor
+    private static func pixels<V: View>(_ content: V, typeSize: DynamicTypeSize) -> (w: Int, h: Int, png: Data)? {
+        let renderer = ImageRenderer(content: content
+            .environment(\.mx, MxEnvironmentValues(language: .en, hourCycle: .h12))
+            .environment(\.locale, MxAppLanguage.en.locale)
+            .environment(\.colorScheme, .light)
+            .environment(\.dynamicTypeSize, typeSize))
+        renderer.scale = 2
+        renderer.proposedSize = ProposedViewSize(width: ShareCardLayout.width, height: nil)
+        guard let image = renderer.uiImage, let png = image.pngData() else { return nil }
+        return (image.cgImage?.width ?? 0, image.cgImage?.height ?? 0, png)
+    }
+
+    /// The proof that the card is an image and not text (brief §2.2 item 2):
+    /// drawn from a screen at `.large` and from one at `.accessibility5`, the
+    /// pixel size and the PNG bytes are the same, for every card kind.
+    @MainActor
+    @Test("the share card does not scale with the user's text size (.large vs .accessibility5)")
+    func cardIsAnImage() throws {
+        for (name, kind) in Self.kinds() {
+            let base = try #require(kind.rendered(language: .en, hourCycle: .h12, appearance: .light),
+                                    "\(name): render from .large")
+            let ax5 = try #require(kind.rendered(language: .en, hourCycle: .h12, appearance: .light,
+                                                 screenTypeSize: .accessibility5),
+                                   "\(name): render from .accessibility5")
+            print("M6-CARD \(name): from .large \(base.image.cgImage?.width ?? 0)x\(base.image.cgImage?.height ?? 0) "
+                + "\(base.png.count)B; from .accessibility5 \(ax5.image.cgImage?.width ?? 0)x\(ax5.image.cgImage?.height ?? 0) "
+                + "\(ax5.png.count)B")
+            #expect(ax5.image.cgImage?.width == base.image.cgImage?.width, "\(name): pixel width")
+            #expect(ax5.image.cgImage?.height == base.image.cgImage?.height, "\(name): pixel height")
+            #expect(ax5.png.count == base.png.count, "\(name): PNG byte count")
+            #expect(ax5.png == base.png, "\(name): PNG bytes")
+        }
+    }
+
+    /// The control for the test above. `cardIsAnImage` can only mean
+    /// something if the measurement would *see* a scaled font — so the same
+    /// off-screen render is pointed at a view on the scaled path
+    /// (`mxScaledType`), and the pixel height does differ between `.large`
+    /// and `.accessibility5`. Then the card view, unpinned, is rendered the
+    /// same two ways: its height does not differ, because `.mxType` is the
+    /// fixed path. Together: the pin in `rendered` is doing its job, and the
+    /// card's own typography is fixed besides.
+    @MainActor
+    @Test("control: the measurement sees a scaled font, and does not see the card change")
+    func cardMeasurementHasTeeth() throws {
+        // A view on the scaled path: the height grows with the text size.
+        let scaled = Text("0123456789").mxScaledType("body")
+        let sL = try #require(Self.pixels(scaled, typeSize: .large), "scaled .large")
+        let sAX5 = try #require(Self.pixels(scaled, typeSize: .accessibility5), "scaled .accessibility5")
+        print("M6-CARD-CONTROL scaled body: .large \(sL.w)x\(sL.h); .accessibility5 \(sAX5.w)x\(sAX5.h)")
+        #expect(sAX5.h > sL.h, "a scaled font must render taller at .accessibility5: \(sL.h) vs \(sAX5.h)")
+
+        // The card's view, unpinned: no difference.
+        for (name, kind) in Self.kinds() {
+            let l = try #require(Self.pixels(kind.view, typeSize: .large), "\(name): .large")
+            let ax5 = try #require(Self.pixels(kind.view, typeSize: .accessibility5), "\(name): .accessibility5")
+            print("M6-CARD-CONTROL \(name) unpinned: .large \(l.w)x\(l.h) \(l.png.count)B; "
+                + ".accessibility5 \(ax5.w)x\(ax5.h) \(ax5.png.count)B")
+            #expect(l.w == ax5.w && l.h == ax5.h, "\(name): \(l.w)x\(l.h) vs \(ax5.w)x\(ax5.h)")
+            #expect(l.png == ax5.png, "\(name): PNG bytes")
+        }
+    }
+
     // MARK: 4. Localisation
 
     private static let keys = [
