@@ -509,6 +509,16 @@ neither calls the other), so the first build of the merged tree is the real chec
 
 ## Follow-up: `scripts/whose-app.sh` checked in
 
+> **This script is to be replaced at the merge by the other engineer's version of the same name.** The check-in was assigned to both
+> engineers by mistake (the coordinator's scheduling error, as he says). His ruling: both versions passed, and his is the one to
+> keep, because of one protection mine does not have: when `nm` returns no symbols, or fewer than 1000 lines, his script **refuses
+> to answer** (exit 4, reason on stderr — `scripts/whose-app.sh:48-52` in his worktree) instead of printing `neither`. A silent
+> wrong verdict is the most dangerous way this script can fail — it reads as a clean result — so that protection decides it. *What I
+> know first-hand:* I read his file and that check is there. *What I did not do:* run his version — the "both passed" is his
+> finding, not mine. My commits are not reverted; the replacement is made on the merge branch. **Everything measured below stays
+> valid as the record of this script's first version.** Stated on 2026-12-20 at 22:02, when his version was still an untracked file
+> in his worktree (`??`, not yet committed).
+
 Added on 2026-12-20 after the review, on the coordinator's request, as a tool for the problem in "The app-under-test check":
 both worktrees install the same bundle id, so before trusting a run one wants to know **whose build** stands on the simulator.
 The other engineer wrote the script (`/tmp/m7b-whose-app.sh`, 2593 bytes, 48 lines, zsh); I checked it in without changing its
@@ -519,7 +529,7 @@ logic and fixed the two defects he named.
 | | |
 |---|---|
 | Path | `scripts/whose-app.sh` |
-| Source | `/tmp/m7b-whose-app.sh`, sha256 `1b543a83ec0b…` |
+| Source | `/tmp/m7b-whose-app.sh` **as it was when I read it, 21:44** — sha256 `1b543a83ec0b…`, 2593 bytes. That file has since been overwritten with the later version (3661 bytes, `15f7ba0af237…`), so the path no longer shows what this section describes; the hash does |
 | (a) Executable bit | `chmod +x` → `-rwxr-xr-x`; git records mode `100755`, like the seven `capture-*.sh` scripts |
 | (b) Interpreter guard | 10 lines inserted between the header comment and `set -u` — 5 comment lines, a 4-line `if`, a blank line |
 | Logic | **Untouched.** `diff /tmp/m7b-whose-app.sh scripts/whose-app.sh` = `15a16,25`: 0 lines removed, 10 added; lines 1–15 and everything from `set -u` to the end are byte-identical to the source |
