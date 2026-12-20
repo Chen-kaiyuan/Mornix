@@ -300,6 +300,89 @@ M0 已做占位条。本里程碑把它做完整。
 - [ ] 全部矩阵（页面 × zh/en × 12/24h × 浅/深 × 三宽度）扫描通过
 - [ ] `docs/reports/m6-report.md`
 
+### M7 — 隐私清单、城市描述分隔符、布局修复（分支 `feat/m7-foundation`、`feat/m7-layout`，合并于 PR #9）
+
+**已合并，2026-12-21。** 本节是事后补记：M7 由协调者口头定义、两组 agent 并行完成，这里记录它实际交付了什么，
+以便后续里程碑引用。被测提交 `31a182e`；细节在 `docs/reports/m7a-report.md`、`m7b-report.md`（末尾「Coordinator's merge note」）。
+
+**任务（A 组，foundation）**
+1. `PrivacyInfo.xcprivacy` 隐私清单（App 不收集数据；声明的 Required Reason API 按实际用到的填）
+2. 世界时钟描述行的「·」与国家名用不换行空格相连，不能出现「·」单独起一行
+3. `BlockedToggleUITests`：权限被拒时开关的行为（4 条）
+
+**任务（B 组，layout）**
+1. 城市名允许折成两行（`CityRowView.nameWraps(_:)`），不再用省略号截断七字中文城市名
+2. 分享预览的操作按钮离开底部安全区（SE：647.51 → 614.96，安全区线 633）
+3. 删除确认对话框：内容可滚动、按钮固定在底部、整体高度不超过屏幕 − 2×24pt；默认字号下像素不变
+4. `DESIGN.md` 第 172 行 `night-3` → `night-ink`（1.69:1 不达标）
+5. 编辑器 footer 离开底部安全区（SE：655.0 → 621.0）
+
+**验收（全部已满足，证据见报告）**
+- [x] 合并树两设备全量：SE / 18 Pro 各 262 单元 + 81 UI，0 源码警告，0 重启
+- [x] `SAFE_AREA_EXEMPT` 删除 `editor` / `share` / `confirm`，两设备上实测无安全区墨迹；`city-picker` 保留（删掉则 20/20 失败）
+- [x] 截图矩阵入库 `docs/reports/m7b-screenshots/`（160 张，两设备）
+- [x] **已知问题（用户裁定：先不修，记录）**：SE + 中文 + 12h + `.accessibility1` + 七字城市名，时间列占卡片 64%，名字显示为「布…」。`DynamicTypeUITests.swift` 中该条宽度断言由 `XCTExpectFailure` 门控（条件 `app.frame.width <= 375 && size.name != "large"`）；修好后它会报「expected failure but none recorded」，届时删标记。长期修法 = 显式计算字号（测卡片宽、测时间固有宽，超 45% 时按比例缩字号）
+- [x] `docs/reports/m7a-report.md`、`m7b-report.md`
+
+**遗留到下一个里程碑的小缺陷（不阻塞）**
+- `scripts/gen-project.py` 的 `scan_files` 不跳过 `__pycache__` / `.pyc`：在 `scripts/` 下跑过 Python 后重跑生成器，会把字节码塞进 `project.pbxproj`。临时对策 `PYTHONDONTWRITEBYTECODE=1`；修法 = `os.walk` 的 `dirs` 里剔除 `__pycache__`、文件过滤 `.pyc`
+
+### M8 — 上架准备：签名、真机验收、图标、商店素材、提审（分支 `feat/m8-release`）
+
+**状态：草稿 v1（2026-12-21 01:55），用户已裁定三项：图标 = 方案 ⑤；隐私政策 = 独立仓库 `mornix-privacy`（Pages 方式 A）；供应地区 = 英国、美国、中国香港、中国台湾、中国澳门。** 联系邮箱与开发者姓名待用户提供。与 M0–M7 不同，M8 里有几步**只能由开发者本人操作**
+（涉及 Apple ID 会话、真机、Touch ID），agent 不能代做；每个任务都标了执行者。
+
+**本机事实（2026-12-21 01:40 查清，agent 不要重复探测）**
+- Xcode 27.3（27C47）已登录一个**付费的个人开发者账号**（`teamType = Individual`，`isFreeProvisioningTeam = false`）
+- 团队 ID 已写入 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` 的 `DEVELOPMENT_TEAM`（该文件被 `.gitignore` 排除、永不提交；只对 Debug 生效）。**不要把团队 ID 写进 `project.pbxproj` 或 `gen-project.py`**
+- **命令行签名在这台机器上行不通**：`xcodebuild -allowProvisioningUpdates` 报 `No Accounts`，根因是 Xcode 的账号凭据存在 Xcode 自己的钥匙串服务里（`com.apple.dt.Xcode.KeychainService`），命令行进程拿不到。**签名、Archive、上传都必须在 Xcode 图形界面里做**；agent 负责把工程和脚本准备到「用户点一下就能过」的程度
+- **没有连接过任何物理 iPhone**（`devicectl list devices` 全是 `simulated`）。真机验收需要用户把手机用线连上并信任
+
+**任务**
+
+*阶段 A — 工程准备（agent 做）*
+1. 修 `gen-project.py`：`scan_files` 跳过 `__pycache__` 与 `.pyc`（M7 遗留）
+2. `gen-project.py` 加 `gen-project.py --release` 或等价方式，产出 Release 配置的签名设置说明；`Config/Release.xcconfig` 若需要则新建
+3. 隐私政策 URL：`ShareCard.swift` 之外，新增 App 内「设置 → 关于」里的隐私政策链接与备案编号展示位（大陆上架用，先留空字符串 + 本地化键）
+4. 替换 `ShareCard.swift:9` 的 App Store 占位链接 `id000000000` —— 需要先有 App Store Connect 的 App 记录（见阶段 C）
+5. `gen-project.py` 产出两套商店截图所需的启动参数已存在（各矩阵脚本），写一个 `scripts/capture-store-shots.sh` 只拍商店需要的组合
+
+*阶段 B — 开发者在 Xcode 里做（用户做，agent 给逐步截图说明）*
+6. 打开工程 → Signing & Capabilities → 确认 Team 已选中、`com.mornix.app` 与 `com.mornix.app.widgets` 两个 target 都显示「Status: 绿色」。这一步成功 = 账号有效、证书已生成
+7. 连接真机 → 信任 → 选为运行目标 → 运行。首次运行会在开发者账号里登记这台设备
+8. **M2 真机验收 15 项**（清单见 §M2；每项录屏留档到 `docs/reports/m8-device-acceptance/`，文件名 `NN-<项目>.mov`）：仅一次（今天/明天）、每天、工作日、周末、自定义；前台/后台/锁屏响铃；静音开关；专注模式；贪睡一轮与多轮；响铃时杀掉 App；重启后闹钟仍在；改时区后重复闹钟按本地时间响
+9. 真机 VoiceOver：走完「新建闹钟 → 保存 → 开关 → 删除」，录屏
+10. Accessibility Inspector 跑全部页面，零警告（截图）
+
+*阶段 C — 商店素材*
+11. App 图标：**方案 ⑤ 已选定（用户 2026-12-21）——珊瑚底 `#C9501F` + 白色 `6:30`，Light 字重数字，无其它图形**（候选图在工作区 `mornix-icon-concepts/`；选 ⑤ 而非 ① 的原因：① 的夜幕底在深色壁纸上与背景融合）。定稿后 `gen-project.py` 已登记 `Assets.xcassets`，只需放入 `AppIcon.appiconset` 的 1024 + 各尺寸；单尺寸 1024 即可（Xcode 27 自动生成）
+12. 商店截图两套（6.7" 与 6.5"；简中 + 英文），来源 = 阶段 A 的脚本。至少一张灵动岛机型
+13. 文案（简中 + 英文）：名称（简醒 / Mornix）、副标题、描述、关键词、推广文本、支持 URL、隐私政策 URL、营销 URL（可空）
+14. 隐私政策页：**独立公开仓库 `Chen-kaiyuan/mornix-privacy` + GitHub Pages（用户 2026-12-21 选 A）**；草稿在工作区 `Mornix-隐私政策-草稿.md`。内容 = App 不收集任何数据、无账号、无追踪、广告（二期）会用 AdMob 及其隐私清单链接
+
+*阶段 D — 提审（用户在 Xcode 与 App Store Connect 里做）*
+15. Product → Archive → Distribute → App Store Connect → TestFlight（内部测试）
+16. App Store Connect：新建 App、填 Bundle ID、年龄分级（4+）、隐私问卷（不收集数据）、价格（免费）、**供应地区**：英国、美国、中国香港、中国台湾、中国澳门（用户 2026-12-21 裁定；中国大陆等备案号）。语言仅简中 + 英文
+17. 上传截图与文案 → 提交审核
+
+**验收**
+- [ ] 阶段 A 的改动在两设备全量测试上仍是 262 / 81，0 警告；生成器重跑零改动
+- [ ] 阶段 B 第 6 项截图：两个 target 签名状态绿色
+- [ ] M2 真机验收 15 项，每项有录屏；任何一项失败 → 记入报告，**不合并**
+- [ ] 真机 VoiceOver 录屏；Accessibility Inspector 零警告截图
+- [ ] 图标在主屏幕、设置页、搜索页三处目检（深浅背景各一）
+- [ ] 商店截图：两套尺寸 × 两语言，无截断、无占位符、灵动岛机型至少一张
+- [ ] 文案：中英文各一份，无「TODO」、无占位 URL
+- [ ] 隐私政策 URL 可公开访问（无痕窗口验证），App 内与商店页都能点进去
+- [ ] TestFlight 构建可安装到真机并运行
+- [ ] `docs/reports/m8-report.md`，**必须写明「提审结果：已提交 / 被拒（原因）/ 未提交」**
+
+**明确不在 M8 里**
+- AdMob 接入（首版不接，M5 的占位条保留）
+- 中国大陆上架（等备案号，另开里程碑）
+- 自定义铃声、睡眠监测（二期）
+- 修已知问题 Defect 1（用户裁定记录不修；若要修，另开分支）
+
 ## 6. 完成一个里程碑后的步骤
 
 1. 跑完整自评矩阵，循环到一轮零新问题
