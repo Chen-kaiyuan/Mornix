@@ -40,7 +40,14 @@ struct CityRowView: View {
                 // longer rows ("United Kingdom · Today" read "United Kingdom
                 // · …" at `.accessibility1`), so the text shrinks to fit the
                 // same two lines instead of being cut.
-                Text(verbatim: "\(row.city.country(in: env.language)) · \(row.dayText)")
+                //
+                // The separator is bound to the country with a no-break
+                // space (U+00A0), so a wrap can only happen after the "·" —
+                // never before it, which put "· Today" alone on the second
+                // line of Dubai's and Auckland's rows (M3 report §6.6). The
+                // space after the "·" stays a breaking one: "United Arab
+                // Emirates ·" / "Today" is the break the M3 report prescribes.
+                Text(verbatim: CityRowView.description(row.city, day: row.dayText, in: env.language))
                     .mxScaledType("micro-ink3")
                     .foregroundStyle(Color.mxInk3)
                     .lineLimit(2)
@@ -72,6 +79,13 @@ struct CityRowView: View {
         // 16pt padding: 16 − (44 − 20) / 2 = 4.
         .padding(.trailing, 4)
         .background(Color.mxSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    /// The description line of a row, "country · day", with the separator
+    /// bound to the country: `country\u{00A0}· day`. A line can break after
+    /// the "·" but not before it (see the note above).
+    static func description(_ city: City, day: String, in language: MxAppLanguage) -> String {
+        "\(city.country(in: language))\u{00A0}· \(day)"
     }
 }
 

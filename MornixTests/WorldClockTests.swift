@@ -289,6 +289,63 @@ struct WorldClockTests {
         }
     }
 
+    // MARK: - Description line separator (M7)
+
+    /// M3 report §4.1 / §6 item 6: on the 375pt phone the description of
+    /// Dubai ("United Arab Emirates · Today") and Auckland ("New Zealand ·
+    /// Tomorrow") wrapped with the "·" alone at the start of the second line.
+    /// The separator is bound to the country with a no-break space (U+00A0),
+    /// so a line can only break after the "·". Pinned for the two rows the
+    /// report names, in both languages.
+    @Test("Dubai's and Auckland's description binds the separator to the country with U+00A0")
+    @MainActor
+    func separatorIsBoundToTheCountry() {
+        let date = TestClock.date(2026, 12, 19, 2, 0, zone: "UTC")
+        for language in [MxAppLanguage.en, .zhHans] {
+            for tz in ["Asia/Dubai", "Pacific/Auckland"] {
+                let row = WorldClockLogic.rows(for: [city(tz)], at: date, reference: Self.tz("UTC"),
+                                               cycle: .h12, locale: language == .en ? TestClock.en : TestClock.zh)[0]
+                let text = CityRowView.description(row.city, day: row.dayText, in: language)
+                let separator = try! #require(text.firstIndex(of: "·"), "\(tz) in \(language.rawValue): no separator in \"\(text)\"")
+                let before = text.index(before: separator)
+                #expect(text[before] == "\u{00A0}", "\(tz) in \(language.rawValue): the character before \"·\" is U+\(text[before].unicodeScalars.first!.value) in \"\(text.debugDescription)\"")
+                // The space after the "·" stays a breaking one.
+                let after = text.index(after: separator)
+                #expect(text[after] == " ", "\(tz) in \(language.rawValue): the character after \"·\" is not a space in \"\(text.debugDescription)\"")
+            }
+        }
+    }
+
+    /// Every city's description is built the one way: exactly one "·",
+    /// preceded by U+00A0 and followed by a space, with text on both sides —
+    /// and the text is the country and the day, nothing else. Checked over
+    /// the whole catalogue in both languages, so a second construction
+    /// cannot slip in.
+    @Test("every city's description has the same shape: country, U+00A0, ·, space, day")
+    @MainActor
+    func descriptionShapeIsUniform() {
+        let date = TestClock.date(2026, 12, 19, 2, 0, zone: "UTC")
+        for (language, locale) in [(MxAppLanguage.en, TestClock.en), (.zhHans, TestClock.zh)] {
+            let rows = WorldClockLogic.rows(for: CityCatalogue.all, at: date, reference: Self.tz("UTC"),
+                                            cycle: .h24, locale: locale)
+            #expect(rows.count == 40)
+            for row in rows {
+                let text = CityRowView.description(row.city, day: row.dayText, in: language)
+                let parts = text.components(separatedBy: "·")
+                #expect(parts.count == 2, "\(row.city.tz) in \(language.rawValue): \(parts.count - 1) separators in \"\(text.debugDescription)\"")
+                let country = parts[0], day = parts[1]
+                #expect(country.hasSuffix("\u{00A0}"), "\(row.city.tz) in \(language.rawValue): \"\(text.debugDescription)\"")
+                #expect(day.hasPrefix(" "), "\(row.city.tz) in \(language.rawValue): \"\(text.debugDescription)\"")
+                #expect(String(country.dropLast()) == row.city.country(in: language), "\(row.city.tz) in \(language.rawValue)")
+                #expect(String(day.dropFirst()) == row.dayText, "\(row.city.tz) in \(language.rawValue)")
+                // No other no-break space anywhere: the day itself stays as
+                // the string table gives it.
+                #expect(!row.dayText.contains("\u{00A0}") && !row.city.country(in: language).contains("\u{00A0}"),
+                        "\(row.city.tz) in \(language.rawValue)")
+            }
+        }
+    }
+
     // MARK: - 6. Persistence (brief §4.5)
 
     private func isolatedDefaults() -> UserDefaults {
@@ -424,7 +481,9 @@ struct WorldClockTests {
     private static func measure(_ row: WorldClockLogic.Row, language: MxAppLanguage, cycle: HourCycle) -> Measured {
         let env = MxEnvironmentValues(language: language, hourCycle: cycle)
         let name = renderedWidth(Text(verbatim: row.city.name(in: language)).mxType("body-strong").environment(\.mx, env))
-        let description = renderedWidth(Text(verbatim: "\(row.city.country(in: language)) · \(row.dayText)")
+        // The description exactly as `CityRowView` builds it — through the
+        // same function, separator included.
+        let description = renderedWidth(Text(verbatim: CityRowView.description(row.city, day: row.dayText, in: language))
             .mxType("micro-ink3").environment(\.mx, env))
         // The time column: the time over the offset, right-aligned, as
         // `CityRowView` builds it (its `.fixedSize()` is what is measured).
@@ -434,6 +493,8 @@ struct WorldClockTests {
         }
         .fixedSize()
         .environment(\.mx, env))
+        // The label keeps the plain " · " of a readable report line; what is
+        // measured and compared is the description above.
         return Measured(label: "\(language.rawValue) \(cycle == .h12 ? "12" : "24")h [\(row.city.name(in: language)) | \(row.city.country(in: language)) · \(row.dayText) | \(row.time.rendered) | \(row.offset)]",
                         name: name, description: description, timeColumn: timeColumn)
     }

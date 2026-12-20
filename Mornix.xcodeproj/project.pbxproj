@@ -67,6 +67,7 @@
 		0EACB568CE9CACA1E9D2399B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC66C2AFB242D80C8A0539CD /* Assets.xcassets */; };
 		E21B858AA97C171548CF59C1 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */; };
 		DD202CBD89357758A1AC54A0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3CCED586FD652C12D9089D4C /* Localizable.xcstrings */; };
+		0D072006595B505D09174737 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C6671EC652E5102CE426F76 /* PrivacyInfo.xcprivacy */; };
 		063C397082D5C2C55261E279 /* MornixWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F01BE06C56F2B726E510149 /* MornixWidgets.swift */; };
 		2A992DA5662ABF58EC8AA143 /* AdBannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25ACD3F90D0B2075DF13ECFB /* AdBannerTests.swift */; };
 		C02AACCFCB6476472BC48C5D /* AlarmAuthorizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E319EC615ED704456CCD6B6 /* AlarmAuthorizationTests.swift */; };
@@ -94,6 +95,7 @@
 		59CFEA7D289B07A0EE6A3C5A /* AccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F91422FF43E2700EDCE2677F /* AccessibilityUITests.swift */; };
 		4F8606B1F36727D2FB0816D3 /* AdBannerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */; };
 		9F0D4B55D14E0270EF8112FE /* AlarmFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */; };
+		F8BDF31C5DA52EF651A1C05E /* BlockedToggleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AA14C7F8183585D6A3E3974 /* BlockedToggleUITests.swift */; };
 		8BEC5A1EAD086D2CD29307B7 /* DynamicTypeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B69B3942931533112AFB379 /* DynamicTypeUITests.swift */; };
 		801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */; };
 		A1888CD818343E368AEFB362 /* OrientationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB922929D9D908B8EC4DBABA /* OrientationUITests.swift */; };
@@ -203,6 +205,7 @@
 		DC66C2AFB242D80C8A0539CD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
 		3CCED586FD652C12D9089D4C /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
+		5C6671EC652E5102CE426F76 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
 		25ACD3F90D0B2075DF13ECFB /* AdBannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerTests.swift"; sourceTree = "<group>"; };
 		9E319EC615ED704456CCD6B6 /* AlarmAuthorizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmAuthorizationTests.swift"; sourceTree = "<group>"; };
 		17654B37B1696CFED712E0F1 /* AlarmPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmPresentationTests.swift"; sourceTree = "<group>"; };
@@ -229,6 +232,7 @@
 		F91422FF43E2700EDCE2677F /* AccessibilityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccessibilityUITests.swift"; sourceTree = "<group>"; };
 		A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerUITests.swift"; sourceTree = "<group>"; };
 		4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmFlowUITests.swift"; sourceTree = "<group>"; };
+		8AA14C7F8183585D6A3E3974 /* BlockedToggleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BlockedToggleUITests.swift"; sourceTree = "<group>"; };
 		8B69B3942931533112AFB379 /* DynamicTypeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DynamicTypeUITests.swift"; sourceTree = "<group>"; };
 		A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixUITests.swift"; sourceTree = "<group>"; };
 		EB922929D9D908B8EC4DBABA /* OrientationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OrientationUITests.swift"; sourceTree = "<group>"; };
@@ -517,6 +521,7 @@
 				DC66C2AFB242D80C8A0539CD /* Assets.xcassets */,
 				F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */,
 				3CCED586FD652C12D9089D4C /* Localizable.xcstrings */,
+				5C6671EC652E5102CE426F76 /* PrivacyInfo.xcprivacy */,
 
 			);
 			name = "Resources";
@@ -561,6 +566,7 @@
 				F91422FF43E2700EDCE2677F /* AccessibilityUITests.swift */,
 				A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */,
 				4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */,
+				8AA14C7F8183585D6A3E3974 /* BlockedToggleUITests.swift */,
 				8B69B3942931533112AFB379 /* DynamicTypeUITests.swift */,
 				A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */,
 				EB922929D9D908B8EC4DBABA /* OrientationUITests.swift */,
@@ -801,6 +807,7 @@
 				E4FD77BE68EE04F4D7D89295 /* Assets.xcassets in Resources */,
 				E21B858AA97C171548CF59C1 /* InfoPlist.xcstrings in Resources */,
 				DD202CBD89357758A1AC54A0 /* Localizable.xcstrings in Resources */,
+				0D072006595B505D09174737 /* PrivacyInfo.xcprivacy in Resources */,
 
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -944,6 +951,7 @@
 				59CFEA7D289B07A0EE6A3C5A /* AccessibilityUITests.swift in Sources */,
 				4F8606B1F36727D2FB0816D3 /* AdBannerUITests.swift in Sources */,
 				9F0D4B55D14E0270EF8112FE /* AlarmFlowUITests.swift in Sources */,
+				F8BDF31C5DA52EF651A1C05E /* BlockedToggleUITests.swift in Sources */,
 				8BEC5A1EAD086D2CD29307B7 /* DynamicTypeUITests.swift in Sources */,
 				801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */,
 				A1888CD818343E368AEFB362 /* OrientationUITests.swift in Sources */,
