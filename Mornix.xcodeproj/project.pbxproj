@@ -249,12 +249,14 @@
 		687BDC5D23792D408893D8A1 /* m5-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m5-report.md"; sourceTree = "<group>"; };
 		666E0E249799A0574584E2EA /* m6-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m6-report.md"; sourceTree = "<group>"; };
 		5DB83EE77EBA106D427D16B2 /* m7a-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m7a-report.md"; sourceTree = "<group>"; };
+		AEA769EFCF7B6608D5B5BF9F /* m7b-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m7b-report.md"; sourceTree = "<group>"; };
 		D64BF4E0FA9C9376DCE272FF /* capture-m1-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m1-matrix.sh"; sourceTree = "<group>"; };
 		5DE0B831AB01B0861E19EC9E /* capture-m2-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m2-matrix.sh"; sourceTree = "<group>"; };
 		897BC826E2210F4DA2E90433 /* capture-m3-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m3-matrix.sh"; sourceTree = "<group>"; };
 		7914024E58507A3EA235406B /* capture-m4-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m4-matrix.sh"; sourceTree = "<group>"; };
 		478B5A946FE0C6FF816282AD /* capture-m5-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m5-matrix.sh"; sourceTree = "<group>"; };
 		1BBCDC914E184EB755C632AF /* capture-m6-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m6-matrix.sh"; sourceTree = "<group>"; };
+		7C3B30BC417DE1386F7D0A4B /* capture-m7b-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m7b-matrix.sh"; sourceTree = "<group>"; };
 		813E045A14DD97B6309D0F30 /* capture-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-matrix.sh"; sourceTree = "<group>"; };
 		B0C7FD2D047959B9581713F3 /* check-m1-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m1-screenshots.py"; sourceTree = "<group>"; };
 		7FDA785F6B7FEF7AD1417AB5 /* check-m2-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m2-screenshots.py"; sourceTree = "<group>"; };
@@ -613,6 +615,7 @@
 				687BDC5D23792D408893D8A1 /* m5-report.md */,
 				666E0E249799A0574584E2EA /* m6-report.md */,
 				5DB83EE77EBA106D427D16B2 /* m7a-report.md */,
+				AEA769EFCF7B6608D5B5BF9F /* m7b-report.md */,
 
 			);
 			name = "reports";
@@ -628,6 +631,7 @@
 				7914024E58507A3EA235406B /* capture-m4-matrix.sh */,
 				478B5A946FE0C6FF816282AD /* capture-m5-matrix.sh */,
 				1BBCDC914E184EB755C632AF /* capture-m6-matrix.sh */,
+				7C3B30BC417DE1386F7D0A4B /* capture-m7b-matrix.sh */,
 				813E045A14DD97B6309D0F30 /* capture-matrix.sh */,
 				B0C7FD2D047959B9581713F3 /* check-m1-screenshots.py */,
 				7FDA785F6B7FEF7AD1417AB5 /* check-m2-screenshots.py */,

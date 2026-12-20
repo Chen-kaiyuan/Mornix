@@ -29,28 +29,39 @@ struct SharePreviewSheet: View {
     private var language: MxAppLanguage { env.language }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Capsule()
-                .fill(Color.mxLine)
-                .frame(width: 36, height: 5)
-                .padding(.top, MxSpacing.sp2)
-            header
-            if let card {
-                GeometryReader { proxy in
-                    preview(card, width: proxy.size.width, available: proxy.size.height)
+        // The sheet's content column. The system insets it by the bottom safe
+        // area where there is one (the 18 Pro: 34pt); on a phone without a
+        // home indicator (the SE: 0pt) it does not, and the actions ended
+        // 14.5pt below the 34pt line every other page keeps its primary
+        // controls above (measured at 647.5pt against 633pt). The column is
+        // inset here (`MxPageLayout.sheetBottomPadding`, the editor's rule
+        // too) so that the actions keep `MxPageLayout.sheetBottomReserve`
+        // from the sheet's bottom edge whatever the system inset is.
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                Capsule()
+                    .fill(Color.mxLine)
+                    .frame(width: 36, height: 5)
+                    .padding(.top, MxSpacing.sp2)
+                header
+                if let card {
+                    GeometryReader { proxy in
+                        preview(card, width: proxy.size.width, available: proxy.size.height)
+                    }
+                    // The box between the header and the actions, and no taller than
+                    // the brief's ~440. `GeometryReader` is greedy, so the reader
+                    // takes exactly what the sheet leaves; the scroll view inside is
+                    // then capped at the card's own height (so a short card leaves
+                    // the buttons where they are) and at the reader's height (so a
+                    // 30-lap card scrolls instead of running under the buttons).
+                    .frame(maxHeight: Self.previewMaxHeight)
+                    .padding(.horizontal, MxSpacing.sp6)
+                    actions(card)
+                } else {
+                    Spacer()
                 }
-                // The box between the header and the actions, and no taller than
-                // the brief's ~440. `GeometryReader` is greedy, so the reader
-                // takes exactly what the sheet leaves; the scroll view inside is
-                // then capped at the card's own height (so a short card leaves
-                // the buttons where they are) and at the reader's height (so a
-                // 30-lap card scrolls instead of running under the buttons).
-                .frame(maxHeight: Self.previewMaxHeight)
-                .padding(.horizontal, MxSpacing.sp6)
-                actions(card)
-            } else {
-                Spacer()
             }
+            .padding(.bottom, MxPageLayout.sheetBottomPadding(systemInset: proxy.safeAreaInsets.bottom))
         }
         .background(Color.mxSurface.ignoresSafeArea())
         .presentationDetents([.medium, .large])
@@ -136,7 +147,9 @@ struct SharePreviewSheet: View {
             .accessibilityIdentifier("mx.share.preview")
     }
 
-    /// **Copy text** (secondary) and **Share** (primary) in a row.
+    /// **Copy text** (secondary) and **Share** (primary) in a row, the sheet's
+    /// last item: above them the card, `sp4` apart (never less — the card
+    /// scrolls inside its own box rather than running under them).
     private func actions(_ card: ShareCardImage) -> some View {
         HStack(spacing: MxSpacing.sp4) {
             MxDialogButton(title: language.string("share.copyText", in: .main), style: .secondary) {

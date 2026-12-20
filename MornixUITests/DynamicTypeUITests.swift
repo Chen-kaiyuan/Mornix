@@ -412,4 +412,256 @@ final class DynamicTypeUITests: XCTestCase {
             app.terminate()
         }
     }
+
+    // MARK: - M7b: the bottom of a sheet, and a long city name
+
+    /// The line every page keeps its primary controls above: the screen's
+    /// height less the 34pt the home indicator occupies. On a phone with an
+    /// indicator (the 18 Pro) the system already insets the content by it;
+    /// the SE has none, and its sheet content ran to the screen's edge
+    /// before M7b — so the SE is the device the assertions are about, and
+    /// the same line is checked on both.
+    private static let homeIndicator: CGFloat = 34
+
+    private func homeIndicatorLine(_ app: XCUIApplication) -> CGFloat {
+        app.frame.height - Self.homeIndicator
+    }
+
+    /// `arguments` carry `-mxLang` themselves; `uikitLanguage` is the
+    /// system one (the picker's keyboard and the sheet's strings), which
+    /// follows it.
+    private func launch(_ arguments: [String], size: String, uikitLanguage: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = arguments
+            + ["-mxNow", "2026-12-19T02:00:00Z",
+               "-UIPreferredContentSizeCategoryName", size,
+               "-AppleLanguages", "(\(uikitLanguage))",
+               "-AppleLocale", uikitLanguage == "zh-Hans" ? "zh_CN" : "en_US"]
+        app.launch()
+        return app
+    }
+
+    /// Waits out the "added" toast that covers the bottom of the list.
+    private func waitForTheSheetToClose(_ app: XCUIApplication) {
+        let gone = NSPredicate(format: "exists == false")
+        let expectation = XCTNSPredicateExpectation(predicate: gone, object: element(app, "mx.clock.sheetTitle"))
+        _ = XCTWaiter().wait(for: [expectation], timeout: 10)
+    }
+
+    /// The share sheet's two actions end above the home-indicator line at
+    /// both ends of the matrix, in both languages. Measured on the SE
+    /// before the fix (M6 report, Out of scope §1): 647.5pt against 633pt —
+    /// the sheet's content column was not inset by the bottom safe area
+    /// because the SE has none.
+    func testShareActionsClearTheHomeIndicatorLine() {
+        for lang in ["en", "zh"] {
+            for size in [Self.sizes[0], Self.sizes[4]] {
+                let app = launch(["-mxTab", "clock", "-mxSeed", "world-default", "-mxEditor", "shareCard",
+                                  "-mxLang", lang, "-mxHourCycle", "12", "-mxTheme", "light"],
+                                 size: size.argument, uikitLanguage: lang == "zh" ? "zh-Hans" : "en")
+                let line = homeIndicatorLine(app)
+                for id in ["mx.share.copy", "mx.share.submit"] {
+                    let e = waitFor(app, id)
+                    XCTAssertTrue(e.isHittable, "\(lang) @ \(size.name): \(id) is not hittable — \(e.frame)")
+                    XCTAssertLessThanOrEqual(e.frame.maxY, line,
+                                             "\(lang) @ \(size.name): \(id) ends at \(e.frame.maxY), below the \(line)pt line")
+                }
+                print("MX-M7B share \(lang) \(size.name): copy \(element(app, "mx.share.copy").frame) "
+                      + "submit \(element(app, "mx.share.submit").frame) preview \(element(app, "mx.share.preview").frame)")
+                app.terminate()
+            }
+        }
+    }
+
+    /// The editor's footer (edit mode: the red Delete button) ends above the
+    /// home-indicator line, and every field is still reachable by
+    /// scrolling. Measured on the SE before the fix (M6 report, §6(a)):
+    /// the button's fill ran 611.0–654.5pt — 21.5pt into the safe area —
+    /// because the sheet's content column was not inset by the bottom safe
+    /// area, as in the share sheet.
+    func testEditorFooterClearsTheHomeIndicatorLineAndEveryFieldIsReachable() {
+        for lang in ["en", "zh"] {
+            for size in [Self.sizes[0], Self.sizes[4]] {
+                let app = launch(["-mxTab", "alarms", "-mxSeed", "three", "-mxEditor", "edit",
+                                  "-mxLang", lang, "-mxHourCycle", "12", "-mxTheme", "light"],
+                                 size: size.argument, uikitLanguage: lang == "zh" ? "zh-Hans" : "en")
+                let delete = waitFor(app, "mx.editor.delete")
+                let line = homeIndicatorLine(app)
+                XCTAssertTrue(delete.isHittable, "\(lang) @ \(size.name): mx.editor.delete is not hittable — \(delete.frame)")
+                XCTAssertLessThanOrEqual(delete.frame.maxY, line,
+                                         "\(lang) @ \(size.name): the Delete button ends at \(delete.frame.maxY), below the \(line)pt line")
+                // The footer now ends above the line (577–621pt, where its
+                // fill ran 611.0–654.5 before — M6 report §6(a)), so the
+                // scroll view above it is that much shorter. Every field
+                // must still be reachable — the last one, the snooze
+                // switch, by scrolling to the end.
+                for id in ["mx.editor.label", "mx.editor.sound", "mx.editor.snooze"] {
+                    let e = element(app, id)
+                    XCTAssertTrue(reveal(app, e), "\(lang) @ \(size.name): \(id) is not reachable by scrolling — \(e.frame)")
+                }
+                let snooze = element(app, "mx.editor.snooze")
+                print("MX-M7B editor \(lang) \(size.name): delete \(delete.frame) snooze \(snooze.frame) scroller \(app.scrollViews.firstMatch.frame)")
+                app.terminate()
+            }
+        }
+    }
+
+    /// The one city name wider than the text column of the 343pt card,
+    /// 布宜诺斯艾利斯 in Chinese 12h, wraps onto a second line instead of
+    /// being cut with an ellipsis (allowed by the user on 2026-12-20; the
+    /// M3 report recorded the truncation). Buenos Aires is added through
+    /// the picker, as a user would, because no debug seed carries it; the
+    /// default seed stays under it, so 北京 is the short name beside it.
+    ///
+    /// The rule, asserted on both phones at `.large` and `.accessibility1`
+    /// by reading the two names' heights back:
+    ///   — 北京 (two ideographs: nowhere to break) is always ONE line. Where
+    ///     its column is narrow it is shrunk to fit, so its height is AT
+    ///     MOST one line of `body-strong` — 20.3pt at `.large`, 26.3 at
+    ///     `.accessibility1` — and well under two.
+    ///   — 布宜诺斯艾利斯 (seven: it breaks between characters) is TWO
+    ///     lines wherever it does not fit one — measured on the 18 Pro at
+    ///     `.accessibility1`, where the time column takes most of the row
+    ///     (44.3pt against a 26.3pt line) — and one line where it does
+    ///     (the 18 Pro at `.large`: 20.3pt).
+    /// Lines are counted in the UNSHRUNK line of `body-strong`, not in
+    /// 北京's own height: on a phone where 北京 shrinks (the SE at
+    /// `.accessibility1`: 22.5pt) its height is not the unit.
+    func testLongCityNameWrapsInsteadOfTruncating() {
+        for size in [Self.sizes[0], Self.sizes[4]] {
+            let app = launch(["-mxTab", "clock", "-mxSeed", "world-default", "-mxEditor", "citySearch:Buenos",
+                              "-mxLang", "zh", "-mxHourCycle", "12", "-mxTheme", "light"],
+                             size: size.argument, uikitLanguage: "zh-Hans")
+            waitFor(app, "mx.clock.option.America/Argentina/Buenos_Aires").tap()
+            waitForTheSheetToClose(app)
+            let names = app.descendants(matching: .any).matching(identifier: "mx.clock.cityName").allElementsBoundByIndex
+            let metas = app.descendants(matching: .any).matching(identifier: "mx.clock.cityMeta").allElementsBoundByIndex
+            let buenos = names.first { $0.label == "布宜诺斯艾利斯" }
+            let beijing = names.first { $0.label == "北京" }
+            XCTAssertNotNil(buenos, "@ \(size.name): 布宜诺斯艾利斯 is not on the list — \(names.map(\.label))")
+            XCTAssertNotNil(beijing, "@ \(size.name): 北京 is not on the list — \(names.map(\.label))")
+            guard let buenos, let beijing,
+                  let i = names.firstIndex(where: { $0.label == "布宜诺斯艾利斯" }) else { continue }
+            let meta = metas[i]
+            let times = app.descendants(matching: .any).matching(identifier: "mx.clock.cityTime").allElementsBoundByIndex
+            let time = times[i]
+            // The name keeps its column: it ends before the time column.
+            XCTAssertLessThanOrEqual(buenos.frame.maxX + 1, time.frame.minX,
+                                     "@ \(size.name): the name overlaps the time column — name \(buenos.frame), time \(time.frame)")
+            // The description sits under the name, on the same leading edge.
+            XCTAssertEqual(buenos.frame.minX, meta.frame.minX, accuracy: 1)
+            XCTAssertLessThanOrEqual(buenos.frame.maxY, meta.frame.minY + 1)
+            // 北京 is ONE line — not stacked, not cut. What "one line" can
+            // assert is a bound, not an exact height: the name is shrunk to
+            // fit where its column is narrow (`minimumScaleFactor`), and a
+            // shrunk line is shorter — measured 22.5pt against the 26.3pt
+            // unshrunk line on the SE at `.accessibility1`, where its column
+            // is 43.5pt (the time column, "下午 11:00", takes 217.5 of the
+            // 343pt card). So: at most the unshrunk line, and well under two
+            // (stacked, it was 63pt: `shortIdeographicNameStaysOnOneLine`
+            // holds the rule on the hosted row). The first version of this
+            // assertion demanded the exact unshrunk height and failed on the
+            // SE for the wrong reason — the name was right, the expectation
+            // was not.
+            let unshrunkLine: CGFloat = size.name == "large" ? 20.33 : 26.33
+            XCTAssertLessThanOrEqual(beijing.frame.height, unshrunkLine + 0.5,
+                                     "@ \(size.name): 北京 is \(beijing.frame.height)pt tall — one line is \(unshrunkLine)pt, so it is stacked")
+            XCTAssertLessThan(beijing.frame.height, unshrunkLine * 1.3,
+                              "@ \(size.name): 北京 is \(beijing.frame.height)pt tall — more than 1.3 lines (\(unshrunkLine)pt), so it is stacked")
+            // The unshrunk line is the unit the long name is counted in: a
+            // shrunk line is shorter in proportion, so 北京's own height is
+            // not it on a phone where 北京 shrinks.
+            let line = unshrunkLine
+            let lines = buenos.frame.height / line
+            print("MX-M7B clock \(size.name): buenos \(buenos.frame) beijing \(beijing.frame) = \(lines) lines, meta \(meta.frame) time \(time.frame)")
+            // Which the long name is, by width. On the 343pt card the name is
+            // wider than the text column at both sizes (`WorldClockTests`:
+            // 115.9pt against 98.5pt), so it wraps; on the 370pt card it fits
+            // one line at `.large` and wraps at `.accessibility1`.
+            // Known issue, ruled by the user on 2026-12-20 (M7 report,
+            // §Discovered product defects, defect 1): on the 375pt phone at
+            // `.accessibility1` in zh 12h the time column, "下午 11:00",
+            // takes 217.5 of the 343pt card and leaves the text column
+            // 43.5pt — the name reads "布…", 18.5pt wide and 44.5 tall.
+            // Pre-existing: on `be82863` the same row showed "…" alone. The
+            // fix needs an explicit font-size computation (measured: no
+            // layout modifier alone does it — the HStack splits the space
+            // left between the time column and the spacer, and 119.5pt is
+            // under the 130.5pt the time needs at `minimumScaleFactor(0.6)`),
+            // so the user chose to ship and record it. Exactly this
+            // combination is expected to fail below, on the WIDTH assertion
+            // only; the 18 Pro at the same size, and both phones at
+            // `.large`, stay hard assertions. When the defect is fixed this
+            // will fail as "expected failure but none recorded" — remove it
+            // then.
+            let knownIssue375Accessibility1 = app.frame.width <= 375 && size.name != "large"
+            if app.frame.width <= 375 || size.name != "large" {
+                // Two lines. Not "twice 北京's height": a shrunk line is
+                // shorter in proportion, and this name is shrunk to fit its
+                // two lines (`minimumScaleFactor(0.7)`) — measured 44.3pt
+                // against a 26.3pt line on the 18 Pro at `.accessibility1`,
+                // 1.68 lines' worth, where two unshrunk lines would be 52.7.
+                // What tells two lines from one is that it is taller than
+                // one line can be; from a stacked single character, below,
+                // that it is wider than one character.
+                XCTAssertGreaterThan(buenos.frame.height, line * 1.3,
+                                     "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.height)pt tall against a \(line)pt line — one line, so it is cut")
+                XCTAssertLessThan(buenos.frame.height, line * 2.3,
+                                  "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.height)pt tall against a \(line)pt line — more than two lines")
+                // … and it takes its two lines as text, not as one
+                // character a line: it is wider than one character of the
+                // type (26.35pt at `.accessibility1`, 17 at `.large`).
+                // (This is the assertion the known issue trips: "布…" is
+                // 44.5pt tall — two lines, so the height holds — but only
+                // 18.5pt wide. Measured 2026-12-20 23:59 on the SE.)
+                if knownIssue375Accessibility1 {
+                    XCTExpectFailure("known issue: 375pt phone, zh 12h, .accessibility1 — the name is cut (M7 report, defect 1)") {
+                        XCTAssertGreaterThan(buenos.frame.width, size.name == "large" ? 17 : 26,
+                                             "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.width)pt wide — one character, so it is stacked")
+                    }
+                } else {
+                    XCTAssertGreaterThan(buenos.frame.width, size.name == "large" ? 17 : 26,
+                                         "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.width)pt wide — one character, so it is stacked")
+                }
+            } else {
+                // One line: it fits the column, so it is exactly one line tall.
+                XCTAssertEqual(buenos.frame.height, line, accuracy: 0.5,
+                               "@ \(size.name): 布宜诺斯艾利斯 is \(buenos.frame.height)pt tall against a \(line)pt line — it fits the column, so expected one line")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Buenos Aires, in the matrix's two languages and cycles, both themes,
+    /// `.large` and `.accessibility1`: the screenshots the matrix script
+    /// cannot take (no seed carries the city), written next to its files.
+    func testCaptureBuenosAiresMatrix() {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(Self.buenosAiresDirName)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        print("MX-M7B-DIR \(dir.path)")
+        for lang in ["zh", "en"] {
+            for cycle in ["12", "24"] {
+                for theme in ["light", "dark"] {
+                    for size in [Self.sizes[0], Self.sizes[4]] {
+                        let app = launch(["-mxTab", "clock", "-mxSeed", "world-empty", "-mxEditor", "citySearch:Buenos",
+                                          "-mxLang", lang, "-mxHourCycle", cycle, "-mxTheme", theme],
+                                          size: size.argument, uikitLanguage: lang == "zh" ? "zh-Hans" : "en")
+                        waitFor(app, "mx.clock.option.America/Argentina/Buenos_Aires").tap()
+                        waitForTheSheetToClose(app)
+                        waitFor(app, "mx.clock.cityName")
+                        // The toast leaves after a moment; the row must be shot clean.
+                        RunLoop.current.run(until: Date().addingTimeInterval(3))
+                        let name = "m7b-se-clock-buenosaires-\(lang)\(cycle)-\(theme)-\(size.name == "large" ? "l" : "ax1").png"
+                        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent(name))
+                        print("MX-M7B-CAP \(name)")
+                        app.terminate()
+                    }
+                }
+            }
+        }
+    }
+
+    /// Where `testCaptureBuenosAiresMatrix` writes: `Documents/m7b-buenosaires/`.
+    static let buenosAiresDirName = "m7b-buenosaires"
 }
