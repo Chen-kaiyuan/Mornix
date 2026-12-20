@@ -65,7 +65,9 @@ struct MornixApp: App {
     ///                                            alarm-states, stopwatch-idle |
     ///                                            stopwatch-running | stopwatch-paused;
     ///                                            or, for M4, stopwatch-thirtyLaps |
-    ///                                            stopwatch-thirtyOneLaps
+    ///                                            stopwatch-thirtyOneLaps;
+    ///                                            or, for M7, blocked (three alarms
+    ///                                            that cannot be switched on)
     ///   -mxEditor <state>                        open the editor in that state;
     ///                                            citySearch:<text> opens the add-city sheet;
     ///                                            shareCard opens the share preview (M4)
@@ -457,6 +459,7 @@ enum DebugSeeds {
         case "neutral": neutral(now: now, calendar: calendar)
         case "ring", "ringNoSnooze": ring(snooze: name == "ring")
         case "alarm-states": alarmStates(now: now, calendar: calendar)
+        case "blocked": blocked(now: now, calendar: calendar)
         default: []
         }
     }
@@ -501,6 +504,38 @@ enum DebugSeeds {
             AlarmRecord(id: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!,
                         hour: 18, minute: 15, label: "Call", repeat: .once,
                         targetDate: today.addingDays(-2, calendar: calendar), enabled: false),
+        ]
+    }
+
+    // MARK: - Alarms that cannot be switched on (M7)
+
+    static let expiredID = UUID(uuidString: "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")!
+    static let rangID = UUID(uuidString: "BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB")!
+    static let noWeekdaysID = UUID(uuidString: "CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC")!
+
+    /// `-mxSeed blocked`: three switched-off alarms, one per reason the app
+    /// refuses to switch one on (AGENT-GUIDE §2.1) — the set the UI tests of
+    /// the three "cannot enable" toasts launch with. Listed in the order the
+    /// page shows them (time ascending), so a test addresses a row by index.
+    ///
+    ///   06:30 "Rang"      once, already rang (`rangAt`), its date still ahead
+    ///                     — `rang` outranks `expired`, so this row is the
+    ///                     proof of that order
+    ///   08:45 "Expired"   once, its date two days past, never rang
+    ///   20:15 "No repeat" custom, no weekday selected
+    ///
+    /// All three are off; switching any on is refused with a toast and leaves
+    /// the switch off.
+    static func blocked(now: Date, calendar: Calendar) -> [AlarmRecord] {
+        let today = CalendarDate(now, calendar: calendar)
+        return [
+            AlarmRecord(id: rangID, hour: 6, minute: 30, label: "Rang", repeat: .once,
+                        targetDate: today.addingDays(1, calendar: calendar), enabled: false,
+                        rangAt: now.addingTimeInterval(-24 * 3600)),
+            AlarmRecord(id: expiredID, hour: 8, minute: 45, label: "Expired", repeat: .once,
+                        targetDate: today.addingDays(-2, calendar: calendar), enabled: false),
+            AlarmRecord(id: noWeekdaysID, hour: 20, minute: 15, label: "No repeat", repeat: .custom,
+                        weekdays: [], enabled: false),
         ]
     }
 
