@@ -135,33 +135,36 @@ EXEMPT = {}
 #
 # How "on `main` as well" is known without a `main` build of these shots: at
 # `.large` the M6 fonts render identically to `main`'s fixed ones (the brief's
-# probe C), so the `-l` shot *is* main's layout; and the measurements are the
-# same at `l` and at `ax1`, so M6's larger text did not move the control.
+# probe C), so the `-l` shot *is* main's layout; and the measurements are
+# the same at `l` and at `ax1`, so M6's larger text did not move the control.
+#
+# M7 removed three entries — `editor`, `share` and `confirm` — because M7b
+# fixed what they excused (the sheets' bottom padding, `MxPageScaffold.
+# sheetBottomReserve` / `sheetBottomPadding`; the confirm dialog's scrollable
+# content with its buttons fixed at the bottom). The removal was proved on
+# both phones from screenshots of the merged tree, with the three entries
+# popped from this dictionary: SE 48/48 clean (editor, share, confirm ×
+# {zh, en} × {12, 24} × {light, dark} × {l, ax1}), 18 Pro 6/6 clean (the same
+# pages, en 12h light, l and ax1) — 0 px of ink under the home indicator in
+# any of them (m7b-report §Screenshots, and the coordinator's merge note).
 SAFE_AREA_EXEMPT = {
-    # The editor's footer: the Delete button's fill measures 611.0–654.5pt at
-    # `.large` and at `.accessibility1` alike on the SE; the safe area starts
-    # at 633pt. The footer's bottom padding is cut off by the screen edge —
-    # the sheet's content column is not inset by the safe area.
-    "editor": "the Delete button's label is below 633pt",
-    # The share sheet at `.medium` on the SE (312–667pt): its actions end at
-    # 647.0pt at `.large` and at `.accessibility1` alike. On the 18 Pro the
-    # same sheet's Share button ends at 821.3pt of 874 with the safe area at
-    # 840pt (the M4 matrix) — inside it: the SE's half-height sheet is too
-    # short for header + card + actions, and the actions pay for it.
-    "share": "the Copy text / Share buttons end at 647pt",
     # The city picker is a full-height list: the rows scroll under the home
     # indicator as any list's do, and stop clear of it when scrolled to the
     # end. The content passing through is not a fixed control.
     "city-picker": "list rows scroll through the bottom safe area",
-    # The confirm dialog is a card centred on the editor sheet, not a control
-    # pinned to the foot. At `.accessibility1` in English on the SE its
-    # scaled type makes it taller, and its lower edge — the "Delete Alarm"
-    # label's baseline — reaches 641.5pt against the safe area's 633pt
-    # (measured: 0 px of ink below 633pt at `.large`, 18 px at ax1; in
-    # Chinese, 0 px at both sizes). The button is whole and reachable; the
-    # card simply grew past the line. Recorded, not fixed (brief §0).
-    "confirm": "the centred dialog's lower edge is below 633pt at ax1 in English",
 }
+
+# History — what the three removed entries excused, before M7b:
+#   editor:  the Delete button's fill measured 611.0–654.5pt on the SE at
+#            `.large` and `.accessibility1` alike; the safe area starts at 633.
+#   share:   the share sheet at `.medium` on the SE — its actions ended at
+#            647.0pt. (On the 18 Pro the same sheet ended at 821.3 of 874,
+#            inside the safe area: the SE's half-height sheet was too short.)
+#   confirm: a card centred on the editor sheet; at `.accessibility1` in
+#            English on the SE its lower edge reached past 633. (An earlier
+#            comment here put that at the "Delete Alarm" label's baseline,
+#            641.5pt; that label belongs to the editor footer, not the dialog
+#            — the dialog's card ended at 434.0pt on the SE at that size.)
 
 # Spots that are always night, whatever `-mxTheme` they were captured under:
 # the ringing page forces the night appearance, so a `-light-` shot of it is
