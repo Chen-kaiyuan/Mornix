@@ -1,7 +1,7 @@
 # M7a report — Foundation: blocked-toggle toast UI tests, privacy manifest, Dubai separator
 
 > Branch `feat/m7-foundation` from `main` (`be82863`). Written by the implementation agent (`m7-foundation`).
-> **Status: done.** Both devices have been run on the final tree, and this file is part of the one commit that carries the three changes (see "The commit" at the end of the acceptance table; nothing is pushed, no PR). Every number below was read off a log produced from the **final tree** — the tree this commit contains. The SE run is mine; **the 18 Pro run was made by the coordinator** from this worktree (why: "Test environment"), and its lines are transcribed from his log with their line numbers.
+> **Status: done.** Both devices have been run on the final tree, and this file is part of the commit that carries the three changes — `1ed41d2`, see "The commit" at the end of the acceptance table; nothing is pushed, no PR. Two follow-up commits made after the review add a script and its generator registration and touch no source file ("Follow-up commits" at the end). Every number below was read off a log produced from the **final tree** — the tree that commit contains. The SE run is mine; **the 18 Pro run was made by the coordinator** from this worktree (why: "Test environment"), and its lines are transcribed from his log with their line numbers.
 > Devices: SE `2605EAC5-D586-46F7-B730-F7172AA397E5` (375pt, 2×); 18 Pro `FFD01FF8-2717-4A8B-966B-54A687CC6B2B` (402pt, 3×).
 > **Read "Test environment" before trusting any run on this machine today**: two engineers were sharing these two
 > simulators, and their builds overwrite each other's app under test.
@@ -17,7 +17,7 @@
 | UI tests | SE **77 / 77** (my run); 18 Pro **77 / 77** (coordinator's run). Same runs as above | §Builds and tests |
 | Warnings | Source warnings **0 / 0** on both (file:line and macro-expansion patterns). The 18 Pro log also contains **one tool-chain notice** with the word `warning:` (`appintentsmetadataprocessor`, line 1672) — not from a source file; said here, not hidden and not counted as a source warning | §Builds and tests |
 | Restarts | **0** on the SE and **0** on the 18 Pro | §Builds and tests |
-| Generator | `gen-project.py` run 3× → `project.pbxproj` byte-identical (`d16faa5e…`); +8 lines / −0 against `be82863` | §Change 2 |
+| Generator | `gen-project.py` run 3× → `project.pbxproj` byte-identical (`d16faa5e…`); +8 lines / −0 against `be82863` — that is the state in `1ed41d2`. A later run on the tree with `scripts/whose-app.sh` adds 4 more lines, in a commit of its own | §Change 2, §Follow-up |
 
 **The one thing to know — whose run is whose.** The final tree has now been run on both devices: **SE 257 / 257 unit, 77 / 77 UI**
 (my run, 18:08) and **18 Pro 257 / 257 unit, 77 / 77 UI** (**the coordinator's run**, 20:49–21:16, from this worktree). Both cold,
@@ -53,12 +53,13 @@ One row per item of the brief.
 | 3 | 迪拜描述行第二行不以「·」开头；M3 §4.1 的 NBSP 修法；单元测试钉住 | **Pass** | `m7a-se-world-dubai-en12-light.png`: line 1 `United Arab`, line 2 `Emirates · Today`. `WorldClockTests.separatorIsBoundToTheCountry` + `descriptionShapeIsUniform` (40 cities × 2 languages). |
 | 4 | 全量测试，SE 与 18 Pro 各一遍，空 DerivedData | **Pass** | SE: my run, §Builds and tests, `ls -la` shown empty. 18 Pro: **the coordinator's run** from this worktree, fresh DerivedData `/tmp/m7a-lead-dd-18pro-final3` listed `total 0` before the run, **257 / 257 + 77 / 77**, `** TEST SUCCEEDED **` (log line 11062). |
 | 5 | 警告 0 | **Pass on both** | Source warnings 0 / 0 on the SE (my run) and 0 / 0 on the 18 Pro (coordinator's run). The 18 Pro log has one tool-chain notice containing `warning:` (`appintentsmetadataprocessor`, line 1672) — no source file, not a source warning; the SE log has the same notice. The first 18 Pro run (17:40) had **2** source warnings — both mine (`WorldClockTests.swift:307,331`, `@MainActor` isolation); fixed in the test before the final SE run. |
-| 6 | 本地提交、不 push、不开 PR | **Done** | One commit on `feat/m7-foundation`, parent `be82863`, exactly nine paths (listed under "The commit"). Nothing pushed, no PR. |
+| 6 | 本地提交、不 push、不开 PR | **Done** | `1ed41d2` on `feat/m7-foundation`, parent `be82863`, exactly nine paths (listed under "The commit"); two later commits carry a script and generator output only ("Follow-up commits"). Nothing pushed, no PR. |
 | 7 | `docs/reports/m7a-report.md` | **Pass** | This file. |
 
-**The commit.** This report is inside the commit it describes, so it cannot carry the commit's own hash. It is the single commit
-on `feat/m7-foundation` whose parent is `be82863`: `git log --oneline be82863..feat/m7-foundation` prints exactly one line, and
-`git show --stat --format=%H feat/m7-foundation` gives the hash and these nine paths and no others:
+**The commit** — the one that carries the three changes and was reviewed: `1ed41d2049768b61df366eff120363da3f3644b3`. At the time it was
+made it was the only commit on `feat/m7-foundation` whose parent is `be82863`, and `git show --stat 1ed41d2` gives exactly these
+nine paths and no others. Two further commits were added after the review, neither touching a source file — they are listed in
+"Follow-up commits" at the end of this report; `be82863..feat/m7-foundation` is therefore no longer one line:
 
 ```
 Mornix.xcodeproj/project.pbxproj                      generator output: +8 / −0 (PrivacyInfo.xcprivacy, BlockedToggleUITests.swift)
@@ -73,6 +74,7 @@ docs/reports/m7a-screenshots/m7a-se-world-dubai-en12-light.png
 ```
 
 `AGENT-GUIDE.md`, `DESIGN.md`, `Localizable.xcstrings` and `gen-project.py` are not in it: none was changed.
+`docs/reports/m7a-report.md` in that commit is an earlier version of this file; its later edits are in the follow-up commits.
 ---
 
 ## Change 1 — UI assertions for the three "cannot enable" toasts
@@ -182,7 +184,7 @@ is no account, no backend. → nothing is collected, the array is empty.
 |---|---|---|---|
 | **UserDefaults** | `UserDefaults` | `AppSettings`, `WorldClockStore`, `Stopwatch` on `.standard`; three Debug-only `UserDefaults(suiteName: "mx-matrix-<UUID>")` in `MornixApp.swift:330/352/385`. No App Group (`application-groups` / `keychain-access-groups` appear nowhere), so nothing is shared with another app or the widget. | **Yes — `CA92.1`.** Apple: "read and write information that is only accessible to the app itself." `1C8F.1` (App Group) does not apply. |
 | **File timestamp** | `creationDate`, `modificationDate`, `fileModificationDate`, `contentModificationDateKey`, `creationDateKey`, `getattrlist*`, `stat`, `fstat`, `fstatat`, `lstat`, `getattrlistat` | No match for any of them. The app's only file calls are `FileManager.urls(for:in:)` (`AlarmStore.swift:69`) and `createDirectory` (`:212`) — neither is on the list. | **No.** |
-| **System boot time** | **`systemUptime`, `mach_absolute_time()` — that is the whole list** | `systemUptime`, `mach_absolute_time`, `CACurrentMediaTime`, `SuspendingClock`: **no match**. What the app does use is `ContinuousClock` (`Stopwatch.swift:23/28/41`, Debug `MornixApp.swift:646`). | **No.** `ContinuousClock`, `SuspendingClock`, `Clock` and `Duration` do not appear anywhere on Apple's `NSPrivacyAccessedAPIType` page; the category lists exactly two symbols and the stopwatch uses neither. Had it applied, the reason would be `35F9.1`. |
+| **System boot time** | **`systemUptime`, `mach_absolute_time()` — that is the whole list** | `systemUptime`, `mach_absolute_time`, `CACurrentMediaTime`, `SuspendingClock`: **no match**. What the app does use is `ContinuousClock` (`Stopwatch.swift:23/28/41`, Debug `MornixApp.swift:646`). | **No — and it stays undeclared; this was decided, not left open.** `ContinuousClock`, `SuspendingClock`, `Clock` and `Duration` do not appear anywhere on Apple's `NSPrivacyAccessedAPIType` page; the category lists exactly two symbols and the stopwatch uses neither. The coordinator confirmed it on the built binaries, not only on the source: in all three products of the final tree (`Mornix`, `Mornix.debug.dylib`, `MornixWidgets`) `strings \| grep -x systemUptime` finds **0**, while `nm` reports 118 / 15662 / 118 symbols, so the binaries were non-empty and the 0 is a real absence. A `35F9.1` line would declare an API access the app does not make — a false declaration, not insurance. See "Known gaps". |
 | **Disk space** | `volumeAvailableCapacity*`, `volumeTotalCapacityKey`, `systemFreeSize`, `systemSize`, `statfs`, `statvfs`, `fstatfs`, `fstatvfs`, `getattrlist*` | No match. | **No.** |
 | **Active keyboards** | `activeInputModes` | No match (`UITextInputMode` is not used either). | **No.** |
 
@@ -397,7 +399,6 @@ the bundle as it stands *after* the run, so it cannot see a replacement that hap
 why the identity of the 18:42 bundle above is the coordinator's finding, and my own evidence for it is only the absence of the
 manifest. That is also why the final SE run is evidenced from the simulator's install log (18:08:36, from this run's
 DerivedData) and from the in-test probes — see the 18:08 row above.
-DerivedData) and from the in-test probes — see the 18:08 row above.
 
 **What it does not do.** It never installs, uninstalls or relaunches anything, and it never touched his processes. The
 only way to make the check unnecessary is one simulator per engineer, or different bundle ids per worktree.
@@ -506,6 +507,234 @@ neither calls the other), so the first build of the merged tree is the real chec
 
 ---
 
+## Follow-up: `scripts/whose-app.sh` checked in
+
+Added on 2026-12-20 after the review, on the coordinator's request, as a tool for the problem in "The app-under-test check":
+both worktrees install the same bundle id, so before trusting a run one wants to know **whose build** stands on the simulator.
+The other engineer wrote the script (`/tmp/m7b-whose-app.sh`, 2593 bytes, 48 lines, zsh); I checked it in without changing its
+logic and fixed the two defects he named.
+
+**What was changed, and nothing else.**
+
+| | |
+|---|---|
+| Path | `scripts/whose-app.sh` |
+| Source | `/tmp/m7b-whose-app.sh`, sha256 `1b543a83ec0b…` |
+| (a) Executable bit | `chmod +x` → `-rwxr-xr-x`; git records mode `100755`, like the seven `capture-*.sh` scripts |
+| (b) Interpreter guard | 10 lines inserted between the header comment and `set -u` — 5 comment lines, a 4-line `if`, a blank line |
+| Logic | **Untouched.** `diff /tmp/m7b-whose-app.sh scripts/whose-app.sh` = `15a16,25`: 0 lines removed, 10 added; lines 1–15 and everything from `set -u` to the end are byte-identical to the source |
+
+The guard, and why it tests more than `ZSH_VERSION`:
+
+```zsh
+if [ -z "${ZSH_VERSION:-}" ] || [ "$(print -r -- ok 2>/dev/null)" != ok ]; then
+  echo "$0: must be run with zsh - it uses the zsh builtin print, and another shell would read every m7-layout marker as 'no'. Try: zsh scripts/whose-app.sh <udid> [app-bundle-id]" >&2
+  exit 1
+fi
+```
+
+`has()` in the script is `print -r -- "$syms" | /usr/bin/grep -q "$1"`. `print` is a zsh builtin; in bash it does not exist,
+so `has()` answers `no` for **every** symbol and the `m7-layout` column reads `no` whatever is installed. A variable check alone
+can be fooled by `ZSH_VERSION=5.9 bash scripts/whose-app.sh` (a caller copying a line from a zsh prompt), so the second test asks
+for the capability itself. Both the plain `bash` call and that spoofed one were run against the checked-in script; both refused
+(self-test below).
+
+**How bad the unguarded script was — measured.** The coordinator described the defect as: under bash every device would be
+judged `neither`. Measured, it is not every device — and the case that is wrong in the other direction is the one to know
+before a merge. Only the `layout` column breaks; the `found` column (the manifest file) still works. So the verdict depends on
+what is installed:
+
+| What is really installed | Unguarded script under bash says | Verdict |
+|---|---|---|
+| the other engineer's build (`m7-layout`) | `neither (be82863, or an older build)` | **wrong** — seen on the SE, below |
+| a **merged** tree (`BOTH`) | `m7-foundation` | **wrong, and the one that matters after a merge**: it is exactly what a build of this branch *alone* would say, so the answer cannot tell "the merged tree" from "my tree without his changes" — the very confusion the script exists to prevent |
+| this branch's build (`m7-foundation`) | `m7-foundation` | right, by coincidence |
+| the base commit (`neither`) | `neither` | right, by coincidence |
+
+In every case the exit code is **0** and the seven output lines look perfectly normal; the only trace is three
+`print: command not found` lines on **stderr**, which disappear as soon as anyone redirects `2>/dev/null` or reads only the
+verdict line. The first row was reproduced on a real simulator (the SE held his build at that moment); the second row on a
+synthetic bundle (his installed dylib plus an empty `PrivacyInfo.xcprivacy`, fed to the script through a stub `xcrun` on
+`PATH`), because no merged build exists yet. No simulator was installed to, launched or changed for any of this.
+
+**Self-test — the three invocations, on every booted simulator.** Run at 21:45 on 2026-12-20. Read-only: the script uses
+`simctl list` and `simctl get_app_container` and `nm`/`stat`/`shasum` on the installed bundle; it installs, launches and
+changes nothing. Outputs are pasted from the saved files, not retyped.
+
+Three devices were booted: the 18 Pro `FFD01FF8-…`, the SE `2605EAC5-…`, and a `WorkBuddy iPhone 18 Pro` `1CE4DF64-…` that
+was not used by this work and has no `com.mornix.app` — which exercised the script's "not installed" branch as well.
+
+*Invocation 1 — `./scripts/whose-app.sh <udid>` (the executable bit at work; zsh via the shebang).*
+
+```
+$ ./scripts/whose-app.sh FFD01FF8-2717-4A8B-966B-54A687CC6B2B
+iPhone 18 Pro (FFD01FF8-2717-4A8B-966B-54A687CC6B2B): com.mornix.app is m7-foundation
+    installed (app dir mtime): 2026-12-20 20:50:01
+    dylib built:               2026-12-20 20:49:59
+    dylib sha256:              fa051643ca749c94…
+    m7-layout markers:         no    (nameWraps / sheetBottomReserve / sheetBottomPadding)
+    m7-foundation marker:      PrivacyInfo.xcprivacy PRESENT
+    container:                 D2229078-A824-4306-8324-3906DC730C05
+[exit 0]
+
+$ ./scripts/whose-app.sh 2605EAC5-D586-46F7-B730-F7172AA397E5
+iPhone SE (2605EAC5-D586-46F7-B730-F7172AA397E5): com.mornix.app is m7-layout
+    installed (app dir mtime): 2026-12-20 21:42:48
+    dylib built:               2026-12-20 21:42:42
+    dylib sha256:              eba3b009f158c19c…
+    m7-layout markers:         yes    (nameWraps / sheetBottomReserve / sheetBottomPadding)
+    m7-foundation marker:      PrivacyInfo.xcprivacy absent
+    container:                 DE4AC9F0-FAE2-47B0-A6D2-522F9EF24C40
+[exit 0]
+
+$ ./scripts/whose-app.sh 1CE4DF64-DCFC-411B-9715-BF269E820D30
+WorkBuddy iPhone 18 Pro (1CE4DF64-DCFC-411B-9715-BF269E820D30): com.mornix.app is not installed
+[exit 2]
+```
+
+*Invocation 2 — `zsh scripts/whose-app.sh <udid>`.*
+
+```
+$ zsh scripts/whose-app.sh FFD01FF8-2717-4A8B-966B-54A687CC6B2B
+iPhone 18 Pro (FFD01FF8-2717-4A8B-966B-54A687CC6B2B): com.mornix.app is m7-foundation
+    installed (app dir mtime): 2026-12-20 20:50:01
+    dylib built:               2026-12-20 20:49:59
+    dylib sha256:              fa051643ca749c94…
+    m7-layout markers:         no    (nameWraps / sheetBottomReserve / sheetBottomPadding)
+    m7-foundation marker:      PrivacyInfo.xcprivacy PRESENT
+    container:                 D2229078-A824-4306-8324-3906DC730C05
+[exit 0]
+
+$ zsh scripts/whose-app.sh 2605EAC5-D586-46F7-B730-F7172AA397E5
+iPhone SE (2605EAC5-D586-46F7-B730-F7172AA397E5): com.mornix.app is m7-layout
+    installed (app dir mtime): 2026-12-20 21:42:48
+    dylib built:               2026-12-20 21:42:42
+    dylib sha256:              eba3b009f158c19c…
+    m7-layout markers:         yes    (nameWraps / sheetBottomReserve / sheetBottomPadding)
+    m7-foundation marker:      PrivacyInfo.xcprivacy absent
+    container:                 DE4AC9F0-FAE2-47B0-A6D2-522F9EF24C40
+[exit 0]
+
+$ zsh scripts/whose-app.sh 1CE4DF64-DCFC-411B-9715-BF269E820D30
+WorkBuddy iPhone 18 Pro (1CE4DF64-DCFC-411B-9715-BF269E820D30): com.mornix.app is not installed
+[exit 2]
+```
+Invocations 1 and 2 are byte-identical on all three devices (`cmp`), and their stderr is empty (0 bytes). Exit 2 on the
+third device is the script's own "not installed" code, as designed.
+
+*Invocation 3 — `bash scripts/whose-app.sh <udid>` — must refuse.*
+
+```
+$ bash scripts/whose-app.sh FFD01FF8-2717-4A8B-966B-54A687CC6B2B
+scripts/whose-app.sh: must be run with zsh - it uses the zsh builtin print, and another shell would read every m7-layout marker as 'no'. Try: zsh scripts/whose-app.sh <udid> [app-bundle-id]
+[exit 1]   stdout: empty (0 bytes)
+```
+The same on the other two devices: exit **1**, stdout **0 bytes**, exactly **one** line on stderr, the three stderr files
+byte-identical. Also run with `sh`, `dash` and `ksh`: each refused with exit 1, stdout empty, the same line on stderr. (`tcsh`
+also exits non-zero with no output, but with its own syntax error `Bad : modifier in $ '-'` rather than this line — csh is not
+a POSIX shell and does not get past the guard's first line, 21; recorded so that no one takes it for the guard.) And the guard is not fooled by an
+inherited variable:
+
+```
+$ ZSH_VERSION=5.9 bash scripts/whose-app.sh 2605EAC5-…
+scripts/whose-app.sh: must be run with zsh - it uses the zsh builtin print, and another shell would read every m7-layout marker as 'no'. Try: zsh scripts/whose-app.sh <udid> [app-bundle-id]
+[exit 1]
+```
+
+*What the unguarded original did on the SE at that moment* — his build was installed, so this is the wrong verdict of the
+first row above, on a real device:
+
+```
+$ bash /tmp/m7b-whose-app.sh 2605EAC5-D586-46F7-B730-F7172AA397E5
+iPhone SE (2605EAC5-D586-46F7-B730-F7172AA397E5): com.mornix.app is neither (be82863, or an older build)
+    installed (app dir mtime): 2026-12-20 21:42:48
+    dylib built:               2026-12-20 21:42:42
+    dylib sha256:              eba3b009f158c19c…
+    m7-layout markers:         no    (nameWraps / sheetBottomReserve / sheetBottomPadding)
+    m7-foundation marker:      PrivacyInfo.xcprivacy absent
+    container:                 DE4AC9F0-FAE2-47B0-A6D2-522F9EF24C40
+[exit 0]
+--- stderr (3 lines) ---
+/tmp/m7b-whose-app.sh: line 32: print: command not found
+/tmp/m7b-whose-app.sh: line 32: print: command not found
+/tmp/m7b-whose-app.sh: line 32: print: command not found
+```
+The same device under zsh says `m7-layout` (invocation 2). The bash run says `neither (be82863, or an older build)` and
+exits 0.
+
+**Whose app each device held, read from the output above.**
+
+| Device | Verdict | Install time | `Mornix.debug.dylib` | Reading |
+|---|---|---|---|---|
+| iPhone 18 Pro `FFD01FF8-…` | `m7-foundation` | 2026-12-20 20:50:01 | sha256 `fa051643ca749c94…` | **This branch's build, and the same one the coordinator tested**: container `D2229078-…`, install time and dylib hash equal the fingerprint I took during and after his 18 Pro run (the 20:49–21:16 row in "Test environment"). Nobody had replaced it since. |
+| iPhone SE `2605EAC5-…` | `m7-layout` | 2026-12-20 21:42:48 | sha256 `eba3b009f158c19c…` | **The other engineer's build** — his three markers are in the dylib and there is no manifest. Installed at 21:42:48, about two minutes before this self-test (21:45); the SE was assigned to him, and this script had no part in putting that app there. Nothing of this branch is on the SE at this moment. |
+| WorkBuddy iPhone 18 Pro `1CE4DF64-…` | not installed | — | — | Not one of the two devices this work used; no `com.mornix.app` on it. |
+
+One consequence for this report: the SE numbers in "Builds and tests" come from the 18:08 run and its own evidence (the
+simulator's install log and the in-test probes), not from the bundle — the bundle on the SE is not that of the 18:08 run: what
+stands there now was installed at 21:42:48 by the other engineer's work.
+
+**Generator — what `gen-project.py` does with `scripts/whose-app.sh`.** The coordinator's instruction was to "confirm that it
+does not register `.sh` files under `scripts/`", with a note in the same message that at his rehearsal it *had* registered
+`capture-m7b-matrix.sh`, and that `whose-app.sh` "will be registered too". Measured: it registers the file, and it does not put
+it in a target. Both halves of that instruction are true, in those two senses:
+
+- `gen-project.py` **registers** every non-hidden, non-image file under `scripts/` and `docs/` as a `PBXFileReference`
+  and lists it in the `scripts` / `reports` group. `scan_files()` skips hidden files, `Info.plist`, `.gitkeep` and
+  `.png/.jpg/.jpeg` — not `.sh`, not `.md` (`scripts/gen-project.py:159-184`, the `for extra in ("docs", "scripts", …)` at
+  `:245`). Its own line says so each run: `122 file refs`.
+- It puts them in **no target and no build phase**: the new object appears exactly twice in `project.pbxproj` — once as the
+  `PBXFileReference` (line 269), once as a member of the `scripts` group (line 642). There is no `PBXBuildFile` for it, and it is
+  in no `PBXSourcesBuildPhase` or `PBXResourcesBuildPhase`. So the header's `docs/, scripts/ -> not part of any target`
+  (`gen-project.py:18`) holds: the file is listed for navigation in Xcode and never compiled, copied or signed.
+
+*First run*, on the tree with `scripts/whose-app.sh` present but not yet committed:
+
+```
+$ python3 scripts/gen-project.py
+wrote Mornix.xcodeproj/project.pbxproj: 122 file refs, 97 build files, 4 targets
+wrote Mornix.xcodeproj/xcshareddata/xcschemes/Mornix.xcscheme
+
+$ git status --short
+ M Mornix.xcodeproj/project.pbxproj
+?? scripts/whose-app.sh
+
+$ git diff --stat Mornix.xcodeproj/project.pbxproj
+ Mornix.xcodeproj/project.pbxproj | 4 ++++
+ 1 file changed, 4 insertions(+)
+```
+
+`project.pbxproj` went from 1312 to 1316 lines, sha256 `d16faa5ef76a…` → `b924627b4fc6…`. The shared scheme was rewritten to
+the same bytes (`a887eb28…` before and after). The four lines are two pairs, and they have **two different origins**:
+
+| Lines | What | Why it appears now |
+|---|---|---|
+| +`DD9531534585798AB2EB8D50 /* whose-app.sh */` (PBXFileReference, `lastKnownFileType = text`) and its line in the `scripts` group | this task | the file was just added |
+| +`5DB83EE77EBA106D427D16B2 /* m7a-report.md */` (PBXFileReference, `net.daringfireball.markdown`) and its line in the `reports` group | **not this task** | **an omission of mine in `1ed41d2`**: that commit added `docs/reports/m7a-report.md` and I did not re-run the generator afterwards, so its pbxproj never listed the report. Of the eight generator-visible files under `docs/reports/`, it was the only unregistered one. Harmless to the build (the group is not in any target), but the committed pbxproj was not what the generator produces. This is the `m7a-report.md` the coordinator saw at his rehearsal. |
+
+The four lines go into the generator commit together, as "generator output on this tree", not only the two that belong to this
+task: picking lines would leave `project.pbxproj` again different from what the generator produces, which is the state that
+caused this. The coordinator's condition for that commit — the pbxproj change on its own, not mixed with the script — is kept:
+the script and this report are one commit, the four pbxproj lines the next.
+
+*Second run*, immediately after:
+
+```
+$ python3 scripts/gen-project.py
+wrote Mornix.xcodeproj/project.pbxproj: 122 file refs, 97 build files, 4 targets
+wrote Mornix.xcodeproj/xcshareddata/xcschemes/Mornix.xcscheme
+
+$ git status --short
+ M Mornix.xcodeproj/project.pbxproj
+?? scripts/whose-app.sh
+```
+
+Identical to the first run: `project.pbxproj` sha256 `b924627b4fc6…` before and after the second run (byte-identical), no new
+path in `git status`. "Zero change" here is against the first run's output — the four lines are still uncommitted at that point.
+A third run after the commit, where `git status --short` must print nothing, is recorded under "Follow-up commits".
+
+---
+
 ## Known gaps and limits
 
 - **Archive and App Store Connect not exercised.** The manifest is verified in the Debug and the Release simulator
@@ -523,8 +752,16 @@ neither calls the other), so the first build of the merged tree is the real chec
 - **The two privacy manifest limits that matter for shipping.** (1) `NSPrivacyCollectedDataTypes` is `[]` on the
   grounds that the app has no network and no backend; if a later change adds either, this key and the App Store
   "App Privacy" answers must be revisited together. (2) `ContinuousClock` is left undeclared on the strength of Apple's
-  current `NSPrivacyAccessedAPICategorySystemBootTime` page, which lists two symbols and neither is used; Apple can
-  extend that list, and a declaration of `35F9.1` costs nothing if the coordinator would rather be ahead of it.
+  current `NSPrivacyAccessedAPICategorySystemBootTime` page, which lists two symbols and neither is used. **Decided by the
+  coordinator on 2026-12-20: `35F9.1` is not declared, not even "just in case".** His reasons: `ContinuousClock` is not on
+  Apple's `NSPrivacyAccessedAPIType` list; neither the app nor the widget binary references either of the two symbols the
+  category names; and a line added "to be safe" would tell the App Store about an API access the app does not perform —
+  a false declaration, not insurance. *His evidence, which I did not reproduce myself:* source grep for
+  `systemUptime\|mach_absolute_time\|CACurrentMediaTime` over app, widget and tests → 0 hits, with the object shown to
+  exist (`ContinuousClock` at `Stopwatch.swift:23/28/41`); the three products `Mornix`, `Mornix.debug.dylib` and
+  `MornixWidgets` each give `strings \| grep -x systemUptime` → 0, and `nm` symbol counts 118 / 15662 / 118 show the
+  binaries were not empty. What remains open is only the future: Apple can extend the list, and the manifest does not
+  update itself — if it does, `35F9.1` becomes a follow-up.
 
 ---
 
@@ -539,3 +776,28 @@ neither calls the other), so the first build of the merged tree is the real chec
 - The merged tree was not built or tested by me: the other engineer's changes are not in this branch, and the 18 Pro was
   his to use during most of this work. Whether `CityRowView.description` and `CityRowView.nameWraps` compile side by
   side is therefore shown from a trial merge of the two working trees, not from a build — see the merge notes.
+
+---
+
+## Follow-up commits
+
+Two commits were added on `feat/m7-foundation` after `1ed41d2`, on the coordinator's instruction. Neither touches a source file,
+a test, a resource or the generator; the tree that was built and tested for the three changes is not altered by them.
+
+| # | Parent | Paths | What |
+|---|---|---|---|
+| 1 | `1ed41d2` | `scripts/whose-app.sh` (new, mode `100755`), `docs/reports/m7a-report.md` | The script, checked in with the two fixes; this report, with the `35F9.1` decision and the whose-app section |
+| 2 | commit 1 | `Mornix.xcodeproj/project.pbxproj` only | The generator's four lines — kept apart from the script so that the change can be read on its own at the merge |
+
+This file is inside commit 1, so it cannot hold either hash. Both are in the message that announced them; and either can be
+found without it: commit 1 is `git log --format=%H --diff-filter=A -- scripts/whose-app.sh`, and commit 2 is the commit whose
+`--stat` is one path, `Mornix.xcodeproj/project.pbxproj`, `+4 −0`.
+
+**On "re-run the generator a second time and confirm zero change".** The two runs recorded in the whose-app section were made
+before either commit, so their `git status --short` still shows the pbxproj as modified and the script as untracked — the zero
+change there is between the two runs. The check that matters for the merge is the run made **after** commit 2, where the tree is
+clean and the generator must leave it so. That run can only postdate this file; its result is reported in the same message, not
+here. If it had left any change, commit 2 would not have been announced as final.
+
+**What the follow-up did not do.** No simulator was installed to, launched, shut down or erased; no `xcodebuild` was run; nothing
+was pushed. The self-test read the installed bundles (`simctl get_app_container`, `nm`, `stat`, `shasum`) and nothing more.
