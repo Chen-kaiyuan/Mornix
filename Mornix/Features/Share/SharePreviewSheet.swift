@@ -19,6 +19,7 @@ struct SharePreviewSheet: View {
     @Environment(ToastCenter.self) private var toast
     @Environment(\.mx) private var env
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.dynamicTypeSize) private var screenTypeSize
     @Environment(\.dismiss) private var dismiss
 
     /// The card, rendered once per presentation. `nil` only if the renderer
@@ -59,7 +60,8 @@ struct SharePreviewSheet: View {
         .task {
             guard card == nil else { return }
             card = kind.rendered(language: language, hourCycle: env.hourCycle,
-                                 appearance: kind.appearance(settings: settings, fallback: systemScheme))
+                                 appearance: kind.appearance(settings: settings, fallback: systemScheme),
+                                 screenTypeSize: screenTypeSize)
         }
     }
 
@@ -67,7 +69,10 @@ struct SharePreviewSheet: View {
     private var header: some View {
         ZStack {
             MxLocalizedText(key: "share.title")
-                .mxType("title-sheet")
+                // The sheet's own title is on screen, not part of the card
+                // image, so it follows the text size like every other
+                // `title-sheet`. (Only `ShareCards.swift` stays on `.mxType`.)
+                .mxScaledType("title-sheet")
                 .foregroundStyle(Color.mxInk)
                 .accessibilityIdentifier("mx.share.title")
             HStack {
@@ -75,7 +80,7 @@ struct SharePreviewSheet: View {
                     dismiss()
                 } label: {
                     MxLocalizedText(key: "editor.cancel")
-                        .font(.system(size: 17, weight: .regular))
+                        .mxScaledFont(size: 17, weight: .regular)
                         .foregroundStyle(Color.mxAccentInk)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -144,7 +149,7 @@ struct SharePreviewSheet: View {
                 SharePreview(card.title(in: language), image: card.preview)
             }) {
                 MxLocalizedText(key: "share.action")
-                    .font(.system(size: 16, weight: .semibold))
+                    .mxScaledFont(size: 16, weight: .semibold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .foregroundStyle(Color.mxOnAccent)

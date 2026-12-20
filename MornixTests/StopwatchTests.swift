@@ -105,6 +105,21 @@ struct StopwatchTests {
         #expect(StopwatchFormat.string(.seconds(59) + .microseconds(999_999)) == "00:59.99")
     }
 
+    /// M6: the VoiceOver name of a time is a sentence in the app's language,
+    /// with the hundredths left out. Fixed strings rather than a comparison
+    /// against the formatter itself, so a wording change shows up.
+    @Test("the spoken time is a sentence in English and in Chinese")
+    func spoken() {
+        let en = Locale(identifier: "en_US")
+        let zh = Locale(identifier: "zh_CN")
+        #expect(StopwatchFormat.spoken(.zero, locale: en) == "0 seconds")
+        #expect(StopwatchFormat.spoken(.seconds(30), locale: en) == "30 seconds")
+        #expect(StopwatchFormat.spoken(.seconds(203) + .milliseconds(10), locale: en) == "3 minutes, 23 seconds")
+        #expect(StopwatchFormat.spoken(.seconds(3923), locale: en) == "1 hour, 5 minutes")
+        #expect(StopwatchFormat.spoken(.seconds(203), locale: zh) == "3分钟23秒钟")
+        #expect(StopwatchFormat.spoken(.seconds(30), locale: zh) == "30秒钟")
+    }
+
     // MARK: - 8. Laps (brief §5.3; AGENT-GUIDE acceptance 4)
 
     @Test("laps at 0:30, 0:45 and 1:40 split 30 / 15 / 55 seconds")

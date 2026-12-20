@@ -6,12 +6,12 @@ struct AlarmEmptyStateView: View {
     var body: some View {
         VStack(spacing: MxSpacing.sp1) {
             MxLocalizedText(key: "empty.title")
-                .mxType("body")
+                .mxScaledType("body")
                 .foregroundStyle(Color.mxInk2)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("mx.alarms.emptyTitle")
             MxLocalizedText(key: "empty.hint")
-                .mxType("caption")
+                .mxScaledType("caption")
                 .foregroundStyle(Color.mxInk2)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("mx.alarms.emptyHint")

@@ -67,13 +67,28 @@ enum ShareCardKind: Identifiable, Equatable {
     /// the app's language, hour cycle and — for the asset colours to resolve
     /// to the intended appearance — the colour scheme are all set on the
     /// rendered view explicitly.
+    ///
+    /// `screenTypeSize` is the text size the card is drawn *from* — the one
+    /// the preview sheet is on screen at. The card is an image and is
+    /// typeset at the design's base size whatever that is (M6): the pin below
+    /// sits inside, so the caller's size never reaches the card. It is a
+    /// parameter so a test can hand in `.accessibility5` and watch the output
+    /// stay the same.
     @MainActor
     func rendered(language: MxAppLanguage, hourCycle: HourCycle,
-                  appearance: ColorScheme, scale: CGFloat = 2) -> ShareCardImage? {
+                  appearance: ColorScheme, scale: CGFloat = 2,
+                  screenTypeSize: DynamicTypeSize = .large) -> ShareCardImage? {
         let renderer = ImageRenderer(content: view
             .environment(\.mx, MxEnvironmentValues(language: language, hourCycle: hourCycle))
             .environment(\.locale, language.locale)
-            .environment(\.colorScheme, appearance))
+            .environment(\.colorScheme, appearance)
+            // The size being drawn from, as the screen would hand it down.
+            .environment(\.dynamicTypeSize, screenTypeSize)
+            // The card is an image: it is typeset at the design's base size
+            // whatever the user's text size (M6). Without this the renderer
+            // inherits the *screen's* text size — and, once the app's fonts
+            // scale, the card would scale with it.
+            .environment(\.dynamicTypeSize, .large))
         renderer.scale = scale
         renderer.proposedSize = ProposedViewSize(width: ShareCardLayout.width, height: nil)
         guard let image = renderer.uiImage, let png = image.pngData() else { return nil }

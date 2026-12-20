@@ -26,6 +26,9 @@ struct AlarmRingingView: View {
     let onSnooze: () -> Void
 
     @Environment(\.mx) private var env
+    /// `.compact` when the phone is on its side: the page switches to the
+    /// landscape arrangement (DESIGN.md §8 line 268).
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private var text: MxText { MxText(env) }
 
@@ -34,81 +37,173 @@ struct AlarmRingingView: View {
             // 夜幕底 — the one forced-dark page; `mxNight` is `#1C2842` in both
             // appearances (DESIGN.md §2.3).
             Color.mxNight.ignoresSafeArea()
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                MxLocalizedText(key: "ring.brand")
-                    .font(.system(size: 11, weight: .semibold))
-                    .kerning(3)
-                    .foregroundStyle(Color.mxDawn)
-                    .accessibilityHidden(true)
-                time
-                    .padding(.top, 22)
-                Text(verbatim: model.label)
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Color.mxNightInk)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 14)
-                    .accessibilityIdentifier("mx.ring.label")
-                Text(verbatim: model.note)
-                    .mxType("caption")
-                    .foregroundStyle(Color.mxNightInk)
-                    .padding(.top, 6)
-                    .accessibilityIdentifier("mx.ring.note")
-                actions
-                    .padding(.top, 56)
-                MxLocalizedText(key: "ring.noAds")
-                    .mxType("micro")
-                    .foregroundStyle(Color.mxNightInk)
-                    .padding(.top, 28)
-                    .accessibilityIdentifier("mx.ring.noAds")
-                Spacer(minLength: 0)
+            if verticalSizeClass == .compact {
+                landscape
+            } else {
+                portrait
             }
-            .padding(.horizontal, MxSpacing.sp8)
-            .padding(.vertical, 28)
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
+    }
+
+    /// The upright page, as designed (DESIGN.md §5): brand, time, label,
+    /// note, the buttons 56 below, the no-ads line.
+    private var portrait: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            brand
+            time(token: "display-ring")
+                .padding(.top, 22)
+            label
+            note
+            actions
+                .padding(.top, 56)
+            noAds
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, MxSpacing.sp8)
+        .padding(.vertical, 28)
+    }
+
+    /// Landscape (DESIGN.md §8 line 268): the time on the left, the buttons
+    /// on the right, side by side.
+    ///
+    /// An SE on its side is 667 × 375pt — the upright stack needs about 470.
+    /// The left column keeps the reading order brand, time, label, note, left
+    /// aligned; the right column stacks Snooze over Stop, each the full width
+    /// of its column, because two side-by-side buttons beside a 136pt time
+    /// would not fit across.
+    ///
+    /// The time is `display-ring` (88pt) whenever the height takes it, and
+    /// `display-clock` (56pt) when it does not: `ViewThatFits` measures the
+    /// left column and keeps the first that fits, so the choice follows the
+    /// window and not a hard-coded height. (The measured sizes on the SE are
+    /// in the M6 report, §Landscape.)
+    private var landscape: some View {
+        HStack(alignment: .center, spacing: MxSpacing.sp6) {
+            ViewThatFits(in: .vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    brand
+                    time(token: "display-ring")
+                        .padding(.top, 22)
+                    label
+                    note
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    brand
+                    time(token: "display-clock")
+                        .padding(.top, 22)
+                    label
+                    note
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: MxSpacing.sp4) {
+                actionButtons
+                noAds
+                    .padding(.top, MxSpacing.sp2)
+            }
+            // Never wider than a comfortable column of buttons.
+            .frame(maxWidth: 260)
+        }
+        .padding(.horizontal, MxSpacing.sp8)
+        .padding(.vertical, MxSpacing.sp4)
+    }
+
+    /// The brand word. Decorative: the page's alert already says it is an
+    /// alarm, so it is hidden from assistive technology.
+    private var brand: some View {
+        MxLocalizedText(key: "ring.brand")
+            .mxScaledFont(size: 11, weight: .semibold)
+            .kerning(3)
+            .foregroundStyle(Color.mxDawn)
+            .accessibilityHidden(true)
+    }
+
+    private var label: some View {
+        Text(verbatim: model.label)
+            .mxScaledFont(size: 22, weight: .semibold)
+            .foregroundStyle(Color.mxNightInk)
+            .multilineTextAlignment(.center)
+            .padding(.top, 14)
+            .accessibilityIdentifier("mx.ring.label")
+    }
+
+    private var note: some View {
+        Text(verbatim: model.note)
+            .mxScaledType("caption")
+            .foregroundStyle(Color.mxNightInk)
+            .padding(.top, 6)
+            .accessibilityIdentifier("mx.ring.note")
+    }
+
+    private var noAds: some View {
+        MxLocalizedText(key: "ring.noAds")
+            .mxScaledType("micro")
+            .foregroundStyle(Color.mxNightInk)
+            .accessibilityIdentifier("mx.ring.noAds")
     }
 
     /// The time: `display-ring` (88/300, −2.5) in `dawn`, the AM/PM run set
     /// smaller (the design's `.ring-time small`). Left out when the time is
     /// unknown — the page then shows the label only.
     @ViewBuilder
-    private var time: some View {
+    private func time(token: String) -> some View {
         if let hour = model.hour, let minute = model.minute {
-            MxTimeText(hour: hour, minute: minute, token: "display-ring")
-                .foregroundStyle(Color.mxDawn)
-                .accessibilityIdentifier("mx.ring.time")
+            // Rule 1: `display-ring` follows the text size up to the cap, then
+            // stays fixed — 88pt × 1.55 already fills most of an SE's width.
+            MxCappedDynamicType(cap: .mxDisplayCap) {
+                MxTimeText(hour: hour, minute: minute, token: token)
+                    .foregroundStyle(Color.mxDawn)
+                    .accessibilityIdentifier("mx.ring.time")
+            }
         }
     }
 
-    /// Two equal columns (`minmax(0,1fr)`, gap 12). When the alarm cannot
-    /// snooze, Stop takes the whole row (the design's `.solo`).
+    /// The upright actions: two equal columns (`minmax(0,1fr)`, gap 12). When
+    /// the alarm cannot snooze, Stop takes the whole row (the design's
+    /// `.solo`).
     private var actions: some View {
         let columns = model.canSnooze
             ? [GridItem(.flexible(), spacing: MxSpacing.sp4), GridItem(.flexible(), spacing: MxSpacing.sp4)]
             : [GridItem(.flexible(), spacing: MxSpacing.sp4)]
         return LazyVGrid(columns: columns, spacing: MxSpacing.sp4) {
-            if model.canSnooze {
-                button(
-                    title: String(format: text.string("ring.snooze"), model.snoozeMinutes),
-                    fill: Color.mxNight2, fg: Color.mxDawn, id: "mx.ring.snooze", action: onSnooze)
-            }
-            button(title: text.string("ring.stop"), fill: Color.mxDawn, fg: Color.mxNight,
-                   id: "mx.ring.stop", action: onStop)
+            actionButtons
         }
         // Centred, and never wider than a comfortable button pair.
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity)
     }
 
+    /// Snooze (when offered) and Stop. Stacked by the caller: side by side in
+    /// a grid upright, one over the other in landscape.
+    @ViewBuilder
+    private var actionButtons: some View {
+        if model.canSnooze {
+            button(
+                title: String(format: text.string("ring.snooze"), model.snoozeMinutes),
+                fill: Color.mxNight2, fg: Color.mxDawn, id: "mx.ring.snooze", action: onSnooze)
+        }
+        button(title: text.string("ring.stop"), fill: Color.mxDawn, fg: Color.mxNight,
+               id: "mx.ring.stop", action: onStop)
+    }
+
     /// h52, radius 16, 17pt semibold, one line (DESIGN.md §5, V5-2).
+    ///
+    /// The label may shrink to half size before it is cut. At the 0.8 the
+    /// design gives buttons elsewhere, "Snooze 9 minutes" at `.accessibility1`
+    /// (a 26pt label) read "Snooze 9 mi…" on the SE — measured — and Snooze
+    /// is the one button on this page a half-asleep user must not misread.
+    /// The floor is only reached at the enlarged sizes, where a 13pt whole
+    /// word beats a cut one; at the default size the label fits and does not
+    /// shrink at all.
     private func button(title: String, fill: Color, fg: Color, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 17, weight: .semibold))
+                .mxScaledFont(size: 17, weight: .semibold)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(fg)
                 .padding(.horizontal, MxSpacing.sp3)
                 .frame(maxWidth: .infinity, minHeight: 52)

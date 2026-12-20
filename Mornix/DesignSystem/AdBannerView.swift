@@ -97,8 +97,11 @@ struct AdBannerView: View {
     private struct PlaceholderLabel: View {
         var body: some View {
             Text("ad.label")
-                // `micro-ink3` has tracking 0, so the plain font is exact.
-                .font(.mxMicroInk3)
+                // `micro-ink3`, scaled with Dynamic Type (rule 2): the label
+                // must stay legible — an ad has to be recognisable as one.
+                // `micro-ink3` has tracking 0, so the font alone is exact.
+                // It fits: the largest size is ~31pt in the fixed 60pt banner.
+                .mxScaledType("micro-ink3")
                 .foregroundStyle(Color.mxAdInk)
         }
     }

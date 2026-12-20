@@ -56,6 +56,13 @@ struct MxLocalizedText: View {
 /// A clock time whose digits and AM/PM are styled separately.
 ///
 /// en 12h: `7:00` + smaller `AM`    zh 12h: `上午 7:00` (one run)    24h: `07:00`
+///
+/// Dynamic Type (M6): a `display-*` token follows the system text size up to
+/// `DynamicTypeSize.mxDisplayCap` — **the caller wraps this view in
+/// `MxCappedDynamicType(cap: .mxDisplayCap)`**, because the cap has to be an
+/// ancestor for the metrics below to see it (see `MxDynamicType.swift`). The
+/// digits and the AM/PM run each carry their own `@ScaledMetric`, resolved in
+/// the same (capped) environment, so their ratio never changes.
 struct MxTimeText: View {
     let hour: Int
     let minute: Int
@@ -63,19 +70,38 @@ struct MxTimeText: View {
     let token: String
 
     @Environment(\.mx) private var env
+    /// The base sizes are set in `init`; the declarations' defaults only let
+    /// the code compile (a property wrapper needs a value at its declaration).
+    @ScaledMetric(relativeTo: .body) private var digitSize: CGFloat = 0
+    /// The AM/PM run's size, scaled by the same factor as the digits.
+    @ScaledMetric(relativeTo: .body) private var periodSize: CGFloat = 0
+
+    init(hour: Int, minute: Int, token: String) {
+        self.hour = hour
+        self.minute = minute
+        self.token = token
+        let row = MxTypeScale.row(named: token)!
+        _digitSize = ScaledMetric(wrappedValue: row.size, relativeTo: .body)
+        _periodSize = ScaledMetric(wrappedValue: Self.periodSize(for: token), relativeTo: .body)
+    }
 
     var body: some View {
         let text = MxText(env)
         let parts = TimeFormat.parts(hour: hour, minute: minute, cycle: text.hourCycle, locale: text.locale)
+        let row = MxTypeScale.row(named: token)!
         if let period = parts.period, !parts.periodFirst {
             // The AM/PM run is set smaller than the digits (DESIGN.md §8:
             // 0.55× for the alarm row's 56pt time, 22pt; 17pt elsewhere).
             // Interpolation rather than `Text + Text`, deprecated from iOS 26.
-            Text("\(Text(verbatim: parts.digits))\(Text(verbatim: " "))\(Text(verbatim: period).font(.system(size: Self.periodSize(for: token), weight: .regular)))")
-                .mxType(token)
+            Text("\(Text(verbatim: parts.digits))\(Text(verbatim: " "))\(Text(verbatim: period).font(.system(size: periodSize, weight: .regular)))")
+                .font(.system(size: digitSize, weight: row.swiftUIWeight).monospacedDigit())
+                .kerning(row.tracking)
+                .mxSingleLine()
         } else {
             Text(verbatim: parts.rendered)
-                .mxType(token)
+                .font(.system(size: digitSize, weight: row.swiftUIWeight).monospacedDigit())
+                .kerning(row.tracking)
+                .mxSingleLine()
         }
     }
 

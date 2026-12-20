@@ -37,8 +37,20 @@ final class StopwatchUITests: XCTestCase {
     }
 
     /// The displayed time, `mm:ss.cc` or `h:mm:ss.cc`.
+    ///
+    /// Since M6 the element's *name* is a sentence for VoiceOver ("3 minutes,
+    /// 23 seconds") and the reading as drawn is its *value*.
     private func time(_ app: XCUIApplication) -> String {
-        element(app, "mx.stopwatch.time").label
+        reading(element(app, "mx.stopwatch.time"))
+    }
+
+    /// What a cell shows, as text. A time cell's name is its spoken sentence
+    /// and its value the reading as drawn; a word cell ("Lap 2", "Split")
+    /// has no value — XCUITest reports an empty string — so its name is the
+    /// text.
+    private func reading(_ e: XCUIElement) -> String {
+        if let value = e.value as? String, !value.isEmpty { return value }
+        return e.label
     }
 
     /// Parses `mm:ss.cc` into hundredths of a second.
@@ -183,7 +195,7 @@ final class StopwatchUITests: XCTestCase {
 
         // Each row is three cells: "Lap N", split, total. Newest first, so
         // the first row is Lap 2 and its split is about a second.
-        let cells = app.descendants(matching: .any).matching(identifier: "mx.stopwatch.lapRow").allElementsBoundByIndex.map(\.label)
+        let cells = app.descendants(matching: .any).matching(identifier: "mx.stopwatch.lapRow").allElementsBoundByIndex.map(reading)
         XCTAssertEqual(cells.count, 6, "two laps × three cells: \(cells)")
         XCTAssertEqual(cells[0], "Lap 2")
         XCTAssertEqual(cells[3], "Lap 1")
@@ -252,7 +264,7 @@ final class StopwatchUITests: XCTestCase {
         waitFor(app, "mx.stopwatch.time")
         XCTAssertEqual(time(app), "03:23.10")
         XCTAssertEqual(element(app, "mx.stopwatch.main").label, "Resume")
-        let cells = app.descendants(matching: .any).matching(identifier: "mx.stopwatch.lapRow").allElementsBoundByIndex.map(\.label)
+        let cells = app.descendants(matching: .any).matching(identifier: "mx.stopwatch.lapRow").allElementsBoundByIndex.map(reading)
         XCTAssertEqual(cells, [
             "Lap 5", "00:42.10", "03:23.10",
             "Lap 4", "01:01.00", "02:41.00",

@@ -33,7 +33,7 @@ struct SettingsView: View {
                 }
                 // The design's closing note (DESIGN.md §5: "设置页无广告位").
                 MxLocalizedText(key: "settings.note")
-                    .mxType("caption")
+                    .mxScaledType("caption")
                     .foregroundStyle(Color.mxInk3)
                     .accessibilityIdentifier("mx.settings.note")
             }
@@ -44,7 +44,7 @@ struct SettingsView: View {
     private func group<Content: View>(_ titleKey: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: MxSpacing.sp2) {
             MxLocalizedText(key: titleKey)
-                .mxType("caption-strong")
+                .mxScaledType("caption-strong")
                 .foregroundStyle(Color.mxInk2)
                 .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
@@ -65,11 +65,11 @@ struct SettingsView: View {
         return HStack(alignment: .center, spacing: MxSpacing.sp4) {
             VStack(alignment: .leading, spacing: 2) {
                 MxLocalizedText(key: "settings.permission")
-                    .font(.mxBody)
+                    .mxScaledType("body")
                     .foregroundStyle(Color.mxInk)
                     .accessibilityIdentifier("mx.settings.permissionTitle")
                 Text(verbatim: text.string(status.titleKey))
-                    .mxType("caption")
+                    .mxScaledType("caption")
                     .foregroundStyle(status == .denied ? Color.mxRed : Color.mxInk2)
                     .accessibilityIdentifier("mx.settings.permissionValue")
             }
@@ -102,7 +102,7 @@ struct SettingsView: View {
                                   action: @escaping () -> Void) -> some View {
         Button(action: action) {
             MxLocalizedText(key: key)
-                .font(.system(size: 15, weight: .semibold))
+                .mxScaledFont(size: 15, weight: .semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .foregroundStyle(fg)
@@ -130,7 +130,7 @@ struct SettingsView: View {
                   message: Text(verbatim: text.string("share.app.message"))) {
             HStack(alignment: .center, spacing: MxSpacing.sp4) {
                 MxLocalizedText(key: "settings.share")
-                    .font(.mxBody)
+                    .mxScaledType("body")
                     .foregroundStyle(Color.mxAccentInk)
                 Spacer(minLength: MxSpacing.sp4)
                 Image(systemName: "square.and.arrow.up")
@@ -191,11 +191,11 @@ struct SettingsView: View {
         HStack(alignment: .center, spacing: MxSpacing.sp4) {
             VStack(alignment: .leading, spacing: 2) {
                 MxLocalizedText(key: "settings.snoozeMinutes")
-                    .font(.mxBody)
+                    .mxScaledType("body")
                     .foregroundStyle(Color.mxInk)
                     .accessibilityIdentifier("mx.settings.snoozeTitle")
                 Text(verbatim: String(format: text.string("settings.minutes"), settings.snoozeMinutes))
-                    .mxType("caption")
+                    .mxScaledType("caption")
                     .foregroundStyle(Color.mxInk2)
                     .accessibilityIdentifier("mx.settings.snoozeValue")
             }
@@ -246,13 +246,18 @@ struct MxSettingsMenuRow<Content: View>: View {
         } label: {
             HStack(alignment: .center, spacing: MxSpacing.sp4) {
                 MxLocalizedText(key: titleKey)
-                    .font(.mxBody)
+                    .mxScaledType("body")
                     .foregroundStyle(Color.mxInk)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: MxSpacing.sp4)
+                // One line; at an enlarged text size the value shrinks to fit
+                // rather than ending in an ellipsis (the audit's "Text
+                // clipped" on "English" / "12-hour").
                 Text(verbatim: language.string(valueKey, in: .main))
-                    .font(.mxBody)
+                    .mxScaledType("body")
                     .foregroundStyle(Color.mxInk2)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Color.mxInk3)
@@ -283,8 +288,7 @@ struct MxStepper: View {
                 if value > range.lowerBound { value -= 1 }
             }
             Text(verbatim: String(value))
-                .font(.system(size: 17, weight: .medium))
-                .monospacedDigit()
+                .mxScaledFont(size: 17, weight: .medium, monospacedDigit: true)
                 .foregroundStyle(Color.mxInk)
                 .frame(minWidth: 28)
                 .accessibilityIdentifier("mx.settings.snooze.count")

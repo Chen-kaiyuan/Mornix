@@ -41,4 +41,21 @@ enum StopwatchFormat {
     static func string(_ duration: Duration) -> String {
         parts(duration).rendered
     }
+
+    /// The elapsed time as a sentence VoiceOver can read aloud, in `locale`
+    /// — "3 minutes, 23 seconds" / "3分钟23秒钟".
+    ///
+    /// The audit flags "03:23.10" as *not human-readable*: a run of digits and
+    /// punctuation is announced digit by digit ("zero three two three one
+    /// zero"), which is no way to read a time. The system formats the
+    /// duration, so the wording follows the app's language with no key of
+    /// its own. The hundredths are left out on purpose: they change a
+    /// hundred times a second while running, and a screen-reader user gets
+    /// the useful part from the seconds.
+    static func spoken(_ duration: Duration, locale: Locale) -> String {
+        duration.formatted(
+            .units(allowed: [.hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2)
+                .locale(locale)
+        )
+    }
 }

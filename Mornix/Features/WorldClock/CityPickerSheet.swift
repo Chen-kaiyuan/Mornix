@@ -55,7 +55,7 @@ struct CityPickerSheet: View {
     private var header: some View {
         ZStack {
             MxLocalizedText(key: "clock.title")
-                .mxType("title-sheet")
+                .mxScaledType("title-sheet")
                 .foregroundStyle(Color.mxInk)
                 .accessibilityIdentifier("mx.clock.sheetTitle")
             HStack {
@@ -63,7 +63,7 @@ struct CityPickerSheet: View {
                     dismiss()
                 } label: {
                     MxLocalizedText(key: "editor.cancel")
-                        .font(.system(size: 17, weight: .regular))
+                        .mxScaledFont(size: 17, weight: .regular)
                         .foregroundStyle(Color.mxAccentInk)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -80,12 +80,12 @@ struct CityPickerSheet: View {
     private var searchField: some View {
         VStack(alignment: .leading, spacing: 2) {
             MxLocalizedText(key: "clock.searchLabel")
-                .font(.system(size: 11, weight: .medium))
+                .mxScaledFont(size: 11, weight: .medium)
                 .foregroundStyle(Color.mxInk2)
             TextField(text: $query) {
                 MxLocalizedText(key: "clock.searchPlaceholder")
             }
-            .font(.mxBody)
+            .mxScaledType("body")
             .foregroundStyle(Color.mxInk)
             .focused($searchFocused)
             .frame(minHeight: 44, alignment: .leading)
@@ -106,7 +106,7 @@ struct CityPickerSheet: View {
         if matches.isEmpty {
             ScrollView {
                 MxLocalizedText(key: "clock.noMatch")
-                    .mxType("body")
+                    .mxScaledType("body")
                     .foregroundStyle(Color.mxInk2)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
@@ -153,16 +153,21 @@ struct CityOptionRow: View {
     var body: some View {
         Button(action: onAdd) {
             HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                // One line each; at an enlarged text size the name shrinks
+                // to fit rather than ending in an ellipsis ("Kuala Lumpur"
+                // did, measured at `.accessibility1` on the SE).
                 Text(verbatim: city.name(in: env.language))
-                    .mxType("body")
+                    .mxScaledType("body")
                     .foregroundStyle(Color.mxInk)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .accessibilityIdentifier("mx.clock.optionName")
                 Spacer(minLength: MxSpacing.sp4)
                 Text(verbatim: added ? MxText(env).string("clock.addedAlready") : city.country(in: env.language))
-                    .mxType("micro-ink3")
+                    .mxScaledType("micro-ink3")
                     .foregroundStyle(added ? Color.mxInk2 : Color.mxInk3)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .accessibilityIdentifier("mx.clock.optionMeta")
             }
             .frame(minHeight: 44)
