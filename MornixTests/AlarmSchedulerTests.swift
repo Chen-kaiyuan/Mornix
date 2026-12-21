@@ -220,7 +220,9 @@ struct AlarmSchedulerTests {
 
         try await scheduler.setEnabled(false, id: id)
         #expect(store.alarm(id: id)?.enabled == false)
-        #expect(fake.methods == ["cancel"])
+        // The system's list is read first (an alarm it no longer holds is
+        // not cancelled — M9-A), then the alarm is cancelled once.
+        #expect(fake.methods.filter { $0 != "alarms" } == ["cancel"])
     }
 
     @Test("a failed cancel rolls the switch back to on")
@@ -228,6 +230,9 @@ struct AlarmSchedulerTests {
         let id = UUID()
         let store = makeStore(alarms: [daily(id)])
         let fake = FakeAlarmScheduler()
+        // The system still holds the alarm: only then is cancel called, and
+        // only then can its failure roll the switch back (M9-A).
+        fake.alarmsList = [FakeSystemAlarm.make(id: id, state: .scheduled)]
         fake.fail("cancel", id: id)
         let scheduler = makeScheduler(store, fake)
 

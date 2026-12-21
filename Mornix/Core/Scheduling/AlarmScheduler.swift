@@ -192,7 +192,10 @@ final class AlarmScheduler {
             }
         } else {
             do {
-                try system.cancel(id: id)
+                // The real system throws on `cancel` for an id it does not
+                // hold; an alarm it no longer has is already off there.
+                let systemAlarm = (try? system.alarms())?.first { $0.id == id }
+                if systemAlarm != nil { try system.cancel(id: id) }
             } catch {
                 store.setEnabled(true, id: id)
                 logger.error("cancel failed, switch rolled back to on: \(String(describing: error), privacy: .public)")
@@ -206,12 +209,13 @@ final class AlarmScheduler {
     /// is told to stop it first, then to cancel it, and only then is the local
     /// record removed — deleting locally first would strand a ringing alarm
     /// the app could no longer match on next launch. If either system call
-    /// fails the local record stays and `.failed` is thrown.
+    /// fails the local record stays and `.failed` is thrown. An alarm the
+    /// system does not hold any more is simply deleted locally.
     func delete(id: UUID) async throws {
-        let alerting = (try? system.alarms())?.contains { $0.id == id && $0.state == .alerting } ?? false
+        let systemAlarm = (try? system.alarms())?.first { $0.id == id }
         do {
-            if alerting { try system.stop(id: id) }
-            try system.cancel(id: id)
+            if systemAlarm?.state == .alerting { try system.stop(id: id) }
+            if systemAlarm != nil { try system.cancel(id: id) }
         } catch {
             logger.error("delete: system call failed, keeping the local record: \(String(describing: error), privacy: .public)")
             lastFailure = .failed

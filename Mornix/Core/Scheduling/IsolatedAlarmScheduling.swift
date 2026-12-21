@@ -37,6 +37,14 @@ enum SystemAlarmFixture {
     }
 }
 
+/// The error `IsolatedAlarmScheduling` throws for an id it does not hold —
+/// as the real `AlarmManager` throws for `cancel` / `stop` / `pause` /
+/// `resume` / `countdown` on an id that is not its own (`AlarmError` only
+/// publishes `maximumLimitReached`, so that one cannot be spelled here).
+enum IsolatedAlarmError: Error {
+    case unknownAlarm(UUID)
+}
+
 /// An `AlarmScheduling` that never reaches `AlarmManager` (Debug only).
 ///
 /// It backs the screenshot matrix: a prepared store must not schedule its seed
@@ -44,6 +52,11 @@ enum SystemAlarmFixture {
 /// the real app has in the system. It behaves like a tiny system of its own —
 /// the list changes with every call and the stream re-emits it — so Stop and
 /// Snooze on the ringing page work while capturing.
+///
+/// Like the real system it refuses `cancel` / `stop` / `pause` / `resume` /
+/// `countdown` for an id it does not hold, so a code path that cancels an
+/// alarm the system has already dropped fails here the way it does on a
+/// device.
 @MainActor
 final class IsolatedAlarmScheduling: AlarmScheduling {
     /// Every alarm this "system" holds.
@@ -72,15 +85,21 @@ final class IsolatedAlarmScheduling: AlarmScheduling {
         alarmsList.append(SystemAlarmFixture.alarm(id: id, state: .scheduled))
     }
 
-    func cancel(id: UUID) throws { alarmsList.removeAll { $0.id == id } }
+    func cancel(id: UUID) throws {
+        try requireKnown(id)
+        alarmsList.removeAll { $0.id == id }
+    }
 
-    func stop(id: UUID) throws { alarmsList.removeAll { $0.id == id } }
+    func stop(id: UUID) throws {
+        try requireKnown(id)
+        alarmsList.removeAll { $0.id == id }
+    }
 
-    func pause(id: UUID) throws { replace(id: id, state: .paused) }
+    func pause(id: UUID) throws { try requireKnown(id); replace(id: id, state: .paused) }
 
-    func resume(id: UUID) throws { replace(id: id, state: .countdown, postAlert: snoozeSeconds) }
+    func resume(id: UUID) throws { try requireKnown(id); replace(id: id, state: .countdown, postAlert: snoozeSeconds) }
 
-    func countdown(id: UUID) throws { replace(id: id, state: .countdown, postAlert: snoozeSeconds) }
+    func countdown(id: UUID) throws { try requireKnown(id); replace(id: id, state: .countdown, postAlert: snoozeSeconds) }
 
     func alarms() throws -> [Alarm] { alarmsList }
 
@@ -109,6 +128,10 @@ final class IsolatedAlarmScheduling: AlarmScheduling {
             authContinuation = continuation
             continuation.yield(authorizationState)
         }
+    }
+
+    private func requireKnown(_ id: UUID) throws {
+        guard alarmsList.contains(where: { $0.id == id }) else { throw IsolatedAlarmError.unknownAlarm(id) }
     }
 
     private func replace(id: UUID, state: Alarm.State, postAlert: TimeInterval? = nil) {

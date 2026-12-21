@@ -133,6 +133,11 @@ STRINGS = [
     ("settings.permission.request", "Allow alarms", "请求权限", "要求權限"),
     ("settings.permission.openSettings", "Open Settings", "去系统设置", "前往系統設定"),
     ("toast.permissionDenied", "Alarm permission is off. Allow it in Settings, then enable the alarm", "闹钟权限未开启，请到系统设置里允许后再启用", "鬧鐘權限未開啟，請到系統設定允許後再啟用"),
+    # M9-A: Save refused because the permission is off — a dialog that
+    # offers the way to Settings, instead of the toast above.
+    ("permission.dialog.title", "Alarm permission is off", "闹钟权限未开启", "鬧鐘權限未開啟"),
+    ("permission.dialog.message", "Mornix needs permission to ring alarms. Allow it in Settings, then come back and tap Save.", "简醒需要闹钟权限才能响铃。请到系统设置里允许，回来再点「保存」。", "簡醒需要鬧鐘權限才能響鬧。請到系統設定裡允許，回來再點「儲存」。"),
+    ("permission.dialog.go", "Open Settings", "去设置", "前往設定"),
 
     # ---- scheduling failures (M2, brief §3.5) ----
     ("toast.scheduleFailed", "Couldn't schedule the alarm with the system. Try again", "无法在系统中安排这个闹钟，请重试", "無法在系統中編排這個鬧鐘，請再試一次"),
