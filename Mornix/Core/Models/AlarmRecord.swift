@@ -18,10 +18,10 @@ enum Weekday: Int, CaseIterable, Codable, Hashable, Sendable {
     /// Saturday and Sunday.
     static let weekendDays: Set<Weekday> = [.saturday, .sunday]
 
-    /// The weekdays in display order: Monday-first for zh, Sunday-first for en
-    /// (the prototype's `weekdayOrder()`).
+    /// The weekdays in display order: Monday-first for Chinese (both scripts,
+    /// the same order), Sunday-first for en (the prototype's `weekdayOrder()`).
     static func displayOrder(locale: Locale) -> [Weekday] {
-        if locale.language.languageCode == "zh" {
+        if MxAppLanguage.usesChineseText(locale: locale) {
             return [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday]
         }
         return [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]

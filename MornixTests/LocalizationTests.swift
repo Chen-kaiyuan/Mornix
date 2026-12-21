@@ -10,7 +10,7 @@ import Testing
 
 @Suite("Localisation")
 struct LocalizationTests {
-    private static let languages = ["en", "zh-Hans"]
+    private static let languages = ["en", "zh-Hans", "zh-Hant"]
 
     private static let localizableKeys = [
         "tab.alarms", "tab.clock", "tab.stopwatch", "tab.settings", "ad.label", "page.placeholder",
@@ -32,7 +32,7 @@ struct LocalizationTests {
         var description: String { "no \(table).strings for \(language)" }
     }
 
-    @Test("en and zh-Hans both ship every Localizable key")
+    @Test("en, zh-Hans and zh-Hant all ship every Localizable key")
     func localizableComplete() throws {
         for lang in Self.languages {
             let strings = try table(lang, "Localizable")
@@ -85,7 +85,7 @@ struct LocalizationTests {
         }
     }
 
-    @Test("InfoPlist carries NSAlarmKitUsageDescription and CFBundleDisplayName in both languages")
+    @Test("InfoPlist carries NSAlarmKitUsageDescription and CFBundleDisplayName in every language")
     func infoPlist() throws {
         for lang in Self.languages {
             let strings = try table(lang, "InfoPlist")
@@ -102,6 +102,10 @@ struct LocalizationTests {
         #expect(en["NSAlarmKitUsageDescription"]?.range(of: "schedule alarms", options: .caseInsensitive) != nil)
         #expect(zh["NSAlarmKitUsageDescription"]?.contains("调度闹钟") == true)
         #expect(zh["NSAlarmKitUsageDescription"]?.contains("响铃") == true)
+        // M8-C1: the Traditional Chinese values, verbatim.
+        let hant = try table("zh-Hant", "InfoPlist")
+        #expect(hant["CFBundleDisplayName"] == "簡醒")
+        #expect(hant["NSAlarmKitUsageDescription"] == "Mornix 需要編排鬧鐘，才能在設定的時間響鬧。")
     }
 
     @Test("the main Info.plist has an NSAlarmKitUsageDescription default")
@@ -110,11 +114,20 @@ struct LocalizationTests {
         #expect(!value.isEmpty)
     }
 
-    @Test("the app declares en and zh-Hans as localisations")
+    @Test("the app declares en, zh-Hans and zh-Hant as localisations")
     func declaredLocalisations() {
         let lprojs = Set(Bundle.main.localizations)
         #expect(lprojs.contains("en"), "localizations: \(lprojs.sorted())")
         #expect(lprojs.contains("zh-Hans"), "localizations: \(lprojs.sorted())")
+        #expect(lprojs.contains("zh-Hant"), "localizations: \(lprojs.sorted())")
+    }
+
+    /// The ICP key is empty on purpose in every language (see `icpIsEmpty`).
+    @Test("the ICP key resolves to an empty string in zh-Hant too")
+    func icpIsEmptyInHant() throws {
+        #expect(try table("zh-Hant", "Localizable")["settings.icp"] == "")
+        let resolved = MxAppLanguage.zhHant.string("settings.icp", in: .main)
+        #expect(resolved == "", "zh-Hant: settings.icp resolved to \(resolved.debugDescription), not \"\"")
     }
 
     /// AGENT-GUIDE task 6: Chinese text puts a half-width space between a
@@ -154,5 +167,370 @@ struct LocalizationTests {
         }
         let report = offenders.joined(separator: "\n")
         #expect(offenders.isEmpty, "CJK and Latin/digit with no space between:\n\(report)")
+    }
+
+    // MARK: - Traditional Chinese (M8-C1)
+
+    /// The biggest behavioural risk of the milestone: both Chinese variants
+    /// share the `zh` language code, so `from(identifier:)` tells them apart
+    /// by script. Pinned tag by tag, both spellings included — `AppleLanguages`
+    /// hands out hyphens (`zh-Hant-HK`), while a `Locale` hands its identifier
+    /// back with underscores (`zh_HK`, i.e. `.zhHant.locale`), and that
+    /// identifier returns through `MxLocalizedString` on every Foundation-layer
+    /// string.
+    @Test("from(identifier:) tells the two Chinese scripts apart, in hyphen and underscore spellings")
+    func fromIdentifierDistinguishesScript() {
+        // Traditional: an explicit Hant subtag.
+        for tag in ["zh-Hant", "zh_Hant", "zh-Hant-HK", "zh-Hant_TW", "zh-HANT"] {
+            #expect(MxAppLanguage.from(identifier: tag) == .zhHant, "\(tag)")
+        }
+        // Traditional: a region whose own script is Traditional.
+        for tag in ["zh-TW", "zh-HK", "zh-MO", "zh_TW", "zh_HK", "zh_MO"] {
+            #expect(MxAppLanguage.from(identifier: tag) == .zhHant, "\(tag)")
+        }
+        // Simplified: an explicit Hans subtag, a Simplified region, or a bare
+        // zh (the project's ruling — the same as before this milestone).
+        for tag in ["zh-Hans", "zh_Hans", "zh-Hans-CN", "zh-Hans_CN", "zh-CN", "zh-SG", "zh_CN", "zh_SG", "zh"] {
+            #expect(MxAppLanguage.from(identifier: tag) == .zhHans, "\(tag)")
+        }
+        // The four the brief names.
+        #expect(MxAppLanguage.from(identifier: "zh") == .zhHans)
+        #expect(MxAppLanguage.from(identifier: "zh-TW") == .zhHant)
+        #expect(MxAppLanguage.from(identifier: "zh-Hant-HK") == .zhHant)
+        #expect(MxAppLanguage.from(identifier: "zh-Hans-CN") == .zhHans)
+    }
+
+    /// English by language code whatever the region; nothing else matches.
+    @Test("from(identifier:) maps en to English and anything else to nil")
+    func fromIdentifierEnglishAndOther() {
+        for tag in ["en", "en-US", "en_GB", "EN", "en-GB"] {
+            #expect(MxAppLanguage.from(identifier: tag) == .en, "\(tag)")
+        }
+        for tag in ["ja", "ja-JP", "fr-FR", "yue", "ko", "de"] {
+            #expect(MxAppLanguage.from(identifier: tag) == nil, "\(tag)")
+        }
+        #expect(MxAppLanguage.from(identifier: nil) == nil)
+        #expect(MxAppLanguage.from(identifier: "") == nil)
+    }
+
+    /// A subtag cannot be smuggled in through the language position: `hant`
+    /// on its own is not Chinese.
+    @Test("from(identifier:) does not match a script subtag without the zh language code")
+    func fromIdentifierNeedsTheLanguageCode() {
+        #expect(MxAppLanguage.from(identifier: "hant") == nil)
+        #expect(MxAppLanguage.from(identifier: "Hant-TW") == nil)
+    }
+
+    /// The ruled spec, rule by rule: normalise `_` to `-`, lower-case, then
+    /// match on prefixes — `zh-hant` → Hant; `zh-tw` / `zh-hk` / `zh-mo` →
+    /// Hant; every other `zh…` → Hans; `en…` → en; anything else nil.
+    @Test("from(identifier:) follows the ruled prefix spec, including the underscore normalisation")
+    func fromIdentifierMatchesTheRuledSpec() {
+        // `zh-hant`, with or without what follows it.
+        for tag in ["zh-hant", "zh-Hant", "zh_hant", "zh-HANT", "zh-Hant-HK", "zh-hant-tw", "zh_Hant_TW"] {
+            #expect(MxAppLanguage.from(identifier: tag) == .zhHant, "\(tag)")
+        }
+        // The three Traditional regions, alone or with a further subtag.
+        for tag in ["zh-tw", "zh-TW", "zh_tw", "zh-hk", "zh-HK", "zh_HK", "zh-mo", "zh-MO", "zh-TW-u-ca-chinese"] {
+            #expect(MxAppLanguage.from(identifier: tag) == .zhHant, "\(tag)")
+        }
+        // The other zh tags are Simplified: the bare `zh`, `zh-hans`, `zh-cn`, `zh-sg`.
+        for tag in ["zh", "ZH", "zh-hans", "zh-Hans", "zh_Hans", "zh-hans-cn", "zh-cn", "zh-CN", "zh_CN", "zh-sg", "zh-SG", "zh-my"] {
+            #expect(MxAppLanguage.from(identifier: tag) == .zhHans, "\(tag)")
+        }
+        // A region's Traditional script only counts under the zh language code:
+        // `en-HK` is English, and yue / ja are not languages of the app.
+        #expect(MxAppLanguage.from(identifier: "en-HK") == .en)
+        for tag in ["ja-TW", "yue-HK", "yue-Hant-HK", "hant-hk", "z", "e", ""] {
+            #expect(MxAppLanguage.from(identifier: tag) == nil, "\(tag)")
+        }
+        #expect(MxAppLanguage.from(identifier: "zh-Hant") != MxAppLanguage.from(identifier: "zh-Hans"))
+        #expect(MxAppLanguage.from(identifier: "zh-TW") != MxAppLanguage.from(identifier: "zh-CN"))
+    }
+
+    /// The single entry point for "is this Chinese?": true for both scripts
+    /// and nothing else — the six places that used to compare the language
+    /// code now ask this, so a script-less test can never sneak back in.
+    @Test("isChineseScript / usesChineseText are true for both Chinese scripts and false for everything else")
+    func chineseScriptEntryPoints() {
+        #expect(MxAppLanguage.zhHans.isChineseScript)
+        #expect(MxAppLanguage.zhHant.isChineseScript)
+        #expect(!MxAppLanguage.en.isChineseScript)
+        #expect(!MxAppLanguage.system.isChineseScript, "`.system` is a setting, not a language — resolved before it is asked")
+        for id in ["zh_CN", "zh_HK", "zh_TW", "zh-Hant", "zh-Hans-CN"] {
+            #expect(MxAppLanguage.usesChineseText(locale: Locale(identifier: id)), "\(id)")
+        }
+        for id in ["en_US", "en_HK", "ja_JP", "fr_FR"] {
+            #expect(!MxAppLanguage.usesChineseText(locale: Locale(identifier: id)), "\(id)")
+        }
+    }
+
+    /// `resolve` with "Follow system" follows the first preferred language
+    /// into either Chinese script; an explicit setting wins; nothing matches
+    /// → English.
+    @Test("resolve(.system, …) follows the device into Traditional or Simplified; an explicit setting wins")
+    func resolveFollowsScript() {
+        #expect(MxAppLanguage.resolve(.system, preferredLanguages: ["zh-Hant-HK", "en"]) == .zhHant)
+        #expect(MxAppLanguage.resolve(.system, preferredLanguages: ["zh-TW"]) == .zhHant)
+        #expect(MxAppLanguage.resolve(.system, preferredLanguages: ["zh-Hans-CN", "zh-Hant-TW"]) == .zhHans,
+                "the first preferred language decides, not a later one")
+        #expect(MxAppLanguage.resolve(.system, preferredLanguages: ["zh_CN"]) == .zhHans)
+        #expect(MxAppLanguage.resolve(.system, preferredLanguages: ["ja"]) == .en)
+        #expect(MxAppLanguage.resolve(.system, preferredLanguages: []) == .en)
+        // An explicit choice is never second-guessed by the device language.
+        for setting in [MxAppLanguage.zhHant, .zhHans, .en] {
+            #expect(MxAppLanguage.resolve(setting, preferredLanguages: ["ja", "zh-Hant-TW"]) == setting)
+        }
+    }
+
+    /// `.zhHant.locale` is `zh_HK` — underscore spelling. It must map back
+    /// to `.zhHant` through `from(identifier:)`, or every string resolved
+    /// via `MxLocalizedString(key, locale:)` (the alarm row's repeat text,
+    /// the ringing page's note) would silently fall back to English.
+    @Test("each language's locale maps back to that language (the underscore round trip)")
+    func localeRoundTrips() {
+        for language in [MxAppLanguage.zhHans, .zhHant, .en] {
+            #expect(MxAppLanguage.from(identifier: language.locale.identifier) == language,
+                    "\(language.rawValue): locale identifier is \(language.locale.identifier)")
+        }
+        #expect(MxAppLanguage.zhHant.locale.identifier == "zh_HK")
+        #expect(MxAppLanguage.zhHans.locale.identifier == "zh_CN")
+    }
+
+    /// The Settings page's language menu is `allCases` in declaration order:
+    /// Follow system, 简体中文, 繁體中文, English.
+    @Test("the language menu lists four options in the designed order")
+    func languageMenuOrder() {
+        #expect(MxAppLanguage.allCases == [.system, .zhHans, .zhHant, .en])
+        #expect(MxAppLanguage.zhHant.titleKey == "settings.language.zhHant")
+        #expect(MxAppLanguage.zhHant.rawValue == "zh-Hant")
+        #expect(Set(MxAppLanguage.allCases.map(\.titleKey)).count == 4, "every option has a title key of its own")
+    }
+
+    /// The menu's fourth option reads 繁體中文 in Traditional and 简体中文 in
+    /// Simplified — the names come from the table, in each language.
+    @Test("the language options are named from the table in every language")
+    func languageOptionTitles() {
+        #expect(MxAppLanguage.zhHant.string("settings.language.zhHant", in: .main) == "繁體中文")
+        #expect(MxAppLanguage.zhHans.string("settings.language.zhHant", in: .main) == "繁体中文")
+        #expect(MxAppLanguage.en.string("settings.language.zhHant", in: .main) == "Traditional Chinese")
+        #expect(MxAppLanguage.zhHant.string("settings.language.zh", in: .main) == "簡體中文")
+        #expect(MxAppLanguage.zhHant.string("settings.language.en", in: .main) == "English")
+        #expect(MxAppLanguage.zhHant.string("settings.language.system", in: .main) == "跟隨系統")
+    }
+
+    /// A stored `zh-Hant` survives a new `AppSettings` (the raw value is the
+    /// persisted form).
+    @Test("the zh-Hant setting persists across instances")
+    @MainActor
+    func zhHantSettingPersists() {
+        let name = "LocalizationTests.zhHant.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        AppSettings(defaults: defaults).language = .zhHant
+        #expect(defaults.string(forKey: "settings.language") == "zh-Hant")
+        #expect(AppSettings(defaults: defaults).language == .zhHant)
+    }
+
+    /// Simplified-only glyphs that must never surface in the zh-Hant table.
+    /// Listed independently of the two columns, so the test is not a
+    /// tautology of "Hans ≠ Hant": each of these is a character whose
+    /// Traditional form is written differently (钟→鐘, 设→設, 时→時, …). A
+    /// zh-Hant value that contains one is a Simplified string in the
+    /// Traditional column — what a machine conversion or a copy-paste from
+    /// the wrong column produces.
+    private static let simplifiedOnlyGlyphs = "与东个为么仅会体保击创删动区单去后吗启周响声复对广度建开择撤数无时暂权标没流浅添点睡确签简索累经绝统继绩续编置观计认许设试语请调贪辑达过还这迟选通配里钟铃销间闹随隐页默"
+
+    /// Traditional-only glyphs, the mirror image: never in the zh-Hans table.
+    private static let traditionalOnlyGlyphs = "個儲刪前區原只合啟嗎始字尋對平廣往後復擇數時暫會末東格標權段沒淺為無版甚確符籤絕統經編總績繼續聲與般裏補製複觀訂計設許試語請輯這週過達遲選還部鈴錶鐘開間關隨隱響頁預顯體鬧麼點"
+
+    /// The control for the test above: the glyph lists are not lists of
+    /// letters that never occur. Each witness glyph is in its list and in the
+    /// named *own* table value — the Traditional glyphs in zh-Hant strings,
+    /// the Simplified ones in zh-Hans strings — so the lists are made of the
+    /// characters these tables really are written with, and a character of
+    /// one list turning up in the other column is what they are there to
+    /// catch.
+    private static let glyphWitnesses: [(glyph: Character, key: String, language: MxAppLanguage)] = [
+        ("鐘", "tab.alarms", .zhHant), ("設", "tab.settings", .zhHant), ("時", "tab.clock", .zhHant),
+        ("錶", "tab.stopwatch", .zhHant), ("鬧", "empty.title", .zhHant),
+        ("钟", "tab.alarms", .zhHans), ("设", "tab.settings", .zhHans), ("时", "tab.clock", .zhHans),
+        ("闹", "empty.title", .zhHans),
+    ]
+
+    /// Every key of `Localizable`, in all three languages: present, non-empty
+    /// (but for `settings.icp`, empty on purpose), with the same format
+    /// placeholders — and no glyph of the other Chinese script in either
+    /// column. Checked over the whole compiled table, so a key added later
+    /// cannot regress it.
+    @Test("neither Chinese column leaks a glyph of the other script")
+    func neitherChineseColumnLeaksIntoTheOther() throws {
+        let hans = try Self.leaks(in: table("zh-Hans", "Localizable"), language: .zhHans)
+        let hant = try Self.leaks(in: table("zh-Hant", "Localizable"), language: .zhHant)
+        #expect(hans.isEmpty, "Traditional-only glyphs in zh-Hans:\n\(hans.joined(separator: "\n"))")
+        #expect(hant.isEmpty, "Simplified-only glyphs in zh-Hant:\n\(hant.joined(separator: "\n"))")
+    }
+
+    /// The leak test's own logic, split out so the control test can hand it
+    /// a string of its own.
+    private static func leaks(in values: [String: String], language: MxAppLanguage) -> [String] {
+        let list = language == .zhHant ? Self.simplifiedOnlyGlyphs : Self.traditionalOnlyGlyphs
+        return values.sorted(by: { $0.key < $1.key }).compactMap { key, value in
+            let hits = value.filter { list.contains($0) }
+            return hits.isEmpty ? nil : "\"\(key)\": \(String(hits)) in \"\(value)\""
+        }
+    }
+
+    /// The control for the test above: the glyph lists are not lists of
+    /// letters that never occur, and the detector does see a leaked
+    /// character when there is one. The witness glyphs are in the *own*
+    /// column's real values, and a string of the other script handed to the
+    /// detector is reported.
+    @Test("control: the glyph lists bite on real table values and on a planted leak")
+    func glyphListsHaveTeeth() throws {
+        for (glyph, key, language) in Self.glyphWitnesses {
+            let lang = language == .zhHant ? "zh-Hant" : "zh-Hans"
+            let value = try table(lang, "Localizable")[key] ?? ""
+            #expect(value.contains(glyph), "\(key) in \(lang) no longer contains \(glyph); this witness is stale")
+            let own = language == .zhHant ? Self.traditionalOnlyGlyphs : Self.simplifiedOnlyGlyphs
+            #expect(own.contains(glyph), "\(glyph) is missing from the \(lang) own-glyph list")
+        }
+        // A planted leak, each way: the zh-Hans value of a key read as if it
+        // were zh-Hant is reported, and so is a zh-Hant value read as zh-Hans.
+        let plantedHant = ["tab.alarms": "闹钟"]
+        #expect(Self.leaks(in: plantedHant, language: .zhHant) == ["\"tab.alarms\": 闹钟 in \"闹钟\""])
+        let plantedHans = ["tab.alarms": "鬧鐘"]
+        #expect(Self.leaks(in: plantedHans, language: .zhHans) == ["\"tab.alarms\": 鬧鐘 in \"鬧鐘\""])
+        // The lists are disjoint: no character is in both.
+        #expect(Self.simplifiedOnlyGlyphs.allSatisfy { !Self.traditionalOnlyGlyphs.contains($0) })
+    }
+
+    /// Every key of `Localizable`, in all three languages: present in all
+    /// three, with the same format placeholders.
+    @Test("every key is in all three languages and the format placeholders agree")
+    func everyKeyInThreeLanguagesPresenceAndPlaceholders() throws {
+        let en = try table("en", "Localizable")
+        let hans = try table("zh-Hans", "Localizable")
+        let hant = try table("zh-Hant", "Localizable")
+        let keys = Set(en.keys).union(hans.keys).union(hant.keys)
+        // The table this milestone ships; a key count that moves is a table
+        // that moved.
+        #expect(keys.count == 140, "keys: \(keys.count)")
+        #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
+                "the three languages do not cover the same keys")
+        let placeholder = try NSRegularExpression(pattern: "%[0-9]*(?:l|ll|h)?[d@fsuU]")
+        var empty: [String] = [], placeholderDrift: [String] = []
+        for key in keys.sorted() {
+            let e = en[key] ?? "", s = hans[key] ?? "", t = hant[key] ?? ""
+            if e.isEmpty || s.isEmpty || t.isEmpty { empty.append(key) }
+            func specs(_ v: String) -> [String] {
+                placeholder.matches(in: v, range: NSRange(v.startIndex..., in: v)).map { (v as NSString).substring(with: $0.range) }
+            }
+            if !(specs(e).sorted() == specs(s).sorted() && specs(s).sorted() == specs(t).sorted()) {
+                placeholderDrift.append("\"\(key)\": en \(specs(e)) zh-Hans \(specs(s)) zh-Hant \(specs(t))")
+            }
+        }
+        // `settings.icp` is the one key that is empty by design in every language.
+        #expect(empty == ["settings.icp"], "empty values: \(empty)")
+        #expect(placeholderDrift.isEmpty, "format placeholders differ between languages:\n\(placeholderDrift.joined(separator: "\n"))")
+    }
+
+    /// The same CJK/Latin spacing rule, over the zh-Hant table.
+    @Test("zh-Hant puts a space between CJK and Latin letters or digits")
+    func zhHantSpacing() throws {
+        let zh = try table("zh-Hant", "Localizable")
+        let cjk = "\u{3400}-\u{4DBF}\u{4E00}-\u{9FFF}"
+        let placeholder = try NSRegularExpression(pattern: "%[0-9]*l?[d@fsuU]")
+        let adjacent = try NSRegularExpression(pattern: "(?:[\(cjk)][A-Za-z0-9]|[A-Za-z0-9][\(cjk)])")
+        var offenders: [String] = []
+        for (key, value) in zh.sorted(by: { $0.key < $1.key }) {
+            let visible = placeholder.stringByReplacingMatches(in: value, range: NSRange(value.startIndex..., in: value), withTemplate: "")
+            if let first = adjacent.firstMatch(in: visible, range: NSRange(visible.startIndex..., in: visible)),
+               let hit = Range(first.range, in: visible) {
+                offenders.append("\"\(key)\": …\(visible[hit])… in \"\(value)\"")
+            }
+        }
+        #expect(offenders.isEmpty, "CJK and Latin/digit with no space between:\n\(offenders.joined(separator: "\n"))")
+    }
+
+    /// The words the user ruled on (brief §0.1), verbatim from the table in
+    /// zh-Hant — Apple's own zh-HK wording of the Clock app, not a script
+    /// conversion of the Simplified column.
+    @Test("the ruled zh-Hant words are in the table, verbatim")
+    func ruledHantWords() throws {
+        let hant = try table("zh-Hant", "Localizable")
+        #expect(hant["editor.snooze"] == "延遲響鬧")
+        #expect(hant["ring.snooze"] == "延遲響鬧 %lld 分鐘")
+        #expect(hant["repeat.weekdays"] == "平日")
+        #expect(hant["repeat.weekends"] == "週末")
+        #expect(hant["empty.hint"] == "點一下 + 製作第一個鬧鐘")
+        #expect(hant["clock.add"] == "加入城市")
+        #expect(hant["editor.save"] == "儲存")
+        #expect(hant["toast.copied"] == "已複製")
+        #expect(hant["settings.privacy"] == "私隱政策")
+        #expect(hant["clock.searchLabel"] == "搜尋城市或時區")
+        #expect(hant["tab.settings"] == "設定")
+        #expect(hant["sound.system"] == "預設")
+        #expect(hant["sw.reset"] == "重設")
+        #expect(hant["sw.lap"] == "分圈")
+        #expect(hant["sw.split"] == "分段")
+        #expect(hant["sw.start"] == "開始")
+        // … and they are NOT what the Simplified column says.
+        #expect(try table("zh-Hans", "Localizable")["sw.lap"] == "计次")
+        #expect(try table("zh-Hans", "Localizable")["editor.save"] == "保存")
+    }
+
+    /// User ruling 4: the snooze button on the system ringing card, the
+    /// Dynamic Island and the widget says 延遲 — two characters, symmetric
+    /// with 停止. Everywhere else the full 延遲響鬧.
+    @Test("the system snooze button says 延遲 and its stop button 停止, in zh-Hant")
+    func systemSnoozeButtonIsShort() throws {
+        let hant = try table("zh-Hant", "Localizable")
+        #expect(hant["alarm.activity.snoozeButton"] == "延遲")
+        #expect(hant["alarm.activity.stopButton"] == "停止")
+        #expect(hant["alarm.activity.snoozeButton"]?.count == 2)
+        #expect(hant["alarm.activity.snoozing"] == "延遲響鬧中")
+        // The in-app ringing page keeps the full form (ruling 4: "其餘所有地方").
+        #expect(hant["ring.snooze"] == "延遲響鬧 %lld 分鐘")
+        // The same text AlarmKit is handed, through the resolver the app uses.
+        let strings = AlarmSystemStrings.resolve(language: .zhHant)
+        #expect(strings.language == .zhHant)
+        #expect(strings.snoozeButton == "延遲")
+        #expect(strings.stopTitle == "停止")
+        #expect(strings.activityTitle == "鬧鐘")
+        #expect(strings.snoozeTitle == "延遲響鬧中")
+        #expect(strings.pausedTitle == "已暫停")
+        #expect(strings.pauseTitle == "暫停")
+        #expect(strings.resumeTitle == "繼續")
+    }
+
+    /// The five approved Simplified-Chinese fixes (brief §2).
+    @Test("the five approved zh-Hans fixes are in the table")
+    func simplifiedFixes() throws {
+        let zh = try table("zh-Hans", "Localizable")
+        #expect(zh["toast.saved"] == "闹钟已保存")
+        #expect(zh["editor.save"] == "保存")
+        #expect(zh["clock.searchPlaceholder"] == "例如：东京")
+        #expect(zh["clock.added"] == "已添加城市")
+        #expect(zh["clock.addedAlready"] == "已添加")
+        // The English column was not touched by them.
+        let en = try table("en", "Localizable")
+        #expect(en["clock.searchPlaceholder"] == "For example: Tokyo")
+        #expect(en["editor.save"] == "Save")
+    }
+
+    /// A string resolved in zh-Hant comes from the zh-Hant `.lproj`, never
+    /// the zh-Hans one: the two columns differ on this key, so the wrong
+    /// bundle is detectable.
+    @Test("the zh-Hant lproj bundle is a different one from zh-Hans, and is the one .zhHant reads")
+    func hantBundleIsDistinct() {
+        let hantPath = Bundle.main.path(forResource: "zh-Hant", ofType: "lproj")
+        let hansPath = Bundle.main.path(forResource: "zh-Hans", ofType: "lproj")
+        #expect(hantPath != nil, "no zh-Hant.lproj in the app bundle")
+        #expect(hansPath != nil)
+        #expect(hantPath != hansPath)
+        #expect(MxAppLanguage.zhHant.string("tab.stopwatch", in: .main) == "秒錶")
+        #expect(MxAppLanguage.zhHans.string("tab.stopwatch", in: .main) == "秒表")
+        #expect(MxAppLanguage.en.string("tab.stopwatch", in: .main) == "Stopwatch")
     }
 }

@@ -81,6 +81,52 @@ struct AlarmRingingModelTests {
         #expect(en?.note != zh?.note)
     }
 
+    /// M8-C1: the note in Traditional Chinese — 平日 is the ruled Hong Kong
+    /// word for "weekdays" (Apple's own zh-HK Clock wording), and the locale
+    /// is `.zhHant.locale` (`zh_HK`, underscore spelling): the round trip
+    /// `MxLocalizedString` → `from(identifier:)` must land on zh-Hant, or
+    /// this would read 周一至周五 (Simplified) or "Weekdays" (English).
+    @Test("the note in Traditional Chinese is 平日, from the zh-Hant table")
+    func noteIsTraditionalChinese() {
+        let id = UUID()
+        let (store, runtime) = ringing([record(id)])
+        let locale = MxAppLanguage.zhHant.locale
+        #expect(locale.identifier == "zh_HK")
+        let hant = AlarmRinging.model(runtime: runtime, store: store, locale: locale,
+                                      snoozeMinutes: 9, fallbackTitle: "鬧鐘")
+        #expect(hant?.note == "平日", "repeat.weekdays in zh-Hant, not a paraphrase")
+        #expect(hant?.canSnooze == true)
+        #expect(hant?.snoozeMinutes == 9)
+        #expect(hant?.label == "Wake up", "the label is the user's own text, never localised")
+        // Distinct from both the Simplified and the English reading.
+        let hans = AlarmRinging.model(runtime: runtime, store: store, locale: MxAppLanguage.zhHans.locale,
+                                      snoozeMinutes: 9, fallbackTitle: "闹钟")
+        #expect(hans?.note == "周一至周五")
+        #expect(hant?.note != hans?.note)
+    }
+
+    /// M8-C1: every repeat kind's note in Traditional Chinese, straight from
+    /// the zh-Hant table — the words the ringing page and the alarm row show
+    /// under the label.
+    @Test("every repeat kind reads with its zh-Hant word")
+    func everyRepeatInTraditionalChinese() {
+        let locale = MxAppLanguage.zhHant.locale
+        func note(_ repeat: AlarmRepeat, weekdays: Set<Weekday> = []) -> String {
+            AlarmPresentation.repeatText(for: AlarmRecord(id: UUID(), hour: 7, minute: 30, label: "x", repeat: `repeat`,
+                                                          weekdays: weekdays, enabled: true, snooze: true),
+                                         now: now, calendar: cal, locale: locale)
+        }
+        #expect(note(.daily) == "每日")
+        #expect(note(.weekdays) == "平日")
+        #expect(note(.weekends) == "週末")
+        #expect(note(.once) == "只一次")
+        #expect(note(.custom) == "未設定重複", "a custom repeat with no weekday selected")
+        // A custom repeat with weekdays: the short weekday names split by
+        // script (週一, not 周一), Monday-first, joined with `、`.
+        #expect(note(.custom, weekdays: [.monday, .wednesday, .saturday, .sunday]) == "週一、週三、週六、周日",
+                "the locale is \(locale.identifier), the underscore spelling")
+    }
+
     @Test("a ringing alarm whose local record is gone: no invented time, no snooze, the fallback title")
     func missingRecord() {
         let id = UUID()

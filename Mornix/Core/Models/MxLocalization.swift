@@ -43,31 +43,41 @@ enum MxAppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     /// of every Foundation-layer string (`MxLocalizedString`), so a hyphen-only
     /// match would quietly fall the whole layer back to English.
     ///
-    /// Script resolution, most reliable first:
-    ///   1. an explicit `Hant` / `Hans` subtag, in either spelling
-    ///      (`zh-Hant`, `zh_Hant`, `zh-Hant-HK`, `zh-Hans-CN`, `zh-Hant_TW`)
-    ///   2. otherwise the region's own script — `zh-HK`, `zh_TW`, `zh-MO`
-    ///      are Traditional, `zh-CN`, `zh-SG` Simplified
-    ///   3. a bare `zh` is Simplified (the project's ruling; historically
-    ///      Apple has used it for either)
+    /// Resolution, by lower-cased prefix after the normalisation above:
+    ///   1. `zh-hant…` → Traditional
+    ///   2. `zh-tw` / `zh-hk` / `zh-mo` (with or without a further subtag) →
+    ///      Traditional, the script of those regions
+    ///   3. any other `zh…` — the bare `zh`, `zh-hans`, `zh-cn`, `zh-sg` →
+    ///      Simplified (the project's ruling for a script-less tag)
+    ///   4. `en…` → English
     ///
     /// Anything else (`yue`, `ja`, …) is `nil`, and the caller falls back.
     static func from(identifier: String?) -> MxAppLanguage? {
         guard let identifier, !identifier.isEmpty else { return nil }
-        // Subtags in canonical form: hyphens and underscores alike, case-folded.
-        let tags = identifier.lowercased()
-            .split(whereSeparator: { $0 == "-" || $0 == "_" })
-            .map(String.init)
-        guard let language = tags.first else { return nil }
-        if language == "zh" {
-            let traditionalRegions: Set<String> = ["hk", "tw", "mo"]
-            if tags.contains("hant") { return .zhHant }
-            if tags.contains("hans") { return .zhHans }
-            if tags.contains(where: { traditionalRegions.contains($0) }) { return .zhHant }
-            return .zhHans
+        // `AppleLanguages` spells a tag with hyphens (`zh-Hant-HK`) while a
+        // `Locale` hands its identifier back with underscores (`zh_HK`): one
+        // spelling, lower-cased, and the prefixes below match either.
+        let tag = identifier.replacingOccurrences(of: "_", with: "-").lowercased()
+        if tag == "zh-hant" || tag.hasPrefix("zh-hant-") { return .zhHant }
+        for region in ["tw", "hk", "mo"] where tag == "zh-\(region)" || tag.hasPrefix("zh-\(region)-") {
+            return .zhHant
         }
-        if language == "en" { return .en }
+        if tag.hasPrefix("zh") { return .zhHans }
+        if tag.hasPrefix("en") { return .en }
         return nil
+    }
+
+    /// Whether this language is written in Chinese — either script. The one
+    /// place the app asks "is this Chinese?", so the script split (and the
+    /// hyphen / underscore compatibility) lives in `from(identifier:)` alone.
+    var isChineseScript: Bool {
+        self == .zhHans || self == .zhHant
+    }
+
+    /// `isChineseScript` for the language a `Locale` is in — `false` for
+    /// every other language, as an unknown tag maps to no language of the app.
+    static func usesChineseText(locale: Locale) -> Bool {
+        from(identifier: locale.identifier)?.isChineseScript == true
     }
 
     /// The `Locale` the app renders in for this language: language only, so

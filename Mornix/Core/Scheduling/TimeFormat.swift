@@ -73,7 +73,7 @@ enum TimeFormat {
     static func parts(hour: Int, minute: Int, cycle: HourCycle, locale: Locale) -> Parts {
         let h = ((hour % 24) + 24) % 24
         let m = ((minute % 60) + 60) % 60
-        let zh = locale.language.languageCode == "zh"
+        let zh = MxAppLanguage.usesChineseText(locale: locale)
         switch cycle {
         case .h24:
             return Parts(digits: String(format: "%02d:%02d", h, m), period: nil,
@@ -116,14 +116,22 @@ enum TimeFormat {
 
     /// The period column's two values in order.
     static func periodOptions(locale: Locale) -> [String] {
-        locale.language.languageCode == "zh" ? ["上午", "下午"] : ["AM", "PM"]
+        MxAppLanguage.usesChineseText(locale: locale) ? ["上午", "下午"] : ["AM", "PM"]
     }
 
-    /// Short weekday names: zh `周日…周六`, en `Sun…Sat`.
+    /// Short weekday names: zh-Hans `周日…周六`; zh-Hant `周日 週一…週六` (Apple's
+    /// Hong Kong wording keeps 周 in 周日 and writes 週 for the other six); en
+    /// `Sun…Sat`.
     static func shortWeekdayNames(locale: Locale) -> [Weekday: String] {
-        if locale.language.languageCode == "zh" {
+        switch MxAppLanguage.from(identifier: locale.identifier) {
+        case .zhHans:
             return [.sunday: "周日", .monday: "周一", .tuesday: "周二", .wednesday: "周三",
                     .thursday: "周四", .friday: "周五", .saturday: "周六"]
+        case .zhHant:
+            return [.sunday: "周日", .monday: "週一", .tuesday: "週二", .wednesday: "週三",
+                    .thursday: "週四", .friday: "週五", .saturday: "週六"]
+        case .system, .en, .none:
+            break
         }
         // Calendar.shortWeekdaySymbols is indexed by `Weekday.rawValue` (1 = Sunday).
         let symbols = Calendar(identifier: .gregorian).shortWeekdaySymbols
@@ -137,8 +145,13 @@ enum TimeFormat {
         let minutes = max(1, Int((date.timeIntervalSince(now) / 60).rounded()))
         let h = minutes / 60
         let m = minutes % 60
-        if locale.language.languageCode == "zh" {
+        switch MxAppLanguage.from(identifier: locale.identifier) {
+        case .zhHans:
             return (h > 0 ? "\(h) 小时 " : "") + "\(m) 分钟后"
+        case .zhHant:
+            return (h > 0 ? "\(h) 小時 " : "") + "\(m) 分鐘後"
+        case .system, .en, .none:
+            break
         }
         return "in " + (h > 0 ? "\(h)h " : "") + "\(m)m"
     }

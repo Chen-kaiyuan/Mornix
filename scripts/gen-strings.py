@@ -153,7 +153,7 @@ STRINGS = [
     ("alarm.activity.paused", "Paused", "已暂停", "已暫停"),
     ("alarm.activity.pause", "Pause", "暂停", "暫停"),
     ("alarm.activity.resume", "Resume", "继续", "繼續"),
-    ("alarm.activity.snoozeButton", "Snooze", "贪睡", "延遲響鬧"),
+    ("alarm.activity.snoozeButton", "Snooze", "贪睡", "延遲"),
     ("alarm.activity.stopButton", "Stop", "停止", "停止"),
 
     # ---- world clock (M3, brief appendix 2) ----

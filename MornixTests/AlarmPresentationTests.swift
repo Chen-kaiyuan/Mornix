@@ -125,6 +125,49 @@ struct AlarmPresentationTests {
         #expect(repeatText(a, now: now, locale: en) == "Sun, Mon, Wed, Sat")
     }
 
+    // MARK: - zh-Hant (M8-C1)
+    //
+    // With the Hong Kong `Locale` — the underscore spelling, which is what
+    // `.zhHant.locale` hands back, so each call runs through the hyphen /
+    // underscore round trip of `MxAppLanguage.from(identifier:)`.
+
+    private let hant = Locale(identifier: "zh_HK")
+
+    @Test("zh-Hant repeat presets: 每日 / 平日 / 週末 / 只一次 / 未設定重複")
+    func hantRepeatPresets() {
+        let now = at(2026, 1, 5, 10)
+        #expect(repeatText(AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .daily), now: now, locale: hant) == "每日")
+        #expect(repeatText(AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .weekdays), now: now, locale: hant) == "平日")
+        #expect(repeatText(AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .weekends), now: now, locale: hant) == "週末")
+        #expect(repeatText(AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .custom, weekdays: []), now: now, locale: hant) == "未設定重複")
+        #expect(repeatText(AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .once), now: now, locale: hant) == "只一次")
+    }
+
+    /// One call, three things pinned: the weekday names split by script
+    /// (週一, not 周一), the Monday-first order, and the `、` separator.
+    @Test("zh-Hant custom repeat reads 週一、週三、週六、周日")
+    func hantCustomWeekdays() {
+        let a = AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .custom,
+                            weekdays: [.monday, .wednesday, .saturday, .sunday])
+        #expect(repeatText(a, now: at(2026, 1, 5, 10), locale: hant) == "週一、週三、週六、周日")
+    }
+
+    @Test("zh-Hant display order is Monday-first, the same as zh-Hans")
+    func hantDisplayOrder() {
+        let order = Weekday.displayOrder(locale: hant)
+        #expect(order == [.monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday])
+        #expect(order == Weekday.displayOrder(locale: zh))
+        #expect(Weekday.displayOrder(locale: en).first == .sunday, "control: English still starts on Sunday")
+    }
+
+    @Test("zh-Hant relative date for a farther one-time alarm reads 週四")
+    func hantRelativeWeekday() {
+        // 2026-01-05 is a Monday; Thursday the 8th is farther than tomorrow.
+        let far = AlarmRecord(hour: 6, minute: 0, label: "x", repeat: .once,
+                              targetDate: CalendarDate(year: 2026, month: 1, day: 8))
+        #expect(repeatText(far, now: at(2026, 1, 5, 10), locale: hant) == "只一次 · 週四")
+    }
+
     // MARK: - status pill
 
     @Test("status pill: expired / rang / no-repeat / none")

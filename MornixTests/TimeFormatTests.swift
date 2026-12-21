@@ -86,6 +86,60 @@ struct TimeFormatTests {
         #expect(TimeFormat.countdown(to: now.addingTimeInterval(10), from: now, locale: en) == "in 1m")
     }
 
+    // MARK: - zh-Hant (M8-C1)
+    //
+    // The same calls with a Hong Kong `Locale`. Every zh-Hans assertion above
+    // stays as it was, on `zh_CN`; this is the second script of the same
+    // language, with its own weekday and countdown words.
+
+    /// `zh_HK`: Apple spells a `Locale` identifier with an underscore, and
+    /// `.zhHant.locale` is exactly this — so these calls go through the
+    /// hyphen / underscore round trip the app's Foundation layer relies on.
+    private let hant = Locale(identifier: "zh_HK")
+
+    @Test("zh-Hant 12-hour: 上午 7:00 / 下午 3:05 — the same glyphs as zh-Hans, period first")
+    func hantTwelveHour() {
+        #expect(TimeFormat.string(hour: 7, minute: 0, cycle: .h12, locale: hant) == "上午 7:00")
+        #expect(TimeFormat.string(hour: 15, minute: 5, cycle: .h12, locale: hant) == "下午 3:05")
+        let p = TimeFormat.parts(hour: 7, minute: 0, cycle: .h12, locale: hant)
+        #expect(p.periodFirst == true)
+        #expect(p.period == "上午" && p.digits == "7:00")
+        #expect(TimeFormat.periodOptions(locale: hant) == ["上午", "下午"])
+    }
+
+    @Test("zh-Hant short weekday names: 周日 週一 週二 週三 週四 週五 週六")
+    func hantWeekdayNames() {
+        let names = TimeFormat.shortWeekdayNames(locale: hant)
+        #expect(names[.sunday] == "周日")
+        #expect(names[.monday] == "週一")
+        #expect(names[.tuesday] == "週二")
+        #expect(names[.wednesday] == "週三")
+        #expect(names[.thursday] == "週四")
+        #expect(names[.friday] == "週五")
+        #expect(names[.saturday] == "週六")
+        #expect(Set(names.values) == ["周日", "週一", "週二", "週三", "週四", "週五", "週六"])
+    }
+
+    @Test("zh-Hant countdown: 13 小時 47 分鐘後 / 47 分鐘後")
+    func hantCountdown() {
+        let now = TestClock.date(2026, 1, 5, 16, 13)
+        let later = now.addingTimeInterval(13 * 3600 + 47 * 60)
+        #expect(TimeFormat.countdown(to: later, from: now, locale: hant) == "13 小時 47 分鐘後")
+        #expect(TimeFormat.countdown(to: now.addingTimeInterval(47 * 60), from: now, locale: hant) == "47 分鐘後")
+        #expect(TimeFormat.countdown(to: now.addingTimeInterval(10), from: now, locale: hant) == "1 分鐘後", "the one-minute minimum")
+        #expect(TimeFormat.countdown(to: now.addingTimeInterval(60 * 60), from: now, locale: hant) == "1 小時 0 分鐘後")
+    }
+
+    /// The zh-Hans words are what they were, next to the zh-Hant ones: the
+    /// split is by script, not by a language test that both pass.
+    @Test("control: zh-Hans keeps 周一 and 分钟后 next to the zh-Hant words")
+    func hansKeepsItsOwnWords() {
+        #expect(TimeFormat.shortWeekdayNames(locale: zh)[.monday] == "周一")
+        let now = TestClock.date(2026, 1, 5, 16, 13)
+        #expect(TimeFormat.countdown(to: now.addingTimeInterval(13 * 3600 + 47 * 60), from: now, locale: zh) == "13 小时 47 分钟后")
+        #expect(TimeFormat.countdown(to: now.addingTimeInterval(47 * 60), from: now, locale: zh) == "47 分钟后")
+    }
+
     @Test("hour cycle: an explicit setting beats the locale; system follows the locale")
     func hourCycleResolution() {
         #expect(HourCycle.resolve(.h12, locale: Locale(identifier: "en_GB")) == .h12)
