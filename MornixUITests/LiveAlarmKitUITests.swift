@@ -66,7 +66,9 @@ final class LiveAlarmKitUITests: XCTestCase {
         continueAfterFailure = false
         // Terminate, never reinstall: the permission is asked once per
         // install, and a second run must cope with there being no prompt.
-        XCUIApplication().terminate()
+        // `setUpWithError` is nonisolated (XCTest), but XCTest runs it on the
+        // main thread, which is what `assumeIsolated` states.
+        MainActor.assumeIsolated { XCUIApplication().terminate() }
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {

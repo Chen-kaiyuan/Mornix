@@ -34,7 +34,11 @@ totalTestCount: 418   passedTests: 416   failedTests: 0   expectedFailures: 2   
 
 - Unit: `✔ Test run with 320 tests in 27 suites passed after 6.021 seconds.` (`/tmp/m9a-se3.log`)
 - UI: `Executed 98 tests, with 0 failures (0 unexpected) in 2096.268 (2096.441) seconds`
-- Warnings: `grep -E "file:line: warning:|macro expansion .* warning:" /tmp/m9a-se3.log` → **0**
+- Warnings — **corrected at review (§13)**. The executor's pattern `grep -E "file:line: warning:|macro expansion .* warning:"` cannot match a
+  real xcodebuild line (`…/File.swift:69:27: warning: …` has no literal `file:line:`), so it always printed 0. The real count in `/tmp/m9a-se3.log`
+  with `grep -E "\.swift:[0-9]+:[0-9]+: warning:|macro expansion .* warning:"`: **3 lines — 2 new in this PR**
+  (`LiveAlarmKitUITests.swift:69:27` and `:69:9`, `ActorIsolatedCall`; fixed after round 3, see §13) **and 1 pre-existing on `main`**
+  (`M8C1ZHTests.swift:152:9`, `openLanguageMenu` result unused, from PR #12 — not this PR's, left alone).
 - Restarts: `grep -c "Restarting after unexpected exit" /tmp/m9a-se3.log` → **0**
 - `expectedFailures: 2`, read one by one from the bundle's test tree (`xcresulttool get test-results tests`):
   - `DynamicTypeUITests` / `testLongCityNameWrapsInsteadOfTruncating()` — M7's existing gate (`DynamicTypeUITests.swift:619`), the
@@ -392,3 +396,38 @@ generator also registers the reports folder, as it does for `m8a-report.md`). `D
 - Reading (a) after `stop` (the system still holds it) has no mutant of its own on the delivered code; it is pinned by test 3 only (§7).
 - The product code carries two Chinese comments in `delete` (`:233`, `:237`, `:240`) — the coordinator's final shape, kept verbatim.
   Every other comment in the file is English; if that is to be made uniform, it is a comment-only change.
+
+## 13. Coordinator review — finding, fix, and the runs after it
+
+**Finding.** Reading `/tmp/m9a-se3.log` for `warning:` found two new compiler warnings that §1 had reported as none:
+
+```
+MornixUITests/LiveAlarmKitUITests.swift:69:27: warning: call to main actor-isolated instance method 'terminate()' in a synchronous nonisolated context [#ActorIsolatedCall]
+MornixUITests/LiveAlarmKitUITests.swift:69:9:  warning: call to main actor-isolated initializer 'init()' in a synchronous nonisolated context [#ActorIsolatedCall]
+```
+
+Cause: the class is `@MainActor`, but `setUpWithError()` is XCTest's nonisolated protocol method, and `XCUIApplication()` / `terminate()` are
+main-actor-isolated. The same two lines were in the coordinator's own 18 Pro build. Not a behaviour problem — the test ran — but the project's
+baseline is 0 warnings and the report said 0.
+
+**Fix** (coordinator, one line in `MornixUITests/LiveAlarmKitUITests.swift`): `MainActor.assumeIsolated { XCUIApplication().terminate() }` —
+`setUpWithError()` does run on the main thread, so the assertion is true. Product code untouched; no other test touched.
+
+**Verification.**
+- Coordinator's independent full run on the **18 Pro** (`FFD01FF8-…`), tested tree `06aaa91` (= `e03ae3a` for every compiled file), fresh
+  DerivedData `/tmp/m9a-lead-pro-dd`, 22:51 → 23:07, `exit=0`, `/tmp/m9a-lead-pro.xcresult`: **418 = 320 unit + 98 UI, 417 passed / 0 failed /
+  1 expected failure**, 0 restarts. The one expected failure is the `LiveAlarmKitUITests` gate; M7's long-city-name test is a hard assertion on the
+  18 Pro (its gate is `app.frame.width <= 375`) and passed.
+- After the warning fix only `LiveAlarmKitUITests` was re-run, on the **18 Pro**, fresh DerivedData `/tmp/m9a-lead-warn-dd`,
+  `-only-testing:MornixUITests/LiveAlarmKitUITests`, `exit=0`, `/tmp/m9a-lead-warn.xcresult`: **1 test, 0 passed / 0 failed / 1 expected
+  failure** (the gate, as before). The UI-test target was recompiled from scratch and its log has **0 `warning:` lines in
+  `LiveAlarmKitUITests.swift`**; the only `warning:` line in the whole build is the pre-existing `M8C1ZHTests.swift:152:9` one.
+- **The full suite was then re-run on the final tree** (the warning fix in place), by the coordinator on the **18 Pro**, fresh DerivedData
+  `/tmp/m9a-lead-final-dd`, 23:32 → 00:08, `exit=0`, `/tmp/m9a-lead-final.xcresult`: **418 = 320 unit + 98 UI, 417 passed / 0 failed / 1 expected
+  failure** (the `LiveAlarmKitUITests` gate), 0 restarts. Compiler warnings in that build, counted with the corrected pattern: **1 line, the
+  pre-existing `M8C1ZHTests.swift:152:9` one**; nothing from this PR. The UI-test binary of that run was compiled at 23:32:10, after the last edit
+  to `LiveAlarmKitUITests.swift` (23:29:30).
+
+**The delivered tree.** The tested commit of record for the merged code is the commit that carries the one-line fix; against `e03ae3a` it
+differs in `MornixUITests/LiveAlarmKitUITests.swift` only (3 insertions, 1 deletion, all inside `setUpWithError`) plus this report. Every
+compiled product file is byte-identical to `e03ae3a`, which is what the SE's full round 3 ran.
