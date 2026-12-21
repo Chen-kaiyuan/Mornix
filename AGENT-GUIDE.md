@@ -365,7 +365,8 @@ M0 已做占位条。本里程碑把它做完整。
 16. 上传截图与文案 → 提交审核
 
 **验收**
-- [ ] 阶段 A 的改动在两设备全量测试上仍是 262 / 81，0 警告；生成器重跑零改动；`project.pbxproj` 里 `DEVELOPMENT_TEAM` 0 命中
+- [x] 阶段 A 合并树两设备全量：SE / 18 Pro 各 **265 单元 + 83 UI**（M7 基线 262 / 81，+3 单元 +2 UI 均为阶段 A 新增的隐私政策测试），0 警告，0 重启；生成器重跑零改动；`project.pbxproj` 里 `DEVELOPMENT_TEAM` 0 命中。（2026-12-21 协调者在 `09020a7` 上亲跑；此前 agent 两轮同数字。）
+- [x] **`AlarmAuthorizationTests.streamUpdates` 已修稳**（`09020a7`）：自 M2 起它在全量并行跑时随机失败（M4–M7 各报告均有案，每轮审核都要多跑一遍证明是旧问题）。根因是测试用「墙钟轮询 5 秒」等一次 `@MainActor` 异步写入，机器忙时主执行器排队超过 5 秒（实测 6.4–7.4 秒）。现改为 `withObservationTracking` 事件回调 + 60 秒兜底（`MornixTests/AlarmAuthorizationTests.swift` 的 `armNextWrite`），**产品代码未动**。新基线：两台全量必须 `265 passed` / `Executed 83, with 0 failures`，**不再接受「已知偶发」**。
 - [ ] 阶段 B 第 7 项截图：Mornix 与 MornixWidgets 两个 target 签名状态绿色、无黄色警告
 - [ ] M2 真机验收 15 项，每项有录屏；任何一项失败 → 记入报告，**不合并**
 - [ ] 真机 VoiceOver 录屏；Accessibility Inspector 零警告截图
