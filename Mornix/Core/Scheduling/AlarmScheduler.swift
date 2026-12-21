@@ -218,23 +218,26 @@ final class AlarmScheduler {
     /// throws on `cancel` for an id it does not own, and a one-shot alarm
     /// that has run is removed by the system itself.
     ///
+    /// A list that cannot be read (`nil`) is not evidence that the alarm is
+    /// gone: the cancel is tried, and its failure is what the caller sees.
+    ///
     /// Whether the system still holds an alerting alarm *after* `stop` has
     /// not been verified on a device, so the list is read again after the
-    /// stop rather than either way assumed. A list that cannot be read
-    /// (`nil`) is not evidence that the alarm is gone: the cancel is tried,
-    /// and its failure is what the caller sees.
+    /// stop rather than either way assumed.
     func delete(id: UUID) async throws {
-        let before = try? system.alarms()
+        let list = try? system.alarms()
+        let systemAlarm = list?.first { $0.id == id }
         do {
-            if before?.first(where: { $0.id == id })?.state == .alerting { try system.stop(id: id) }
-            // After the stop the list is read again: the snapshot from
-            // before it says nothing about what the system holds now.
-            let after = try? system.alarms()
-            // `after == nil`: the list could not be read, so the system may
-            // still hold the alarm — try the cancel (the conservative path).
-            if after == nil || after?.contains(where: { $0.id == id }) == true {
+            if systemAlarm?.state == .alerting {
+                try system.stop(id: id)
+                // stop 后系统是否仍持有该 id 未在真机验证：重新读，不假设任何一边。
+                let afterStop = try? system.alarms()
+                if afterStop?.contains(where: { $0.id == id }) != false { try system.cancel(id: id) }
+            } else if systemAlarm != nil || list == nil {
+                // 读失败按「系统可能有」处理：照旧 cancel，让它的失败来说话。
                 try system.cancel(id: id)
             }
+            // 系统列表里确实没有（且读成功）→ 不调 cancel，直接删本地。
         } catch {
             logger.error("delete: system call failed, keeping the local record: \(String(describing: error), privacy: .public)")
             lastFailure = .failed

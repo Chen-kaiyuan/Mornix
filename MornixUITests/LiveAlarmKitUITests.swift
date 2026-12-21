@@ -33,7 +33,9 @@ import XCTest
 ///    "真实系统里从未出现过任何一个 Mornix 闹钟".
 ///
 /// So the test is gated on `targetEnvironment(simulator)`: there it is an
-/// expected failure; **on a device the gate is off and it must pass outright.**
+/// expected failure; **on a device the gate is off and it must pass outright** —
+/// **unverified**: that branch has never been run (see "The device path is not
+/// verified" below).
 /// If it ever passes on the simulator Xcode reports "expected failure but
 /// none recorded" and the gate is to be removed — the mechanism
 /// `DynamicTypeUITests.swift:619` already uses.

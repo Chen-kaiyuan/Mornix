@@ -132,6 +132,31 @@ struct AlarmSchedulerDeleteTests {
         #expect(base.alarmsList.isEmpty)
     }
 
+    /// The re-read after `stop` fails and the system does **not** hold the
+    /// alarm: the conservative cancel is attempted anyway, it throws, and the
+    /// local record stays — the delete must not claim what it could not
+    /// confirm. (Ruling 1, use case ②.)
+    @Test("when the re-read after stop fails and the cancel throws, the local record stays")
+    func rereadAfterStopUnreadableCancelThrowsKeepsRecord() async throws {
+        let id = UUID()
+        let store = makeStore(alarms: [daily(id)])
+        let base = FakeAlarmScheduler()
+        base.alarmsList = [FakeSystemAlarm.make(id: id, state: .alerting)]
+        base.stopRemovesFromSystem = true
+        // Read 1 (before stop) answers; read 2 (after stop) fails. The system
+        // dropped the alarm on stop, so the conservative cancel has nothing to
+        // cancel and throws `unknownAlarm`, as the real system does.
+        let fake = UnreadableListScheduler(base: base, failsReads: [2])
+        let scheduler = AlarmScheduler(store: store, system: fake, strings: { .english }, snoozeMinutes: { 9 })
+
+        await #expect(throws: AlarmScheduler.Failure.failed) {
+            try await scheduler.delete(id: id)
+        }
+        #expect(systemCalls(base) == ["stop", "cancel"], "stop, then the conservative cancel — it must be attempted")
+        #expect(store.alarm(id: id) != nil, "the record stays: the cancel could not be confirmed")
+        #expect(scheduler.lastFailure == .failed)
+    }
+
     @Test("a cancel that throws keeps the local record and throws failed (unchanged behaviour)")
     func cancelFailureKeepsRecord() async throws {
         let id = UUID()
