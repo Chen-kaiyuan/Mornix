@@ -98,7 +98,7 @@ Mornix（中文名「简醒」）是一款 iOS 闹钟 App。原生 SwiftUI，无
 
 这个规矩来自原型阶段：每轮修复都因为「只验证改动的点」而引出新问题，前后五轮。App 阶段必须避免重演。
 
-- **维度**：页面 × 语言（zh/en）× 时间制式（12h/24h）× 主题（浅/深）× 宽度（iPhone SE 320 / 标准 393 / Pro Max 440）
+- **维度**：页面 × 语言（zh-Hans / zh-Hant / en）× 时间制式（12h/24h）× 主题（浅/深）× 宽度（iPhone SE 320 / 标准 393 / Pro Max 440）
 - **必须覆盖的已知高风险组合**：英文 + 12 小时制（最宽）；长城市名（San Francisco）；中文 12 小时制（含「上午/下午」字符）
 - **断言要查计算后的实际布局**（是否截断、是否溢出、触控目标 ≥ 44×44、对比度），不能只查「用了哪个样式名」
 - 发现的问题**一轮全修**，修完重跑整个矩阵。不允许「修一个、漏一个」
@@ -188,7 +188,7 @@ docs/reports/    每个里程碑的自评报告
 4. 删除闹钟（红色危险确认弹层）
 5. 一次性闹钟「设为明天 / 重新选」确认
 6. `NextOccurrenceCalculator`：把 §2.1 的全部规则移植成纯 Swift 函数
-7. 设置页：语言（跟随系统/中文/英文）、时间制式（跟随系统/12/24）、外观（跟随系统/浅/深）、默认贪睡时长
+7. 设置页：语言（跟随系统/简体中文/繁體中文/English）、时间制式（跟随系统/12/24）、外观（跟随系统/浅/深）、默认贪睡时长
 
 **验收**
 - [ ] `nextOccurrence`、`repeatText`、一次性日期确认、`rangAt` 语义全部有单元测试覆盖，用例包括：已过期、已响、关闭、无星期、跨日、跨周、编辑不改写开关
@@ -367,6 +367,7 @@ M0 已做占位条。本里程碑把它做完整。
 **验收**
 - [x] 阶段 A 合并树两设备全量：SE / 18 Pro 各 **265 单元 + 83 UI**（M7 基线 262 / 81，+3 单元 +2 UI 均为阶段 A 新增的隐私政策测试），0 警告，0 重启；生成器重跑零改动；`project.pbxproj` 里 `DEVELOPMENT_TEAM` 0 命中。（2026-12-21 协调者在 `09020a7` 上亲跑；此前 agent 两轮同数字。）
 - [x] **`AlarmAuthorizationTests.streamUpdates` 已修稳**（`09020a7`）：自 M2 起它在全量并行跑时随机失败（M4–M7 各报告均有案，每轮审核都要多跑一遍证明是旧问题）。根因是测试用「墙钟轮询 5 秒」等一次 `@MainActor` 异步写入，机器忙时主执行器排队超过 5 秒（实测 6.4–7.4 秒）。现改为 `withObservationTracking` 事件回调 + 60 秒兜底（`MornixTests/AlarmAuthorizationTests.swift` 的 `armNextWrite`），**产品代码未动**。新基线：两台全量必须 `265 passed` / `Executed 83, with 0 failures`，**不再接受「已知偶发」**。
+- [ ] **待修（用户 2026-12-21 裁定：稍后处理，不阻塞繁体分支合并）**：`ShareUITests.testSettingsRowOpensTheSystemShareSheetAndItCanBeDismissed` 在 SE 全量（M8-C1 分支 `fff3c49`，第 85/91 条位置）失败 1 次，`ShareUITests.swift:45` 等「系统分享面板关闭」5 秒超时；同一台 SE 单独重跑 16 次（3 次单跑 + 10 次 `-test-iterations` + 整套 3 轮）全过，18 Pro 全量过。该测试走英文界面，本分支未改 `ShareUITests.swift` 与分享产品代码。系统面板在独立进程里，5 秒窗口偏紧。修法 = 放宽到 15 秒 + 关闭点按重试，只改测试；修前另开分支，修后从本条移除。
 - [ ] 阶段 B 第 7 项截图：Mornix 与 MornixWidgets 两个 target 签名状态绿色、无黄色警告
 - [ ] M2 真机验收 15 项，每项有录屏；任何一项失败 → 记入报告，**不合并**
 - [ ] 真机 VoiceOver 录屏；Accessibility Inspector 零警告截图
