@@ -355,7 +355,7 @@ M0 已做占位条。本里程碑把它做完整。
 10. Accessibility Inspector 跑全部页面，零警告（截图）——协调者可用电脑操控工具操作 Xcode 完成
 
 *阶段 C — 商店素材*
-11. 商店截图两套（6.7" 与 6.5"；简中 + 英文），来源 = 阶段 A 第 5 项的脚本。至少一张灵动岛机型
+11. 商店截图（简中 + 英文），来源 = 阶段 A 第 5 项的脚本。**Apple 2026 规格只要求一档：iPhone with Dynamic Island (medium display)，接受 1179×2556 或 1206×2622 竖屏**（iPhone 18 Pro 模拟器的截图正好是 1206×2622）。6.9" 大屏档（1320×2868）可选，不传时 App Store Connect 自动缩放。截图不得含 alpha 通道。规格原文：https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
 12. 文案（简中 + 英文）：名称（简醒 / Mornix）、副标题、描述、关键词、推广文本、支持 URL、隐私政策 URL、营销 URL（可空）
 13. 隐私政策页：**独立公开仓库 `Chen-kaiyuan/mornix-privacy` + GitHub Pages（用户 2026-12-21 选 A）**；`index.html` 已写好（中英双语、自包含），**6 个 `{{...}}` 占位符待填**（生效日期 / 开发者姓名 / 联系邮箱 × 中英）。**占位符清零之前不要开 Pages**。草稿在工作区 `Mornix-隐私政策-草稿.md`
 
@@ -370,7 +370,7 @@ M0 已做占位条。本里程碑把它做完整。
 - [ ] M2 真机验收 15 项，每项有录屏；任何一项失败 → 记入报告，**不合并**
 - [ ] 真机 VoiceOver 录屏；Accessibility Inspector 零警告截图
 - [ ] `AppIcon.appiconset` 里有 1024 图；重跑图标脚本后产物逐字节不变；图标在主屏幕、设置页、搜索页三处目检（深浅背景各一）
-- [ ] 商店截图：两套尺寸 × 两语言，无截断、无占位符、灵动岛机型至少一张
+- [ ] 商店截图：必需档（1206×2622）× 两语言，每张实测像素尺寸相符、无 alpha 通道、无截断、无占位符；6.9" 可选档有则注明、无则写「未拍」
 - [ ] 文案：中英文各一份，无「TODO」、无占位 URL
 - [ ] 设置页有「隐私政策」行（identifier `mx.settings.privacy`），点开是隐私政策页；`mornix-privacy/index.html` 里 `{{` 0 命中；隐私政策 URL 可公开访问（无痕窗口验证），App 内与商店页都能点进去
 - [ ] TestFlight 构建可安装到真机并运行
