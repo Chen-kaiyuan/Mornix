@@ -266,6 +266,28 @@
         }
       }
     },
+    "app.name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornix"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "简醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簡醒"
+          }
+        }
+      }
+    },
     "clock.add": {
       "localizations": {
         "en": {
@@ -1487,13 +1509,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "MORNIX"
+            "value": "简醒"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "MORNIX"
+            "value": "簡醒"
           }
         }
       }
@@ -2026,28 +2048,6 @@
         }
       }
     },
-    "settings.note": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No ads on Settings"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设置页不展示广告"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "設定頁不顯示廣告"
-          }
-        }
-      }
-    },
     "settings.permission": {
       "localizations": {
         "en": {
@@ -2207,19 +2207,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Share Mornix"
+            "value": "Share %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "分享 Mornix"
+            "value": "分享%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "分享 Mornix"
+            "value": "分享%@"
           }
         }
       }
@@ -2273,19 +2273,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mornix — alarms, world clock and stopwatch"
+            "value": "%@ — alarms, world clock and stopwatch"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mornix — 闹钟、世界时钟与秒表"
+            "value": "%@ — 闹钟、世界时钟与秒表"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mornix — 鬧鐘、世界時鐘與秒錶"
+            "value": "%@ — 鬧鐘、世界時鐘與秒錶"
           }
         }
       }
@@ -2295,19 +2295,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mornix"
+            "value": "%@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mornix"
+            "value": "%@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mornix"
+            "value": "%@"
           }
         }
       }

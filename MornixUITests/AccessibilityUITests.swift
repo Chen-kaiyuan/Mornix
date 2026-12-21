@@ -252,7 +252,7 @@ final class AccessibilityUITests: XCTestCase {
         // reachable by scrolling — except the stopwatch's lap table, which is
         // recorded in the report's layout obligations.
         Suppression(name: .contrastCovered, type: .contrast, description: nil,
-                    identifiers: ["mx.alarm.time", "mx.alarm.label", "mx.alarm.toggle", "mx.settings.note",
+                    identifiers: ["mx.alarm.time", "mx.alarm.label", "mx.alarm.toggle",
                                   "mx.clock.cityMeta", "mx.clock.cityOffset", "mx.stopwatch.lapRow"],
                     matches: { !$0.isHittable },
                     reason: "Covered by the ad banner or the tab bar (not hittable); the audit measures the banner's pixels."),
@@ -293,7 +293,7 @@ final class AccessibilityUITests: XCTestCase {
         // text's actual size.
         Suppression(name: .contrastMeasured, type: .contrast, description: nil,
                     identifiers: ["mx.confirm.ok", "mx.confirm.cancel", "mx.confirm.message", "mx.confirm.title",
-                                  "mx.settings.note", "mx.clock.cityOffset", "mx.clock.cityMeta",
+                                  "mx.clock.cityOffset", "mx.clock.cityMeta",
                                   "mx.alarm.time", "mx.alarm.label", "mx.stopwatch.lapRow", "mx.stopwatch.reset"],
                     matches: { $0.isHittable },
                     reason: "Measured on the pixels: stroke core against the background is ≥ 4.5:1 (contrast-measured.tsv)."),

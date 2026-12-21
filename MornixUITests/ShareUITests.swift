@@ -13,13 +13,17 @@ final class ShareUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// `lang`: `en` / `zh` / `zh-Hant` — the app's language setting, with the
+    /// device language and locale to match.
     private func launch(tab: String, seed: String, lang: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
+        let appleLanguage = ["zh": "zh-Hans", "zh-Hant": "zh-Hant"][lang] ?? "en"
+        let appleLocale = ["zh": "zh_CN", "zh-Hant": "zh_HK"][lang] ?? "en_US"
         app.launchArguments = [
             "-mxTab", tab, "-mxLang", lang, "-mxHourCycle", "24",
             "-mxNow", "2026-12-19T02:00:00Z", "-mxSeed", seed,
-            "-AppleLanguages", "(\(lang == "zh" ? "zh-Hans" : "en"))",
-            "-AppleLocale", lang == "zh" ? "zh_CN" : "en_US",
+            "-AppleLanguages", "(\(appleLanguage))",
+            "-AppleLocale", appleLocale,
         ]
         app.launch()
         return app
@@ -68,6 +72,28 @@ final class ShareUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 201, dy: 110)).tap()
         waitUntil("the share sheet to close") { !sheet.exists }
         waitUntil("the Settings row to be tappable again") { row.isHittable }
+    }
+
+    // MARK: - 1a. Settings: the share row's name follows the language (M9-B)
+
+    /// M9-B: the row reads the app's name in the app's language — `Mornix`
+    /// in English, the Chinese name in both Chinese languages (the user's
+    /// ruling of 2026-12-22: not a two-name "简醒 Mornix").
+    func testSettingsShareRowNamesTheAppInEachLanguage() throws {
+        for (lang, title) in [("en", "Share Mornix"), ("zh", "分享简醒"), ("zh-Hant", "分享簡醒")] {
+            let app = launch(tab: "settings", seed: "neutral", lang: lang)
+            let row = waitFor(app, "mx.settings.share")
+            XCTAssertEqual(row.label, title, "wrong title in \(lang)")
+        }
+    }
+
+    /// M9-B: the "no ads on Settings" closing note is gone — the user asked
+    /// for it to be removed (2026-12-21, item 4). The share row above it is
+    /// still there, which proves the right line was deleted and not the page.
+    func testSettingsPageHasNoAdsNote() throws {
+        let app = launch(tab: "settings", seed: "neutral")
+        waitFor(app, "mx.settings.share")
+        XCTAssertFalse(element(app, "mx.settings.note").exists, "the ads note is still on the Settings page")
     }
 
     // MARK: - 1b. Settings: "Privacy Policy" and the ICP placeholder (M8 stage A)

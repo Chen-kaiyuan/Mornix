@@ -72,7 +72,7 @@ struct ShareCardTextTests {
             let text = ShareCardText.worldClock(rows: Self.defaultRows(cycle: cycle, language: .zhHans), language: .zhHans)
             let lines = text.components(separatedBy: "\n")
             #expect(lines.count == 5, "\(cycle): \(lines.count) lines")
-            #expect(lines[0] == "Mornix · 世界时钟")
+            #expect(lines[0] == "简醒 · 世界时钟")
             #expect(lines[1].hasPrefix("北京  "))
             #expect(lines[2].hasPrefix("悉尼  "))
             #expect(lines[4].hasPrefix("伦敦  "))
@@ -85,7 +85,19 @@ struct ShareCardTextTests {
     @Test("world clock: an empty list is the brand line only")
     func worldClockEmpty() {
         for language in [MxAppLanguage.en, .zhHans] {
-            #expect(ShareCardText.worldClock(rows: [], language: language) == "Mornix · \(language.string("share.kind.clock", in: .main))")
+            #expect(ShareCardText.worldClock(rows: [], language: language)
+                == "\(language.string("app.name", in: .main)) · \(language.string("share.kind.clock", in: .main))")
+        }
+    }
+
+    /// M9-B: the brand line names the app in the app's language. The three
+    /// expected names are written out here, not read from the table — a test
+    /// that read them from the table could not tell a wrong value.
+    @Test("the brand line carries the app's name in the app's language")
+    func brandLineNamesTheAppInEachLanguage() {
+        for (language, name) in [(MxAppLanguage.en, "Mornix"), (.zhHans, "简醒"), (.zhHant, "簡醒")] {
+            #expect(ShareCardText.worldClock(rows: [], language: language).hasPrefix(name + " · "),
+                    "\(language.rawValue): \(ShareCardText.worldClock(rows: [], language: language))")
         }
     }
 
@@ -98,7 +110,7 @@ struct ShareCardTextTests {
             let text = ShareCardText.worldClock(rows: Self.defaultRows(cycle: cycle, language: .zhHant), language: .zhHant)
             let lines = text.components(separatedBy: "\n")
             #expect(lines.count == 5, "\(cycle): \(lines.count) lines")
-            #expect(lines[0] == "Mornix · 世界時鐘")
+            #expect(lines[0] == "簡醒 · 世界時鐘")
             #expect(lines[1].hasPrefix("北京  "))
             #expect(lines[2].hasPrefix("雪梨  "), "Sydney is 雪梨 in the Hong Kong wording, not 悉尼")
             #expect(lines[4].hasPrefix("倫敦  "))
@@ -109,7 +121,7 @@ struct ShareCardTextTests {
         #expect(text.components(separatedBy: "\n")[4] == "倫敦  23:30 (GMT+1) 今天")
         // The Simplified text is untouched by the new language.
         let hans = ShareCardText.worldClock(rows: Self.defaultRows(cycle: .h24, language: .zhHans), language: .zhHans)
-        #expect(hans.components(separatedBy: "\n")[0] == "Mornix · 世界时钟")
+        #expect(hans.components(separatedBy: "\n")[0] == "简醒 · 世界时钟")
         #expect(hans.components(separatedBy: "\n")[2].hasPrefix("悉尼  "))
     }
 
@@ -118,13 +130,13 @@ struct ShareCardTextTests {
     @Test("stopwatch: zh-Hant reads 總計 and 分圈, and the overflow line counts 圈")
     func stopwatchTraditionalChinese() {
         #expect(ShareCardText.stopwatch(total: sec(30), laps: [], language: .zhHant)
-            == "Mornix · 秒錶\n總計 00:30.00")
+            == "簡醒 · 秒錶\n總計 00:30.00")
         let laps: [Stopwatch.Lap] = [
             .init(split: sec(30), total: sec(30)),
             .init(split: sec(15), total: sec(45)),
         ]
         #expect(ShareCardText.stopwatch(total: sec(45), laps: laps, language: .zhHant) == """
-            Mornix · 秒錶
+            簡醒 · 秒錶
             總計 00:45.00
             1  分圈 00:30.00  總計 00:30.00
             2  分圈 00:15.00  總計 00:45.00
@@ -152,7 +164,7 @@ struct ShareCardTextTests {
         #expect(ShareCardText.stopwatch(total: sec(30), laps: [], language: .en)
             == "Mornix · Stopwatch\nTotal 00:30.00")
         #expect(ShareCardText.stopwatch(total: sec(30), laps: [], language: .zhHans)
-            == "Mornix · 秒表\n累计 00:30.00")
+            == "简醒 · 秒表\n累计 00:30.00")
     }
 
     @Test("stopwatch: three laps, each numbered from 1 and with its split and total")
@@ -170,7 +182,7 @@ struct ShareCardTextTests {
             3  Lap 00:55.00  Total 01:40.00
             """)
         #expect(ShareCardText.stopwatch(total: sec(100), laps: laps, language: .zhHans) == """
-            Mornix · 秒表
+            简醒 · 秒表
             累计 01:40.00
             1  计次 00:30.00  累计 00:30.00
             2  计次 00:15.00  累计 00:45.00
@@ -344,7 +356,7 @@ struct ShareCardTests {
     private static let keys = [
         "share.title", "share.action", "share.copyText", "share.clock.title", "share.stopwatch.title",
         "share.kind.clock", "share.kind.stopwatch", "share.moreLaps", "share.app.subject", "share.app.message",
-        "settings.share", "clock.share", "toast.copied", "sw.share",
+        "settings.share", "clock.share", "toast.copied", "sw.share", "app.name",
     ]
 
     @Test("every key the share feature uses exists, non-empty, in en, zh-Hans and zh-Hant")
@@ -366,6 +378,49 @@ struct ShareCardTests {
         #expect(hant["share.copyText"] == "複製文字")
         #expect(hant["share.stopwatch.title"] == "秒錶成績")
         #expect(hant["sw.share"] == "分享成績")
+    }
+
+    /// M9-B: the one key the four brand places read from. The user's ruling,
+    /// written out: the Chinese name in the two Chinese languages, `Mornix`
+    /// in English — not a two-name "简醒 Mornix".
+    @Test("app.name is Mornix / 简醒 / 簡醒")
+    func appNameIsTheRuledName() throws {
+        func table(_ language: String) throws -> [String: String] {
+            let path = try #require(Bundle.main.path(forResource: "Localizable", ofType: "strings",
+                                                     inDirectory: nil, forLocalization: language))
+            return try #require(NSDictionary(contentsOfFile: path) as? [String: String])
+        }
+        #expect(try table("en")["app.name"] == "Mornix")
+        #expect(try table("zh-Hans")["app.name"] == "简醒")
+        #expect(try table("zh-Hant")["app.name"] == "簡醒")
+    }
+
+    /// M9-B: the Settings share row's three strings are formats, each with
+    /// exactly one `%@` for the app's name, so the name is filled in by code
+    /// from `app.name` in the app's language — never hard-coded in a
+    /// translation again. `settings.share` in English must still read
+    /// "Share Mornix" once formatted.
+    @Test("the Settings share row's three strings carry exactly one %@ and name the app")
+    func settingsShareStringsCarryOnePlaceholderAndNameTheApp() throws {
+        func table(_ language: String) throws -> [String: String] {
+            let path = try #require(Bundle.main.path(forResource: "Localizable", ofType: "strings",
+                                                     inDirectory: nil, forLocalization: language))
+            return try #require(NSDictionary(contentsOfFile: path) as? [String: String])
+        }
+        let keys = ["share.app.subject", "share.app.message", "settings.share"]
+        for language in ["en", "zh-Hans", "zh-Hant"] {
+            let strings = try table(language)
+            let name = try #require(strings["app.name"], "\(language): missing \"app.name\"")
+            for key in keys {
+                let format = try #require(strings[key], "\(language): missing \"\(key)\"")
+                #expect(format.components(separatedBy: "%@").count - 1 == 1, "\(language) \(key): \(format)")
+                let formatted = String(format: format, "X")
+                #expect(formatted.components(separatedBy: "X").count - 1 == 1, "\(language) \(key): \(formatted)")
+            }
+            // The row, formatted with the table's own name, in each language.
+            #expect(String(format: try #require(strings["settings.share"]), name)
+                == ["en": "Share Mornix", "zh-Hans": "分享简醒", "zh-Hant": "分享簡醒"][language], "\(language)")
+        }
     }
 
     @Test("the App Store link is the placeholder, an https URL")
