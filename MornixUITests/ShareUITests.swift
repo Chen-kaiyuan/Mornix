@@ -70,6 +70,45 @@ final class ShareUITests: XCTestCase {
         waitUntil("the Settings row to be tappable again") { row.isHittable }
     }
 
+    // MARK: - 1b. Settings: "Privacy Policy" and the ICP placeholder (M8 stage A)
+
+    /// The privacy row exists in both languages, sits under "Share Mornix",
+    /// is a real link (its label is the row's title) and is tappable.
+    func testSettingsPrivacyRowExistsInBothLanguagesAndIsHittable() throws {
+        for (lang, title) in [("en", "Privacy Policy"), ("zh", "隐私政策")] {
+            let app = launch(tab: "settings", seed: "neutral", lang: lang)
+            let privacy = waitFor(app, "mx.settings.privacy")
+            XCTAssertEqual(privacy.label, title, "wrong title in \(lang)")
+
+            let share = waitFor(app, "mx.settings.share")
+            // It is the row AFTER "Share Mornix", inside the same card.
+            XCTAssertGreaterThan(privacy.frame.minY, share.frame.maxY, "privacy is not below Share in \(lang)")
+            // Same row metrics as the share row: ≥ 44pt touch target.
+            XCTAssertEqual(privacy.frame.height, share.frame.height, accuracy: 0.5, "row height differs from Share in \(lang)")
+            XCTAssertGreaterThanOrEqual(privacy.frame.width, 44)
+            XCTAssertTrue(privacy.isHittable, "privacy row not hittable in \(lang)")
+
+            // The ICP number is an empty string for now, so the row is absent.
+            XCTAssertFalse(element(app, "mx.settings.icp").exists, "ICP row shown although the value is empty in \(lang)")
+        }
+    }
+
+    /// Tapping the row hands the URL to the system. The page opens in Safari
+    /// (another process), so this only asserts the tap is accepted without
+    /// taking the app down and that the row is still there afterwards; the
+    /// destination itself is checked by the unit test on `MxLinks`.
+    func testSettingsPrivacyRowTapsWithoutCrashing() throws {
+        let app = launch(tab: "settings", seed: "neutral")
+        let privacy = waitFor(app, "mx.settings.privacy")
+        privacy.tap()
+        // Give the system a moment to open the link, then bring the app back.
+        sleep(2)
+        app.activate()
+        XCTAssertTrue(privacy.waitForExistence(timeout: 10), "the Settings page is gone after tapping the privacy link")
+        XCTAssertEqual(privacy.label, "Privacy Policy")
+        XCTAssertTrue(app.state == .runningForeground, "app is not foreground after activate()")
+    }
+
     // MARK: - 2. World clock: the preview sheet and "Copy text" (brief §5)
 
     func testWorldClockShareOpensThePreviewAndCopyTextShowsTheToast() throws {

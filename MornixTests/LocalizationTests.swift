@@ -63,6 +63,28 @@ struct LocalizationTests {
         #expect(try table("zh-Hans", "Localizable")["ad.label"] == "广告")
     }
 
+    /// M8 stage A: the Settings row's title in both languages.
+    @Test("the privacy policy row is titled Privacy Policy / 隐私政策")
+    func privacyPolicyTitle() throws {
+        #expect(try table("en", "Localizable")["settings.privacy"] == "Privacy Policy")
+        #expect(try table("zh-Hans", "Localizable")["settings.privacy"] == "隐私政策")
+    }
+
+    /// M8 stage A: the ICP filing number is an empty string on purpose until
+    /// mainland China ships. The Settings page hides the row while it is
+    /// empty, so this pins the *value*, not just the key's presence — and it
+    /// checks the runtime lookup returns an empty string rather than falling
+    /// back to the key, which is what `if !icp.isEmpty` relies on.
+    @Test("the ICP key resolves to an empty string, not to its key")
+    func icpIsEmpty() throws {
+        #expect(try table("en", "Localizable")["settings.icp"] == "")
+        #expect(try table("zh-Hans", "Localizable")["settings.icp"] == "")
+        for language in [MxAppLanguage.en, .zhHans] {
+            let resolved = language.string("settings.icp", in: .main)
+            #expect(resolved == "", "\(language.rawValue): settings.icp resolved to \(resolved.debugDescription), not \"\"")
+        }
+    }
+
     @Test("InfoPlist carries NSAlarmKitUsageDescription and CFBundleDisplayName in both languages")
     func infoPlist() throws {
         for lang in Self.languages {

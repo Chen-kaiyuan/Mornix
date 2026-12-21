@@ -250,6 +250,8 @@
 		666E0E249799A0574584E2EA /* m6-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m6-report.md"; sourceTree = "<group>"; };
 		5DB83EE77EBA106D427D16B2 /* m7a-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m7a-report.md"; sourceTree = "<group>"; };
 		AEA769EFCF7B6608D5B5BF9F /* m7b-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m7b-report.md"; sourceTree = "<group>"; };
+		B18B4384BB8955B60F673112 /* m8a-flake-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m8a-flake-report.md"; sourceTree = "<group>"; };
+		5E2C3E59711BBE9149D7D15E /* m8a-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m8a-report.md"; sourceTree = "<group>"; };
 		D64BF4E0FA9C9376DCE272FF /* capture-m1-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m1-matrix.sh"; sourceTree = "<group>"; };
 		5DE0B831AB01B0861E19EC9E /* capture-m2-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m2-matrix.sh"; sourceTree = "<group>"; };
 		897BC826E2210F4DA2E90433 /* capture-m3-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m3-matrix.sh"; sourceTree = "<group>"; };
@@ -258,6 +260,7 @@
 		1BBCDC914E184EB755C632AF /* capture-m6-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m6-matrix.sh"; sourceTree = "<group>"; };
 		7C3B30BC417DE1386F7D0A4B /* capture-m7b-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m7b-matrix.sh"; sourceTree = "<group>"; };
 		813E045A14DD97B6309D0F30 /* capture-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-matrix.sh"; sourceTree = "<group>"; };
+		7FD4F54074B9ADAAFAB6FA5A /* capture-store-shots.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-store-shots.sh"; sourceTree = "<group>"; };
 		B0C7FD2D047959B9581713F3 /* check-m1-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m1-screenshots.py"; sourceTree = "<group>"; };
 		7FDA785F6B7FEF7AD1417AB5 /* check-m2-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m2-screenshots.py"; sourceTree = "<group>"; };
 		8E7D7F5CA3DDF72C1B864CC2 /* check-m3-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m3-screenshots.py"; sourceTree = "<group>"; };
@@ -266,6 +269,7 @@
 		5B37EFED4CE09A8A3DC2621F /* check-m6-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m6-screenshots.py"; sourceTree = "<group>"; };
 		54814CCEB4B75F9206507BA2 /* check-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-screenshots.py"; sourceTree = "<group>"; };
 		0B841643394A63C6ABEF2B76 /* check-tokens.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-tokens.py"; sourceTree = "<group>"; };
+		13EF3F6AAF490267D2FF8DC1 /* gen-app-icon.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-app-icon.py"; sourceTree = "<group>"; };
 		1E9C5652896DA241B9304B2E /* gen-project.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-project.py"; sourceTree = "<group>"; };
 		4810C75C9685036E2EE1374A /* gen-strings.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-strings.py"; sourceTree = "<group>"; };
 		DD9531534585798AB2EB8D50 /* whose-app.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "whose-app.sh"; sourceTree = "<group>"; };
@@ -616,6 +620,8 @@
 				666E0E249799A0574584E2EA /* m6-report.md */,
 				5DB83EE77EBA106D427D16B2 /* m7a-report.md */,
 				AEA769EFCF7B6608D5B5BF9F /* m7b-report.md */,
+				B18B4384BB8955B60F673112 /* m8a-flake-report.md */,
+				5E2C3E59711BBE9149D7D15E /* m8a-report.md */,
 
 			);
 			name = "reports";
@@ -633,6 +639,7 @@
 				1BBCDC914E184EB755C632AF /* capture-m6-matrix.sh */,
 				7C3B30BC417DE1386F7D0A4B /* capture-m7b-matrix.sh */,
 				813E045A14DD97B6309D0F30 /* capture-matrix.sh */,
+				7FD4F54074B9ADAAFAB6FA5A /* capture-store-shots.sh */,
 				B0C7FD2D047959B9581713F3 /* check-m1-screenshots.py */,
 				7FDA785F6B7FEF7AD1417AB5 /* check-m2-screenshots.py */,
 				8E7D7F5CA3DDF72C1B864CC2 /* check-m3-screenshots.py */,
@@ -641,6 +648,7 @@
 				5B37EFED4CE09A8A3DC2621F /* check-m6-screenshots.py */,
 				54814CCEB4B75F9206507BA2 /* check-screenshots.py */,
 				0B841643394A63C6ABEF2B76 /* check-tokens.py */,
+				13EF3F6AAF490267D2FF8DC1 /* gen-app-icon.py */,
 				1E9C5652896DA241B9304B2E /* gen-project.py */,
 				4810C75C9685036E2EE1374A /* gen-strings.py */,
 				DD9531534585798AB2EB8D50 /* whose-app.sh */,

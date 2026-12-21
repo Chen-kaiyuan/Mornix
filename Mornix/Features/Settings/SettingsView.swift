@@ -20,6 +20,8 @@ struct SettingsView: View {
                     permissionRow
                     MxSettingsDivider()
                     shareMornixRow
+                    MxSettingsDivider()
+                    privacyPolicyRow
                 }
                 group("settings.group.alarm") {
                     snoozeRow
@@ -36,6 +38,16 @@ struct SettingsView: View {
                     .mxScaledType("caption")
                     .foregroundStyle(Color.mxInk3)
                     .accessibilityIdentifier("mx.settings.note")
+                // ICP filing number for mainland China (M8 stage A). The key is
+                // an empty string until the number is issued; an empty value
+                // removes the row completely instead of leaving a blank line.
+                let icp = text.string("settings.icp")
+                if !icp.isEmpty {
+                    Text(verbatim: icp)
+                        .mxScaledType("caption")
+                        .foregroundStyle(Color.mxInk3)
+                        .accessibilityIdentifier("mx.settings.icp")
+                }
             }
         }
     }
@@ -145,6 +157,32 @@ struct SettingsView: View {
         }
         .buttonStyle(MxPressButtonStyle())
         .accessibilityIdentifier("mx.settings.share")
+    }
+
+    /// "Privacy Policy" (M8 stage A): App Store review requires the policy to
+    /// be reachable from inside the app. Styled exactly like `shareMornixRow`
+    /// above it, but it is a `Link` that opens the web page rather than a
+    /// `ShareLink`; the trailing `arrow.up.right` echoes the share row's
+    /// `square.and.arrow.up`.
+    private var privacyPolicyRow: some View {
+        Link(destination: MxLinks.privacyPolicy) {
+            HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                MxLocalizedText(key: "settings.privacy")
+                    .mxScaledType("body")
+                    .foregroundStyle(Color.mxAccentInk)
+                Spacer(minLength: MxSpacing.sp4)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.mxInk2)
+            }
+            // The other rows' metrics: min-height 52, padding 9 × 16.
+            .frame(minHeight: 34)
+            .padding(.vertical, 9)
+            .padding(.horizontal, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityIdentifier("mx.settings.privacy")
     }
 
     /// Language: Follow system / 简体中文 / English.

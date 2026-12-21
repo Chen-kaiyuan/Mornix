@@ -325,6 +325,15 @@ struct ShareCardTests {
         #expect(MxLinks.appStore.scheme == "https")
     }
 
+    /// M8 stage A: App Store review requires an in-app privacy policy. The URL
+    /// lives in `MxLinks` only, next to the store link.
+    @Test("the privacy policy link is the GitHub Pages URL, an https URL")
+    func privacyPolicyLink() {
+        #expect(MxLinks.privacyPolicy.absoluteString == "https://chen-kaiyuan.github.io/mornix-privacy/")
+        #expect(MxLinks.privacyPolicy.scheme == "https")
+        #expect(MxLinks.privacyPolicy.host == "chen-kaiyuan.github.io")
+    }
+
     // MARK: 5. Contrast
 
     private static let floor = 4.5

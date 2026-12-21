@@ -30,8 +30,9 @@ Mornix.app/PlugIns/MornixWidgets.appex (Xcode routes extension products into
 PlugIns automatically). With dstPath = "PlugIns" the product ends up nested at
 Mornix.app/PlugIns/PlugIns/MornixWidgets.appex, which the system ignores.
 
-`*.xcassets` is referenced as a single file reference.  Hidden files and
-`.gitkeep` placeholders are skipped.
+`*.xcassets` is referenced as a single file reference.  Hidden files,
+`.gitkeep` placeholders, Python bytecode (`__pycache__/`, `*.pyc`, `*.pyo`)
+and raster images (the screenshot matrices under docs/) are skipped.
 
 Object IDs are derived from a stable hash of the object's name, so the
 generated file is deterministic and diff-friendly across runs.
@@ -68,6 +69,15 @@ disabled (see the M0 report, deviation 1) it must contain:
 
 which lets Xcode's own Run / Test actions build without passing the flag on a
 command line.
+
+Do NOT give Release a base configuration that includes the same Local.xcconfig
+(M8 stage A, item 2 — evaluated and rejected). `#include?` is all-or-nothing:
+that file holds BOTH `DEVELOPMENT_TEAM` and `OTHER_SWIFT_FLAGS = $(inherited)
+-disable-sandbox`, so a `Config/Release.xcconfig` with the same include makes a
+Release (store) build compile with `-disable-sandbox` too. Verified with
+`xcodebuild -configuration Release -showBuildSettings -xcconfig <probe>`: both
+settings appear in Release. If Release ever needs the team id, use a SEPARATE
+local file that contains only DEVELOPMENT_TEAM.
 """
 
 import hashlib
@@ -159,15 +169,18 @@ def file_type(path):
 def scan_files(folder):
     """Return sorted repo-relative paths of all files under `folder`.
 
-    Hidden files, `.gitkeep` and raster images are skipped.  `*.xcassets` is
-    returned as a single entry and not descended into.
+    Hidden files, `.gitkeep`, Python bytecode (`__pycache__/`, `*.pyc`) and
+    raster images are skipped.  `*.xcassets` is returned as a single entry and
+    not descended into.
     """
     found = []
     base = os.path.join(REPO_ROOT, folder)
     if not os.path.isdir(base):
         return found
     for root, dirs, files in os.walk(base):
-        dirs.sort()
+        # Never descend into Python bytecode caches: they are per-machine
+        # artefacts (.gitignore excludes them) and must not become file refs.
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
         if os.path.basename(root).endswith(".xcassets"):
             found.append(os.path.relpath(root, REPO_ROOT))
             dirs[:] = []
@@ -176,7 +189,7 @@ def scan_files(folder):
             if f.startswith(".") or f == "Info.plist":
                 # Info.plist is consumed by INFOPLIST_FILE, never a resource.
                 continue
-            if os.path.splitext(f)[1].lower() in (".png", ".jpg", ".jpeg"):
+            if os.path.splitext(f)[1].lower() in (".png", ".jpg", ".jpeg", ".pyc", ".pyo"):
                 # Screenshot matrices under docs/ are report artefacts, not
                 # project files; listing them would bloat the project file.
                 continue

@@ -7,6 +7,10 @@ import UIKit
 enum MxLinks {
     // replace after App Store Connect creates the record
     static let appStore = URL(string: "https://apps.apple.com/app/id000000000")!
+    /// The privacy policy, served by GitHub Pages from the `mornix-privacy`
+    /// repository. App Store review requires it to be reachable in-app
+    /// (Settings → Privacy Policy) and on the store page.
+    static let privacyPolicy = URL(string: "https://chen-kaiyuan.github.io/mornix-privacy/")!
 }
 
 /// What kind of card is being shared. Carries the data the card and its text
