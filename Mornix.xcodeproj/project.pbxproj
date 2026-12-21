@@ -800,6 +800,7 @@
 				en,
 				Base,
 				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 9BA62AACF9AABB98774F6F65 /* <group> */;
 			productRefGroup = 5151B46607EBC8890D8DFCC2 /* Products */;

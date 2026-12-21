@@ -185,7 +185,7 @@ struct SettingsView: View {
         .accessibilityIdentifier("mx.settings.privacy")
     }
 
-    /// Language: Follow system / 简体中文 / English.
+    /// Language: Follow system / 简体中文 / 繁體中文 / English (M8-C1).
     private var languageRow: some View {
         MxSettingsMenuRow(
             titleKey: "settings.language",

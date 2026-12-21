@@ -15,6 +15,12 @@
             "state": "translated",
             "value": "Mornix 需要调度闹钟，才能在设定的时间响铃。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornix 需要編排鬧鐘，才能在設定的時間響鬧。"
+          }
         }
       }
     },
@@ -30,6 +36,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "简醒"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簡醒"
           }
         }
       }
