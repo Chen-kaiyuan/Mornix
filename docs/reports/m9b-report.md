@@ -213,3 +213,51 @@ defect: the ringing page's label reads "Wake up" in both Chinese screenshots —
   (`Share Mornix` / `分享简醒` / `分享簡醒`); the two brand words are `accessibilityHidden(true)` and so are not spoken.
 - **Live Activity / lock-screen ringing UI**: untouched by this PR (the widget carries strings resolved by the app; no brand
   word is in the metadata).
+
+## 10. Coordinator review
+
+The coordinator did not take §1–§9 on trust; each item below was re-done independently before the merge.
+
+**What was re-read and re-run**
+
+- `git status --porcelain` empty; `main..HEAD` = `f2c5ac3` (source) + `7ec4087` (this report, 8 PNGs, 2 registration lines
+  in `project.pbxproj`). `git diff --name-only f2c5ac3 7ec4087` contains **no file under a compiled target, no `.xcstrings`,
+  no scheme** — so the full run below on `7ec4087` tests the same compiled tree as `f2c5ac3`.
+- The source diff (`main..f2c5ac3`, 10 files, +162 / −71) was read line by line against the brief. It matches B1–B6.
+- `/tmp/m9b-se.xcresult` was re-read with `xcresulttool`, not copied from §1: **423 = 323 + 100, 421 / 0 / 2**; the five new
+  tests each `Passed`; the two expected failures are the M7 long-city-name gate and the `LiveAlarmKitUITests` gate; warnings with the
+  required pattern: none; `Restarting after unexpected exit`: 0. The log ends 04:07:45 and its DerivedData's `Build` directory was
+  created 03:31.
+- Generators, in two isolated `git archive` directories: `gen-strings.py` twice → `89c2ec5f37e7ab6f8890c36d0c9556cf` both times
+  (= the committed catalog); `gen-project.py` twice on the `f2c5ac3` tree → `f23031e21cc9b28e7f6500bdfa7ddc5f` both times (**the
+  `main` baseline** — the report did not exist yet), and twice on the `7ec4087` tree → `ee55c057710a41838163a169ca4c2429` both
+  times (= the committed project file). `DEVELOPMENT_TEAM` / `__pycache__` / `.pyc` in the committed `project.pbxproj`: 0.
+  The seven keys that matter were read out of the generated catalog: `app.name` = `Mornix` / `简醒` / `簡醒`, `ring.brand` =
+  `MORNIX` / `简醒` / `簡醒`, `settings.share` = `Share %@` / `分享%@` / `分享%@`, `settings.note` absent, `ring.noAds` kept.
+- All eight screenshots were opened and looked at. They show what §6 says: `Share Mornix` / `分享简醒` / `分享簡醒` whole on
+  the SE with no closing note under the third card; the card's brand word `MORNIX` (upper-case) / `简醒` / `簡醒` with no Latin
+  brand in a Chinese card; the ringing page's brand word `简醒` / `簡醒` with the `ring.noAds` line kept.
+
+**Ruling on §8 erratum 2 (`分享%@`, no space).** Accepted as implemented; the brief's table was the coordinator's typo. The
+brief's own §3 and the coordinator's message name `分享简醒` as the string the row must show, and the SE screenshot shows the
+four characters fit on one line at 375 pt. Nothing to change.
+
+**Coordinator's independent full run — 18 Pro** (`FFD01FF8-2717-4A8B-966B-54A687CC6B2B`, the device the SE run did not touch),
+tree `7ec4087`, fresh DerivedData `/tmp/m9b-18pro-dd` (`mkdir`, then `ls -la` → `total 0`), `pgrep -x xcodebuild` empty before
+the start; 04:15 → 04:51, `exit=0`, `** TEST SUCCEEDED **`, `/tmp/m9b-18pro.log`, `/tmp/m9b-18pro.xcresult`:
+
+```
+totalTestCount: 423   passedTests: 422   failedTests: 0   expectedFailures: 1   skippedTests: 0   result: Passed
+✔ Test run with 323 tests in 27 suites passed after 5.509 seconds.
+ Executed 100 tests, with 0 failures (0 unexpected) in 2133.358 (2133.570) seconds
+```
+
+- **423 = 323 unit + 100 UI, 422 passed / 0 failed / 1 expected failure**, 0 restarts. The one expected failure is the
+  `LiveAlarmKitUITests` simulator gate; `DynamicTypeUITests.testLongCityNameWrapsInsteadOfTruncating()` is a hard assertion on the
+  18 Pro (its gate is `app.frame.width <= 375`) and **passed** — which is why this device has one expected failure and the SE two.
+- The five new tests were read from the bundle's test tree: each `Passed` on this device too.
+  `ShareUITests.testSettingsRowOpensTheSystemShareSheetAndItCanBeDismissed` passed first time.
+- Compiler warnings in that build, with the required pattern: **1 line — the pre-existing `M8C1ZHTests.swift:152:9` one
+  (PR #12), nothing from this PR.**
+
+**Result: both devices green on the same tree. SE 423 / 421 / 0 / 2, 18 Pro 423 / 422 / 0 / 1.**
