@@ -1168,6 +1168,72 @@
         }
       }
     },
+    "permission.dialog.go": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往設定"
+          }
+        }
+      }
+    },
+    "permission.dialog.message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornix needs permission to ring alarms. Allow it in Settings, then come back and tap Save."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "简醒需要闹钟权限才能响铃。请到系统设置里允许，回来再点「保存」。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簡醒需要鬧鐘權限才能響鬧。請到系統設定裡允許，回來再點「儲存」。"
+          }
+        }
+      }
+    },
+    "permission.dialog.title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm permission is off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "闹钟权限未开启"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘權限未開啟"
+          }
+        }
+      }
+    },
     "pill.expired": {
       "localizations": {
         "en": {

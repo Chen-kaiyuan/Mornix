@@ -192,7 +192,14 @@ final class AlarmScheduler {
             }
         } else {
             do {
-                try system.cancel(id: id)
+                // The real system throws on `cancel` for an id it does not
+                // hold; an alarm it no longer has is already off there. A
+                // list that cannot be read is not evidence it is gone: the
+                // cancel is tried, as `delete` does.
+                let list = try? system.alarms()
+                if list == nil || list?.contains(where: { $0.id == id }) == true {
+                    try system.cancel(id: id)
+                }
             } catch {
                 store.setEnabled(true, id: id)
                 logger.error("cancel failed, switch rolled back to on: \(String(describing: error), privacy: .public)")
@@ -205,13 +212,32 @@ final class AlarmScheduler {
     /// Delete an alarm (AGENT-GUIDE §2.2 V5-7). When it is ringing the system
     /// is told to stop it first, then to cancel it, and only then is the local
     /// record removed — deleting locally first would strand a ringing alarm
-    /// the app could no longer match on next launch. If either system call
-    /// fails the local record stays and `.failed` is thrown.
+    /// the app could no longer match on next launch. If a system call fails
+    /// the local record stays and `.failed` is thrown. An alarm the system
+    /// does not hold is simply deleted locally: the real `AlarmManager`
+    /// throws on `cancel` for an id it does not own, and a one-shot alarm
+    /// that has run is removed by the system itself.
+    ///
+    /// A list that cannot be read (`nil`) is not evidence that the alarm is
+    /// gone: the cancel is tried, and its failure is what the caller sees.
+    ///
+    /// Whether the system still holds an alerting alarm *after* `stop` has
+    /// not been verified on a device, so the list is read again after the
+    /// stop rather than either way assumed.
     func delete(id: UUID) async throws {
-        let alerting = (try? system.alarms())?.contains { $0.id == id && $0.state == .alerting } ?? false
+        let list = try? system.alarms()
+        let systemAlarm = list?.first { $0.id == id }
         do {
-            if alerting { try system.stop(id: id) }
-            try system.cancel(id: id)
+            if systemAlarm?.state == .alerting {
+                try system.stop(id: id)
+                // stop 后系统是否仍持有该 id 未在真机验证：重新读，不假设任何一边。
+                let afterStop = try? system.alarms()
+                if afterStop?.contains(where: { $0.id == id }) != false { try system.cancel(id: id) }
+            } else if systemAlarm != nil || list == nil {
+                // 读失败按「系统可能有」处理：照旧 cancel，让它的失败来说话。
+                try system.cancel(id: id)
+            }
+            // 系统列表里确实没有（且读成功）→ 不调 cancel，直接删本地。
         } catch {
             logger.error("delete: system call failed, keeping the local record: \(String(describing: error), privacy: .public)")
             lastFailure = .failed

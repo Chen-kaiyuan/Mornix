@@ -414,8 +414,8 @@ struct LocalizationTests {
         let hant = try table("zh-Hant", "Localizable")
         let keys = Set(en.keys).union(hans.keys).union(hant.keys)
         // The table this milestone ships; a key count that moves is a table
-        // that moved.
-        #expect(keys.count == 140, "keys: \(keys.count)")
+        // that moved. 143 = 140 (M8) + the 3 permission-dialog keys (M9-A).
+        #expect(keys.count == 143, "keys: \(keys.count)")
         #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
                 "the three languages do not cover the same keys")
         let placeholder = try NSRegularExpression(pattern: "%[0-9]*(?:l|ll|h)?[d@fsuU]")

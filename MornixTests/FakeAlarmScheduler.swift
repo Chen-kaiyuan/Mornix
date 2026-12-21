@@ -26,6 +26,11 @@ enum FakeSystemError: Error {
 /// `(method, id)` in order, can be told per id to throw or succeed, and feeds
 /// `alarmUpdates` / `authorizationUpdates` by hand. It never touches
 /// `AlarmManager.shared`.
+///
+/// Like the real system (and `IsolatedAlarmScheduling`), it throws
+/// `IsolatedAlarmError.unknownAlarm` for `cancel` / `stop` / `pause` /
+/// `resume` / `countdown` on an id that is not in `alarmsList`: put the alarm
+/// in the list (or `schedule` it) first.
 @MainActor
 final class FakeAlarmScheduler: AlarmScheduling {
     /// One recorded call.
@@ -38,6 +43,12 @@ final class FakeAlarmScheduler: AlarmScheduling {
     /// The alarm list the fake answers `alarms()` with, and the stream's
     /// current snapshot.
     var alarmsList: [Alarm] = []
+    /// What `stop` does to the alarm. `false` (the default): the alarm stays
+    /// in `alarmsList` as `.scheduled` — the system still holds it. `true`:
+    /// `stop` removes it, as a system that drops an alarm once it is stopped
+    /// would. Which one the real system does has not been verified on a
+    /// device, so the scheduler must be right in both.
+    var stopRemovesFromSystem = false
     /// Which calls should throw, per id. A key of `nil` matches every id.
     private var failures: [String: [UUID?: FakeSystemError]] = [:]
 
@@ -88,6 +99,11 @@ final class FakeAlarmScheduler: AlarmScheduling {
         calls.append(Call(method: method, id: id))
     }
 
+    /// The real manager's refusal of an id it does not hold.
+    private func requireKnown(_ id: UUID) throws {
+        guard alarmsList.contains(where: { $0.id == id }) else { throw IsolatedAlarmError.unknownAlarm(id) }
+    }
+
     private func check(_ method: String, id: UUID?) throws {
         if let error = shouldFail(method, id: id) {
             switch error {
@@ -110,28 +126,38 @@ final class FakeAlarmScheduler: AlarmScheduling {
     func cancel(id: UUID) throws {
         note("cancel", id: id)
         try check("cancel", id: id)
+        try requireKnown(id)
         alarmsList.removeAll { $0.id == id }
     }
 
     func stop(id: UUID) throws {
         note("stop", id: id)
         try check("stop", id: id)
-        alarmsList.removeAll { $0.id == id }
+        try requireKnown(id)
+        if stopRemovesFromSystem {
+            alarmsList.removeAll { $0.id == id }
+        } else {
+            alarmsList.removeAll { $0.id == id }
+            alarmsList.append(FakeSystemAlarm.make(id: id, state: .scheduled))
+        }
     }
 
     func pause(id: UUID) throws {
         note("pause", id: id)
         try check("pause", id: id)
+        try requireKnown(id)
     }
 
     func resume(id: UUID) throws {
         note("resume", id: id)
         try check("resume", id: id)
+        try requireKnown(id)
     }
 
     func countdown(id: UUID) throws {
         note("countdown", id: id)
         try check("countdown", id: id)
+        try requireKnown(id)
     }
 
     func alarms() throws -> [Alarm] {

@@ -17,6 +17,7 @@ struct AlarmEditorView: View {
     @Environment(AlarmStore.self) private var store
     @Environment(AppSettings.self) private var settings
     @Environment(AlarmScheduler.self) private var scheduler
+    @Environment(AlarmAuthorization.self) private var authorization
     @Environment(ToastCenter.self) private var toast
     @Environment(\.mx) private var env
     @Environment(\.dismiss) private var dismiss
@@ -37,6 +38,9 @@ struct AlarmEditorView: View {
         /// "Set for tomorrow?" with the day it proposed.
         case tomorrow(CalendarDate)
         case delete
+        /// "Alarm permission is off": Save was refused because the alarm
+        /// permission is off, and the only way on is the Settings app.
+        case permissionDenied
     }
 
     init(mode: Mode) {
@@ -416,6 +420,7 @@ struct AlarmEditorView: View {
         switch dialog {
         case .tomorrow: "confirm.tomorrow.title"
         case .delete: "confirm.delete.title"
+        case .permissionDenied: "permission.dialog.title"
         }
     }
 
@@ -423,6 +428,7 @@ struct AlarmEditorView: View {
         switch dialog {
         case .tomorrow: "confirm.again"
         case .delete: "confirm.cancel"
+        case .permissionDenied: "confirm.cancel"
         }
     }
 
@@ -430,6 +436,7 @@ struct AlarmEditorView: View {
         switch dialog {
         case .tomorrow: "confirm.tomorrow"
         case .delete: "confirm.delete"
+        case .permissionDenied: "permission.dialog.go"
         }
     }
 
@@ -439,6 +446,8 @@ struct AlarmEditorView: View {
             String(format: text.string("confirm.tomorrow.message"), text.time(hour, minute))
         case .delete:
             text.string("confirm.delete.message")
+        case .permissionDenied:
+            text.string("permission.dialog.message")
         }
     }
 
@@ -455,6 +464,11 @@ struct AlarmEditorView: View {
             if case .edit(let alarm) = mode {
                 remove(alarm.id)
             }
+        case .permissionDenied:
+            // Either way the editor stays: the user comes back from Settings
+            // with the draft still here, and taps Save again.
+            guard confirmed else { return }
+            authorization.openSystemSettings()
         }
     }
 
@@ -475,6 +489,11 @@ struct AlarmEditorView: View {
     /// draft — and the toast says which failure it was (the scheduler has
     /// already rolled the local write back). The first enabled alarm saved
     /// is when the permission is asked for (brief §5).
+    ///
+    /// The permission being off is the one failure that gets a dialog, not a
+    /// toast: a 2-second toast did not tell the user that Settings is where
+    /// the fix is. The dialog's confirm button opens Settings; the editor
+    /// stays open so the draft survives the round trip.
     private func persist(_ draft: AlarmDraft, id: UUID) {
         Task { @MainActor in
             do {
@@ -486,6 +505,10 @@ struct AlarmEditorView: View {
             } catch {
                 let key = scheduler.lastFailure?.messageKey ?? AlarmScheduler.Failure.failed.messageKey
                 scheduler.acknowledgeFailure()
+                if key == AlarmScheduler.Failure.permissionDenied.messageKey {
+                    confirm = .permissionDenied
+                    return
+                }
                 // `limitReached` keeps the record, switched off: the edit is
                 // saved, so the sheet closes on it.
                 if key == AlarmScheduler.Failure.limitReached.messageKey { dismiss() }
