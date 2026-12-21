@@ -1,5 +1,6 @@
 import AlarmKit
 import Foundation
+import Observation
 import Testing
 @testable import Mornix
 
@@ -8,22 +9,47 @@ import Testing
 @MainActor
 @Suite("AlarmAuthorization")
 struct AlarmAuthorizationTests {
-    /// Poll `condition` on the main actor until it holds, or give up.
+    /// Arm a one-shot signal for the next write of `keyPath` on `object`.
     ///
-    /// The wait must actually give up the main actor: the listener that
-    /// applies a pushed authorization is a `@MainActor` task (see
-    /// `AlarmAuthorization.start()`), and this suite is `@MainActor` too, so
-    /// a `Task.yield()` loop only hands it the gaps between iterations. Under
-    /// the full suite's load that lost the race two runs in six (M4 review).
-    /// A short sleep suspends this task outright, so the listener runs.
-    private func waitUntil(timeout: TimeInterval = 5, _ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(10))
+    /// Synchronous on purpose: the tracker must be armed *before* the write is
+    /// triggered, because `withObservationTracking` only reports writes made
+    /// after it is armed. The caller then triggers the write and only then
+    /// reads the stream's first element — `true` for the write, or `false` when
+    /// `timeout` passed without one.
+    ///
+    /// This waits for the event, not for a wall-clock span. `AlarmAuthorization`
+    /// is `@Observable`, so `onChange` runs once, synchronously, from inside the
+    /// assignment. A poll with a deadline cannot work here: the listener that
+    /// applies a pushed authorization is a `@MainActor` task and so is this
+    /// suite, and under the full parallel run the main actor was held for longer
+    /// than any reasonable deadline (in the M8a run every unit test reported
+    /// 5.58 s, and the 5 s poll timed out).
+    ///
+    /// The signal is yielded to straight from `onChange`, off the main actor —
+    /// hopping to the main actor to resume would queue the wake-up behind the
+    /// very work the test is waiting out. `yield` is thread-safe and the caller
+    /// reads one element, so the timeout task and `onChange` cannot race.
+    ///
+    /// `timeout` is only a safety net, for a product that never writes the
+    /// property at all; it is far longer than any real queueing delay.
+    private func armNextWrite<T: Observable, V>(
+        of keyPath: KeyPath<T, V>, on object: T, timeout: TimeInterval = 60
+    ) -> AsyncStream<Bool> {
+        let (signal, source) = AsyncStream<Bool>.makeStream()
+        // Detached: the safety net must not queue behind the main actor either.
+        let arm = Task.detached {
+            try? await Task.sleep(for: .seconds(timeout))
+            source.yield(false)
+            source.finish()
         }
-        return condition()
+        withObservationTracking { _ = object[keyPath: keyPath] } onChange: {
+            arm.cancel()
+            source.yield(true)
+            source.finish()
+        }
+        return signal
     }
+
     @Test("the three SDK states map one to one")
     func statusMapping() {
         #expect(AlarmAuthorization.Status(.notDetermined) == .notDetermined)
@@ -84,11 +110,15 @@ struct AlarmAuthorizationTests {
         let auth = AlarmAuthorization(system: fake)
         auth.start()
 
+        // Arm before the yield: the listener runs as its own task and may apply
+        // the push before this test gets another turn on the main actor.
+        let write = armNextWrite(of: \.state, on: auth)
         fake.yieldAuthorization(.authorized)
-        // The listener runs as its own task; wait for it rather than hoping
-        // two yields are enough (they are not, under the full suite's load).
-        let settled = await waitUntil { auth.state == .authorized }
-        #expect(settled, "the pushed authorization did not reach the state")
+        var signal = write.makeAsyncIterator()
+        // `Bool??`: the outer `nil` is a finished stream, the inner `false` the timeout.
+        let written = await signal.next()
+        #expect(written == .some(true), "the pushed authorization was never written to the state")
+        #expect(auth.state == .authorized, "the pushed authorization did not reach the state")
     }
 
     @Test("a request that succeeds moves the state")
