@@ -346,7 +346,7 @@ M0 已做占位条。本里程碑把它做完整。
 3. App 内「设置 → 隐私政策」链接与备案编号展示位（App Store 审核要求 App 内可访问隐私政策；备案编号为大陆上架用，先留空字符串 + 本地化键，空则不显示该行）。位置：`SettingsView.swift` 权限组里「分享简醒」行之后，样式沿用现有行（`MxSettingsDivider` 分隔，accessibility identifier `mx.settings.privacy`）。URL 指向 `https://chen-kaiyuan.github.io/mornix-privacy/`，用 `MxLinks` 统一管理
 4. 替换 `ShareCard.swift:9` 的 App Store 占位链接 `id000000000` —— 需要先有 App Store Connect 的 App 记录（见阶段 D），**阶段 A 只把它收进 `MxLinks.appStore` 一处，不填真实值**
 5. 写一个 `scripts/capture-store-shots.sh`，只拍商店需要的组合（复用各矩阵脚本的启动参数）
-6. **App 图标（方案 ⑤）落到 `AppIcon.appiconset`**：珊瑚底 `#C9501F` + 白色 `6:30`，Light 字重数字，无其它图形，无圆角无透明（系统自动裁圆角）。单尺寸 1024×1024 PNG 即可（Xcode 27 自动生成其余尺寸）；按 `Contents.json` 现有格式登记。渲染用矢量脚本生成，保证可复现（脚本放 `scripts/`，产物入库）
+6. **App 图标落到 `AppIcon.appiconset`**：**方案 ④「表盘 + 太阳」（用户 2026-12-21 改选，替换原方案 ⑤「珊瑚底 6:30」）**。深夜蓝底、白色表盘环、两根带橙色端头的指针、轴心白点、压在环底的橙色半圆太阳、盘内橙色光晕。**用户裁定「照概念图原样做」：图标像素 = 概念图像素，不重绘、不用 `DESIGN.md` 令牌色替代、不改底色。** 单尺寸 1024×1024 RGB PNG（无 alpha、无元数据；Xcode 27 自动生成其余尺寸）；按 `Contents.json` 现有格式登记。`scripts/gen-app-icon.py --source <concept-4.png>` 做的是「校验 + 剥离元数据 + 落盘」，并核对环 / 太阳 / 指针端头 / 轴心的位置与概念图测量值一致（容差 1%），拦错图、拦缩放图；产物逐字节可复现（md5 `9ce3a4e6e9ebde52b6f8d5bd1fc47c47`）
 
 *阶段 B — 真机与签名（用户插线 + 协调者操作 Xcode）*
 7. **用户**：数据线连接 iPhone → 手机上点「信任」并输锁屏密码 → 告诉协调者。之后协调者用电脑操控工具在 Xcode 里：把运行目标切到该设备 → 签名页点 Try Again → 两条黄色警告消失、Status 变绿。首次运行会在开发者账号里登记这台设备
@@ -370,7 +370,7 @@ M0 已做占位条。本里程碑把它做完整。
 - [ ] 阶段 B 第 7 项截图：Mornix 与 MornixWidgets 两个 target 签名状态绿色、无黄色警告
 - [ ] M2 真机验收 15 项，每项有录屏；任何一项失败 → 记入报告，**不合并**
 - [ ] 真机 VoiceOver 录屏；Accessibility Inspector 零警告截图
-- [ ] `AppIcon.appiconset` 里有 1024 图；重跑图标脚本后产物逐字节不变；图标在主屏幕、设置页、搜索页三处目检（深浅背景各一）
+- [x] `AppIcon.appiconset` 里有 1024 图（方案 ④，RGB 无 alpha 无元数据）；重跑图标脚本后产物逐字节不变（md5 `9ce3a4e6…` 两次一致）；与概念图逐像素零差（2026-12-21 核实）。**主屏幕 / 设置页 / 搜索页三处目检（深浅背景各一）待真机装上后做**
 - [ ] 商店截图：必需档（1206×2622）× 两语言，每张实测像素尺寸相符、无 alpha 通道、无截断、无占位符；6.9" 可选档有则注明、无则写「未拍」
 - [ ] 文案：中英文各一份，无「TODO」、无占位 URL
 - [ ] 设置页有「隐私政策」行（identifier `mx.settings.privacy`），点开是隐私政策页；`mornix-privacy/index.html` 里 `{{` 0 命中；隐私政策 URL 可公开访问（无痕窗口验证），App 内与商店页都能点进去
