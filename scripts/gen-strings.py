@@ -117,7 +117,6 @@ STRINGS = [
     ("settings.appearance.system", "System", "跟随系统", "跟隨系統"),
     ("settings.appearance.light", "Light", "浅色", "淺色"),
     ("settings.appearance.dark", "Dark", "深色", "深色"),
-    ("settings.note", "No ads on Settings", "设置页不展示广告", "設定頁不顯示廣告"),
 
     # ---- time wheel (accessibility) ----
     ("wheel.hour", "Hours", "小时", "小時"),
@@ -144,7 +143,9 @@ STRINGS = [
     ("toast.limitReached", "The system's alarm limit is reached. Delete some alarms first", "系统闹钟数量已达上限，请先删除一些", "系統鬧鐘數量已達上限，請先刪除部分鬧鐘"),
 
     # ---- ringing page (M2, brief §4; text follows the design's renderRing) ----
-    ("ring.brand", "MORNIX", "MORNIX", "MORNIX"),
+    # M9-B: the app's name in the app's language — share cards, copied text, the Settings share row, the ringing page's brand word.
+    ("app.name", "Mornix", "简醒", "簡醒"),
+    ("ring.brand", "MORNIX", "简醒", "簡醒"),
     ("ring.snooze", "Snooze %lld minutes", "贪睡 %lld 分钟", "延遲響鬧 %lld 分鐘"),
     ("ring.stop", "Stop", "停止", "停止"),
     ("ring.once", "Once", "仅一次", "只一次"),
@@ -197,9 +198,12 @@ STRINGS = [
     ("share.kind.clock", "World Clock", "世界时钟", "世界時鐘"),
     ("share.kind.stopwatch", "Stopwatch", "秒表", "秒錶"),
     ("share.moreLaps", "… +%lld more", "… 还有 %lld 次", "… 還有 %lld 圈"),
-    ("share.app.subject", "Mornix", "Mornix", "Mornix"),
-    ("share.app.message", "Mornix — alarms, world clock and stopwatch", "Mornix — 闹钟、世界时钟与秒表", "Mornix — 鬧鐘、世界時鐘與秒錶"),
-    ("settings.share", "Share Mornix", "分享 Mornix", "分享 Mornix"),
+    # M9-B: the app's name (`app.name`) is filled in by SettingsView. No space
+    # between the verb and the name in Chinese: "分享 %@" renders "分享 简醒",
+    # which is not the ruled "分享简醒".
+    ("share.app.subject", "%@", "%@", "%@"),
+    ("share.app.message", "%@ — alarms, world clock and stopwatch", "%@ — 闹钟、世界时钟与秒表", "%@ — 鬧鐘、世界時鐘與秒錶"),
+    ("settings.share", "Share %@", "分享%@", "分享%@"),
     # M8 stage A: App Store review requires an in-app privacy policy link.
     ("settings.privacy", "Privacy Policy", "隐私政策", "私隱政策"),
     # M8 stage A: ICP filing number, shown only once mainland China ships.

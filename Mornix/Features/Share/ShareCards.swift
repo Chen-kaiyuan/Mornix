@@ -1,10 +1,17 @@
 import SwiftUI
 
 /// The brand line both share cards open with (DESIGN.md §4.5 "品牌字"):
-/// `MORNIX` in `MxAccentInk`, 11pt semibold, tracking 2, top-left.
+/// `MORNIX` in `MxAccentInk`, 11pt semibold, tracking 2, top-left — in the
+/// app's language since M9-B.
 struct ShareCardBrand: View {
+    @Environment(\.mx.language) private var language
+
     var body: some View {
-        Text(verbatim: "MORNIX")
+        // The design's brand word is `MORNIX` (DESIGN.md §4.5). In English
+        // it stays upper-case; the Chinese names have no case, so they are
+        // shown as they are (M9-B).
+        let name = language.string("app.name", in: .main)
+        Text(verbatim: language == .en ? name.uppercased() : name)
             .font(.system(size: 11, weight: .semibold))
             .kerning(2)
             .foregroundStyle(Color.mxAccentInk)

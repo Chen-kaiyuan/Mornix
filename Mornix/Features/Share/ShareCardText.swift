@@ -46,9 +46,11 @@ enum ShareCardText {
         return lines.joined(separator: "\n")
     }
 
-    /// The brand line every card opens with: `Mornix · World Clock`.
+    /// The brand line every card opens with: the app's name in the app's
+    /// language, a middle dot, the kind — `Mornix · World Clock` /
+    /// `简醒 · 世界时钟` / `簡醒 · 世界時鐘`.
     private static func header(_ kindKey: String, language: MxAppLanguage) -> String {
-        "Mornix · \(language.string(kindKey, in: .main))"
+        "\(language.string("app.name", in: .main)) · \(language.string(kindKey, in: .main))"
     }
 }
 

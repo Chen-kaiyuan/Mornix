@@ -414,7 +414,7 @@ struct LocalizationTests {
         let hant = try table("zh-Hant", "Localizable")
         let keys = Set(en.keys).union(hans.keys).union(hant.keys)
         // The table this milestone ships; a key count that moves is a table
-        // that moved. 143 = 140 (M8) + the 3 permission-dialog keys (M9-A).
+        // that moved. 143 = 143 (M9-A) - settings.note + app.name (M9-B).
         #expect(keys.count == 143, "keys: \(keys.count)")
         #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
                 "the three languages do not cover the same keys")

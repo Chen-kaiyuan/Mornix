@@ -33,11 +33,6 @@ struct SettingsView: View {
                     MxSettingsDivider()
                     appearanceRow
                 }
-                // The design's closing note (DESIGN.md §5: "设置页无广告位").
-                MxLocalizedText(key: "settings.note")
-                    .mxScaledType("caption")
-                    .foregroundStyle(Color.mxInk3)
-                    .accessibilityIdentifier("mx.settings.note")
                 // ICP filing number for mainland China (M8 stage A). The key is
                 // an empty string until the number is issued; an empty value
                 // removes the row completely instead of leaving a blank line.
@@ -127,21 +122,22 @@ struct SettingsView: View {
         .accessibilityIdentifier(id)
     }
 
-    /// "Share Mornix" (M4, brief §1 item 1, §4): a row styled like the
-    /// others whose whole label is a `ShareLink` — the system share sheet
+    /// "Share Mornix" / "分享简醒" (M4, brief §1 item 1, §4): a row styled like
+    /// the others whose whole label is a `ShareLink` — the system share sheet
     /// with the App Store link, its subject the app's name and its message
     /// the tagline. `subject:` / `message:` take `Text`, resolved here in
-    /// the app's language rather than the system's.
+    /// the app's language rather than the system's. The three strings carry
+    /// a `%@` for the app's name in the app's language (M9-B).
     ///
     /// The design's Support group shows this as an accent-ink link with a
     /// chevron (`.settings-link`); the brief asks for a trailing share icon.
-    @ViewBuilder
     private var shareMornixRow: some View {
-        ShareLink(item: MxLinks.appStore,
-                  subject: Text(verbatim: text.string("share.app.subject")),
-                  message: Text(verbatim: text.string("share.app.message"))) {
+        let name = text.string("app.name")
+        return ShareLink(item: MxLinks.appStore,
+                         subject: Text(verbatim: String(format: text.string("share.app.subject"), name)),
+                         message: Text(verbatim: String(format: text.string("share.app.message"), name))) {
             HStack(alignment: .center, spacing: MxSpacing.sp4) {
-                MxLocalizedText(key: "settings.share")
+                Text(verbatim: String(format: text.string("settings.share"), name))
                     .mxScaledType("body")
                     .foregroundStyle(Color.mxAccentInk)
                 Spacer(minLength: MxSpacing.sp4)

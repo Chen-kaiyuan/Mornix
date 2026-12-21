@@ -111,8 +111,9 @@ struct AlarmRingingView: View {
         .padding(.vertical, MxSpacing.sp4)
     }
 
-    /// The brand word. Decorative: the page's alert already says it is an
-    /// alarm, so it is hidden from assistive technology.
+    /// The brand word, shown in the app's language since M9-B
+    /// (簡醒 / 简醒 / MORNIX). Decorative: the page's alert already says it
+    /// is an alarm, so it is hidden from assistive technology.
     private var brand: some View {
         MxLocalizedText(key: "ring.brand")
             .mxScaledFont(size: 11, weight: .semibold)
