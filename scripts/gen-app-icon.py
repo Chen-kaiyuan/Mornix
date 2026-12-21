@@ -1,58 +1,48 @@
 #!/usr/bin/env python3
-"""Render the Mornix app icon (concept 5) into AppIcon.appiconset.
+"""Install the Mornix app icon (concept 4) into AppIcon.appiconset.
 
-    PYTHONDONTWRITEBYTECODE=1 python3 scripts/gen-app-icon.py
+    PYTHONDONTWRITEBYTECODE=1 python3 scripts/gen-app-icon.py --source <concept-4.png>
 
-The user's ruling (AGENT-GUIDE §M8 task 6): a solid coral field with a centred
-`6:30` in an ultra-light weight, nothing else — no rounded corners (iOS masks
-them), no transparency, no gradient, no shadow.
+WHY THIS IS A COPY AND NOT A RENDER
+-----------------------------------
+The user's ruling (2026-12-21) on the icon is two-fold: "方案④ 表盘 + 太阳"
+and "照概念图原样做" — take concept 4 AS IS, background colour included, no
+substitution with DESIGN.md tokens, no re-drawing. Concept 4 is a layered
+illustration (white ring, two white hands with orange tips, hub dot, orange
+half-disc sun overlapping the ring, a soft orange glow inside the dial, and a
+faint paper grain in the navy field). None of that is reproducible from code
+without re-interpreting it, and re-interpreting is exactly what the user
+rejected. So the icon's pixels are the concept's pixels, unchanged.
 
-Colours are the DESIGN.md tokens, NOT the generated reference image (whose
-colour is off: it measures ~#C24617 / #F7F3ED):
+What this script does add is everything the App Store requires of an asset and
+that a generated image does not guarantee:
 
-    background  --mx-accent  light   #C9501F   (DESIGN.md line 47)
-    digits      --mx-bg      light   #F7F3EC   (DESIGN.md line 34)
+  * 1024×1024, 8-bit RGB, NO alpha channel (the store rejects an alpha icon);
+  * NO metadata — the source carries EXIF from the generator; the output PNG
+    has no EXIF, no ICC profile, no time stamp, no DPI chunk;
+  * deterministic bytes — Pillow writes the same PNG for the same pixels every
+    run, so the committed file never churns;
+  * a geometry check — the ring, the sun, the hand tips and the hub are located
+    by colour and their bounding boxes must agree with the numbers measured on
+    concept 4 (tolerance 1%). This catches the wrong source image, a resized
+    source, or a colour-managed load.
 
-WHY PIL AND NOT sips
---------------------
-The brief's first choice was an SVG (`<text font-weight="300">`) rendered with
-`sips -s format png`. That was tried and measured; it fails on both counts the
-ruling cares about (see the m8a report):
+The measured reference numbers (1024 canvas; "W"/"O" = white / orange pixels):
 
-  * sips ignores `font-weight="300"` — the digits come out Bold;
-  * sips ignores `text-anchor` / `dominant-baseline` — the digits are not
-    centred and overflow the left and right edges.
+    white ring      x 170..847   y 161..816   thickness 34px
+    orange sun      x 335..682   y 712..871   (bottom edge overlaps the ring)
+    minute-hand tip x 496..526   y 222..274
+    hour-hand tip   x 397..442   y 627..678
+    minute-hand bar x 496..526   at y=430     (31px wide)
+    hub             x 475..545   at y=510     (71px wide, its widest row)
 
-So the digits are drawn with Pillow's FreeType renderer from the system font
-file instead. The app draws its time digits with
-`Font.system(size:weight: .light).monospacedDigit()` (MxFont.swift), so the
-icon uses the same family and weight:
+COLOUR CLASSIFICATION used for the check
+    white   R>200, G>195, B>185
+    orange  R>200, 90<G<190, B<140
+The glow and the grain fall into neither class, so they do not disturb the
+bounding boxes.
 
-    font file   /System/Library/Fonts/SFNS.ttf  (the system SF font)
-    face        index 0 — "System Font / Regular", a VARIABLE font whose
-                named instance "Light" is weight 300
-                (`SFNS.ttf` exposes only one face to Pillow; the weight is a
-                variation axis, not a separate index)
-
-"Tabular figures": the app's `.monospacedDigit()` is a layout feature for
-digits that CHANGE. For the fixed string `6:30` every digit appears once, so
-tabular and proportional cells are indistinguishable here (advances at Light:
-`6` 361, `3` 347, `0` 358 at 600px — under 2.5% apart), and this Pillow build
-has no FreeType feature API for `tnum`. The icon therefore uses the font's
-default digits; nothing is pretended to be tabular.
-
-CENTRING
---------
-The digits are placed by their MEASURED ink bounding box, not by the font's
-ascender/descender metrics: the text is rendered once on a scratch layer, the
-bbox of the ink is found, and the layer is pasted so that bbox's centre lands on
-the canvas centre. The result does not depend on typographic offsets.
-
-DETERMINISM
------------
-The output PNG is byte-for-byte identical on every run: the image is 8-bit RGB
-(no alpha — the store rejects an icon with an alpha channel), and it is saved
-without any metadata (no time stamp, no DPI chunk). Verify with:
+Verify the installed file with:
 
     md5 -q Mornix/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 """
@@ -60,7 +50,7 @@ without any metadata (no time stamp, no DPI chunk). Verify with:
 import os
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(REPO_ROOT, "Mornix", "Resources", "Assets.xcassets", "AppIcon.appiconset")
@@ -68,134 +58,185 @@ OUT_PNG = os.path.join(OUT_DIR, "AppIcon.png")
 OUT_JSON = os.path.join(OUT_DIR, "Contents.json")
 
 SIZE = 1024
-TEXT = "6:30"
-BACKGROUND = (0xC9, 0x50, 0x1F)   # --mx-accent (light)
-INK = (0xF7, 0xF3, 0xEC)         # --mx-bg (light)
+TOLERANCE = 0.01   # fraction of the canvas, per edge
 
-FONT_PATH = "/System/Library/Fonts/SFNS.ttf"
-FONT_INDEX = 0
-VARIATION = "Light"              # weight 300
+# name: (left, right, top, bottom) in pixels, right/bottom INCLUSIVE, measured
+# on concept-4.png with the classifiers below.
+#
+# The minute hand, the hub and the hour hand are one connected white shape, so
+# a connected-component bounding box cannot separate them. The hand and the hub
+# are therefore measured as SINGLE-ROW extents: the hand at y=430 (above the
+# hub, the bar is 31px wide there) and the hub at y=510 (its widest row, 71px).
+# For the two single-row entries the row itself lives in ROW_MEASUREMENTS;
+# here only left/right are compared.
+REFERENCE = {
+    "white ring":       (170, 847, 161, 816),
+    "orange sun":       (335, 682, 712, 871),
+    "minute-hand tip":  (496, 526, 222, 274),
+    "hour-hand tip":    (397, 442, 627, 678),
+    "minute-hand bar":  (496, 526, 0, 0),
+    "hub":              (475, 545, 0, 0),
+}
+BACKGROUND = (0x15, 0x22, 0x44)   # sampled centre of the navy field
 
-# The target the brief sets: the reference's ink is 71.5% of the canvas wide,
-# and the product must land in 68%–75%. The font size is solved for this
-# target rather than hard-coded, so a different font build still lands there.
-TARGET_INK_WIDTH = 0.715
-INK_WIDTH_TOLERANCE = (0.68, 0.75)
 
-
-def font(size):
-    f = ImageFont.truetype(FONT_PATH, size, index=FONT_INDEX)
-    f.set_variation_by_name(VARIATION)
-    return f
-
-
-def ink_bbox(image):
-    """(left, top, right, bottom) of the ink pixels in `image`, or None.
-
-    The ink is much lighter than the background (warm white on dark coral), so
-    it is isolated by brightness with a channel operation — not by comparing a
-    million tuples in Python. Anti-aliased edge pixels count as ink, which is
-    what a pixel measurement of the reference does too.
-    """
+def classify(image):
+    """Return (white_mask_image, orange_mask_image) as 1-bit-ish L images."""
     r, g, b = image.split()
-    # The ink is the warm white #F7F3EC and the background the coral #C9501F.
-    # The BLUE channel separates them cleanly (ink 0xEC = 236, background
-    # 0x1F = 31), so it is one point operation on a channel — not a million
-    # tuple comparisons in Python. Anti-aliased edge pixels count as ink.
-    mask = b.point(lambda v: 255 if v > 128 else 0)
-    return mask.getbbox()
+    white = Image.eval(Image.merge("RGB", (r.point(lambda v: 255 if v > 200 else 0),
+                                      g.point(lambda v: 255 if v > 195 else 0),
+                                      b.point(lambda v: 255 if v > 185 else 0))).convert("L"),
+                       lambda v: v)
+    # AND the three channels: a pixel is white only if all three passed.
+    white = _and3(r.point(lambda v: 255 if v > 200 else 0),
+                  g.point(lambda v: 255 if v > 195 else 0),
+                  b.point(lambda v: 255 if v > 185 else 0))
+    orange = _and3(
+        r.point(lambda v: 255 if v > 200 else 0),
+        g.point(lambda v: 255 if 90 < v < 190 else 0),
+        b.point(lambda v: 255 if v < 140 else 0),
+    )
+    return white, orange
 
 
-def render_digits(size):
-    """`TEXT` in ink on a transparent-free scratch canvas; returns (layer, bbox)."""
-    layer = Image.new("RGB", (SIZE * 2, SIZE * 2), BACKGROUND)
-    draw = ImageDraw.Draw(layer)
-    draw.text((SIZE, SIZE), TEXT, font=font(size), fill=INK, anchor="mm")
-    return layer, ink_bbox(layer)
+def _and3(a, b, c):
+    from PIL import ImageChops
+    return ImageChops.multiply(ImageChops.multiply(a, b), c)
 
 
-def solve_font_size():
-    """The font size whose ink width is TARGET_INK_WIDTH of the canvas.
-
-    Ink width scales linearly with the font size, so two measurements give the
-    answer; it is then confirmed by a third render (the width is what the brief
-    measures, so it is solved, not guessed).
-    """
-    probe = 800
-    _, box = render_digits(probe)
+def bbox(mask):
+    """(left, right, top, bottom) INCLUSIVE, or None if the mask is empty."""
+    box = mask.getbbox()
     if box is None:
-        raise RuntimeError("the font drew no ink; is %s the right file?" % FONT_PATH)
-    width_at_probe = box[2] - box[0]
-    target_px = TARGET_INK_WIDTH * SIZE
-    return max(1, round(probe * target_px / width_at_probe))
+        return None
+    l, t, r, b = box
+    return (l, r - 1, t, b - 1)
+
+
+def crop_mask(mask, box):
+    l, t, r, b = box
+    out = Image.new("L", mask.size, 0)
+    out.paste(mask.crop((l, t, r + 1, b + 1)), (l, t))
+    return out
+
+
+def row_extent(mask, row, x0, x1):
+    """(left, right) INCLUSIVE of mask pixels on `row` between x0..x1, or None.
+
+    The window matters: on any row through the dial the white ring is present
+    at the far left and right, so an unwindowed row measures the ring, not the
+    element inside the dial.
+    """
+    xs = [x for x in range(x0, x1 + 1) if mask.getpixel((x, row))]
+    if not xs:
+        return None
+    return (min(xs), max(xs))
+
+
+# (row, x0, x1) of the single-row measurements; the window is the inside of
+# the dial, which excludes the ring.
+ROW_MEASUREMENTS = {
+    "minute-hand bar": (430, 400, 620),
+    "hub":             (510, 400, 620),
+}
 
 
 def measure(image):
-    """The numbers the report quotes, measured on the finished image."""
-    box = ink_bbox(image)
-    left, top, right, bottom = box
-    w, h = right - left, bottom - top
-    cx, cy = (left + right - 1) / 2, (top + bottom - 1) / 2
-    return {
-        "ink_bbox": box,
-        "ink_width_px": w,
-        "ink_width_pct": w / SIZE * 100,
-        "ink_height_pct": h / SIZE * 100,
-        "offset_x_pct": (cx - (SIZE - 1) / 2) / SIZE * 100,
-        "offset_y_pct": (cy - (SIZE - 1) / 2) / SIZE * 100,
+    """Locate each element; returns {name: (l, r, t, b)}.
+
+    For the two single-row entries only left/right are meaningful.
+    """
+    white, orange = classify(image)
+    found = {
+        "white ring": bbox(white),
+        "orange sun": bbox(crop_mask(orange, (250, 700, 800, 1023))),
+        "minute-hand tip": bbox(crop_mask(orange, (470, 150, 560, 400))),
+        "hour-hand tip": bbox(crop_mask(orange, (380, 600, 460, 720))),
     }
+    for name, (row, x0, x1) in ROW_MEASUREMENTS.items():
+        extent = row_extent(white, row, x0, x1)
+        found[name] = None if extent is None else (extent[0], extent[1], 0, 0)
+    return found
 
 
-def main():
-    if not os.path.exists(FONT_PATH):
-        print("missing font: %s" % FONT_PATH, file=sys.stderr)
+def check(found):
+    """Compare each element with REFERENCE; returns a list of problem strings."""
+    problems = []
+    tol_px = TOLERANCE * SIZE   # 10.24px
+    for name, ref in REFERENCE.items():
+        got = found.get(name)
+        if got is None:
+            problems.append("%s: not found" % name)
+            continue
+        for axis, g, r_ in zip(("left", "right", "top", "bottom"), got, ref):
+            if axis in ("top", "bottom") and r_ == 0:
+                continue   # single-row entry: no top/bottom to compare
+            if abs(g - r_) > tol_px:
+                problems.append("%s %s: %d, expected %d (±%.1f)" % (name, axis, g, r_, tol_px))
+    return problems
+
+
+def load_source(path):
+    im = Image.open(path)
+    if im.size != (SIZE, SIZE):
+        raise SystemExit("source is %dx%d, expected %dx%d" % (im.size[0], im.size[1], SIZE, SIZE))
+    # convert("RGB") on an RGB image is a no-op; on RGBA it composites nothing
+    # (it DROPS alpha, which is what the store wants) — and ImageCms is not
+    # involved, so no colour management is applied on load.
+    return im.convert("RGB")
+
+
+def main(argv):
+    source = None
+    if len(argv) >= 3 and argv[1] == "--source":
+        source = argv[2]
+    if not source:
+        print("usage: gen-app-icon.py --source <path to concept-4.png>", file=sys.stderr)
+        return 2
+    if not os.path.exists(source):
+        print("missing source: %s" % source, file=sys.stderr)
         return 1
 
-    size = solve_font_size()
-    layer, box = render_digits(size)
-    left, top, right, bottom = box
-    w, h = right - left, bottom - top
-
-    # Centre the ink's bounding box on the canvas centre. `crop(box)` yields an
-    # image whose own origin IS the bbox's top-left, so it is pasted straight
-    # at the centred position (NOT minus (left, top) — that would move it off
-    # the canvas).
-    canvas = Image.new("RGB", (SIZE, SIZE), BACKGROUND)
-    dst = (round((SIZE - w) / 2), round((SIZE - h) / 2))
-    canvas.paste(layer.crop(box), dst)
-
-    m = measure(canvas)
-    ok = INK_WIDTH_TOLERANCE[0] * 100 <= m["ink_width_pct"] <= INK_WIDTH_TOLERANCE[1] * 100 \
-        and abs(m["offset_x_pct"]) <= 1 and abs(m["offset_y_pct"]) <= 1
-    if not ok:
-        print("icon out of spec: %r" % m, file=sys.stderr)
+    image = load_source(source)
+    found = measure(image)
+    problems = check(found)
+    for name, ref in REFERENCE.items():
+        print("  %-16s %s" % (name, found.get(name)))
+    if problems:
+        for p in problems:
+            print("source out of spec: %s" % p, file=sys.stderr)
         return 1
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    # RGB, no metadata: byte-identical on every run.
-    canvas.save(OUT_PNG, "PNG", optimize=False)
+    # RGB + no metadata (Image.save without exif/icc writes none), byte-identical
+    # on every run for the same pixels.
+    image.save(OUT_PNG, "PNG", optimize=False)
 
     with open(OUT_JSON, "w", encoding="utf-8") as fh:
         fh.write('{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],'
                  '"info":{"author":"xcode","version":1}}\n')
 
-    def hexpx(x, y):
-        return "#%02X%02X%02X" % canvas.getpixel((x, y))
+    # Read the written file back and prove the pixels survived round-trip.
+    back = Image.open(OUT_PNG)
+    assert back.mode == "RGB" and back.size == (SIZE, SIZE), (back.mode, back.size)
+    assert not back.info, "output carries metadata: %r" % sorted(back.info)
+    from PIL import ImageChops
+    diff = ImageChops.difference(back.convert("RGB"), image).getbbox()
+    if diff is not None:
+        print("round-trip changed pixels in %r" % (diff,), file=sys.stderr)
+        return 1
 
-    print("wrote %s (%dx%d, RGB, no alpha)" % (os.path.relpath(OUT_PNG, REPO_ROOT), SIZE, SIZE))
-    print("  font        %s index %d, named instance %r, size %dpx" % (FONT_PATH, FONT_INDEX, VARIATION, size))
-    print("  background  #%02X%02X%02X — at (0,0) %s, (1023,1023) %s, (512,20) %s" % (
-        BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], hexpx(0, 0), hexpx(SIZE - 1, SIZE - 1), hexpx(512, 20)))
-    left, top, right, bottom = m["ink_bbox"]
-    print("  ink bbox    x %d..%d, y %d..%d" % (left, right, top, bottom))
-    print("  ink width   %dpx = %.1f%% of canvas (target %.1f%%, allowed %.0f–%.0f%%)" % (
-        m["ink_width_px"], m["ink_width_pct"], TARGET_INK_WIDTH * 100,
-        INK_WIDTH_TOLERANCE[0] * 100, INK_WIDTH_TOLERANCE[1] * 100))
-    print("  ink height  %.1f%% of canvas" % m["ink_height_pct"])
-    print("  centring    x %+.2f%%, y %+.2f%% off the canvas centre (allowed ±1%%)" % (
-        m["offset_x_pct"], m["offset_y_pct"]))
+    def hexpx(x, y):
+        return "#%02X%02X%02X" % back.getpixel((x, y))
+
+    print("wrote %s (%dx%d, RGB, no alpha, no metadata)" % (os.path.relpath(OUT_PNG, REPO_ROOT), SIZE, SIZE))
+    print("  source      %s" % source)
+    print("  background  #%02X%02X%02X sampled — at (0,0) %s, (512,20) %s, (1023,1023) %s" % (
+        BACKGROUND[0], BACKGROUND[1], BACKGROUND[2], hexpx(0, 0), hexpx(512, 20), hexpx(SIZE - 1, SIZE - 1)))
+    for name, ref in REFERENCE.items():
+        print("  %-16s %s  (reference %s)" % (name, found[name], ref))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv))
