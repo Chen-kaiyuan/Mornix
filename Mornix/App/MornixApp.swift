@@ -56,7 +56,7 @@ struct MornixApp: App {
     ///   -mxAppearance light|dark                 the app's appearance *setting*
     ///                                            (Settings value) — a share card
     ///                                            follows this, not -mxTheme (M4)
-    ///   -mxLang zh|en                            app language (Settings value)
+    ///   -mxLang zh|zh-Hant|en                   app language (Settings value)
     ///   -mxHourCycle 12|24                       hour cycle (Settings value)
     ///   -mxNow <ISO-8601>                        frozen "now" for the whole app
     ///   -mxSeed <name>                           a prepared set of alarms; or, for M3,
@@ -397,6 +397,7 @@ enum DebugLaunchOptions {
     static var language: MxAppLanguage? {
         switch ProcessInfo.processInfo.arguments["-mxLang"] {
         case "zh": .zhHans
+        case "zh-Hant": .zhHant
         case "en": .en
         default: nil
         }

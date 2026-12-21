@@ -58,7 +58,7 @@ enum WorldClockLogic {
         let minutes = (magnitude % 3600) / 60
         let mm = String(format: "%02d", minutes)
         switch language {
-        case .zhHans, .system:
+        case .zhHans, .zhHant, .system:
             return minutes == 0 ? "GMT\(sign)\(hours)" : "GMT\(sign)\(hours):\(mm)"
         case .en:
             return minutes == 0 ? "\(sign)\(hours)h" : "\(sign)\(hours):\(mm)h"

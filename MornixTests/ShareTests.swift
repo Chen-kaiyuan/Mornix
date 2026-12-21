@@ -89,6 +89,50 @@ struct ShareCardTextTests {
         }
     }
 
+    /// M8-C1: the Hong Kong wording, end to end — the zh-Hant city names
+    /// (雪梨 / 倫敦), the zh-Hant header (世界時鐘), the day word (明天) and
+    /// the Chinese offset format, through the same builder the page uses.
+    @Test("world clock: zh-Hant uses the Hong Kong names, the zh-Hant header and the Chinese offsets")
+    func worldClockTraditionalChinese() {
+        for cycle in [HourCycle.h12, .h24] {
+            let text = ShareCardText.worldClock(rows: Self.defaultRows(cycle: cycle, language: .zhHant), language: .zhHant)
+            let lines = text.components(separatedBy: "\n")
+            #expect(lines.count == 5, "\(cycle): \(lines.count) lines")
+            #expect(lines[0] == "Mornix · 世界時鐘")
+            #expect(lines[1].hasPrefix("北京  "))
+            #expect(lines[2].hasPrefix("雪梨  "), "Sydney is 雪梨 in the Hong Kong wording, not 悉尼")
+            #expect(lines[4].hasPrefix("倫敦  "))
+            #expect(!text.contains("悉尼"), "\(cycle): \(text)")
+        }
+        let text = ShareCardText.worldClock(rows: Self.defaultRows(cycle: .h24, language: .zhHant), language: .zhHant)
+        #expect(text.components(separatedBy: "\n")[1] == "北京  06:30 (GMT+8) 明天")
+        #expect(text.components(separatedBy: "\n")[4] == "倫敦  23:30 (GMT+1) 今天")
+        // The Simplified text is untouched by the new language.
+        let hans = ShareCardText.worldClock(rows: Self.defaultRows(cycle: .h24, language: .zhHans), language: .zhHans)
+        #expect(hans.components(separatedBy: "\n")[0] == "Mornix · 世界时钟")
+        #expect(hans.components(separatedBy: "\n")[2].hasPrefix("悉尼  "))
+    }
+
+    /// M8-C1: the stopwatch text in zh-Hant — 總計 / 分圈, and the `… 還有 N 圈`
+    /// overflow line.
+    @Test("stopwatch: zh-Hant reads 總計 and 分圈, and the overflow line counts 圈")
+    func stopwatchTraditionalChinese() {
+        #expect(ShareCardText.stopwatch(total: sec(30), laps: [], language: .zhHant)
+            == "Mornix · 秒錶\n總計 00:30.00")
+        let laps: [Stopwatch.Lap] = [
+            .init(split: sec(30), total: sec(30)),
+            .init(split: sec(15), total: sec(45)),
+        ]
+        #expect(ShareCardText.stopwatch(total: sec(45), laps: laps, language: .zhHant) == """
+            Mornix · 秒錶
+            總計 00:45.00
+            1  分圈 00:30.00  總計 00:30.00
+            2  分圈 00:15.00  總計 00:45.00
+            """)
+        #expect(ShareCardLaps.moreText(count: 2, language: .zhHant) == "… 還有 2 圈")
+        #expect(ShareCardLaps.moreText(count: 2, language: .zhHans) == "… 还有 2 次")
+    }
+
     @Test("world clock: the text lists the rows in the order it is given")
     func worldClockKeepsOrder() {
         // 22:30Z: London 23:30, Sydney 08:30 — the page sorts Sydney first.
@@ -303,20 +347,25 @@ struct ShareCardTests {
         "settings.share", "clock.share", "toast.copied", "sw.share",
     ]
 
-    @Test("every key the share feature uses exists, non-empty, in en and zh-Hans")
+    @Test("every key the share feature uses exists, non-empty, in en, zh-Hans and zh-Hant")
     func keysAreLocalised() throws {
         func table(_ language: String) throws -> [String: String] {
             let path = try #require(Bundle.main.path(forResource: "Localizable", ofType: "strings",
                                                      inDirectory: nil, forLocalization: language))
             return try #require(NSDictionary(contentsOfFile: path) as? [String: String])
         }
-        let en = try table("en"), zh = try table("zh-Hans")
+        let tables = try ["en", "zh-Hans", "zh-Hant"].map { ($0, try table($0)) }
         for key in Self.keys {
-            let e = try #require(en[key], "en: missing \"\(key)\"")
-            let z = try #require(zh[key], "zh-Hans: missing \"\(key)\"")
-            #expect(!e.trimmingCharacters(in: .whitespaces).isEmpty, "en: \"\(key)\" is empty")
-            #expect(!z.trimmingCharacters(in: .whitespaces).isEmpty, "zh-Hans: missing \"\(key)\" is empty")
+            for (lang, strings) in tables {
+                let value = try #require(strings[key], "\(lang): missing \"\(key)\"")
+                #expect(!value.trimmingCharacters(in: .whitespaces).isEmpty, "\(lang): missing \"\(key)\" is empty")
+            }
         }
+        // M8-C1: the ruled words, in zh-Hant.
+        let hant = try table("zh-Hant")
+        #expect(hant["share.copyText"] == "複製文字")
+        #expect(hant["share.stopwatch.title"] == "秒錶成績")
+        #expect(hant["sw.share"] == "分享成績")
     }
 
     @Test("the App Store link is the placeholder, an https URL")

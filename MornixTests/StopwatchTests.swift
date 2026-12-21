@@ -120,6 +120,21 @@ struct StopwatchTests {
         #expect(StopwatchFormat.spoken(.seconds(30), locale: zh) == "30秒钟")
     }
 
+    /// M8-C1: the same sentence in Traditional Chinese. The system formats
+    /// it in the `zh_HK` locale — `.zhHant.locale` — so the wording follows
+    /// the language with no key of its own; this pins that it really is the
+    /// Traditional one (分鐘, not 分钟) and not the Simplified locale's.
+    @Test("the spoken time is a Traditional Chinese sentence for the zh-Hant locale")
+    func spokenTraditionalChinese() {
+        let hant = MxAppLanguage.zhHant.locale
+        #expect(hant.identifier == "zh_HK")
+        #expect(StopwatchFormat.spoken(.seconds(203), locale: hant) == "3分鐘23秒")
+        #expect(StopwatchFormat.spoken(.seconds(30), locale: hant) == "30秒")
+        #expect(StopwatchFormat.spoken(.seconds(3923), locale: hant) == "1小時5分鐘")
+        // … and it is not what the Simplified locale says.
+        #expect(StopwatchFormat.spoken(.seconds(203), locale: MxAppLanguage.zhHans.locale) == "3分钟23秒钟")
+    }
+
     // MARK: - 8. Laps (brief §5.3; AGENT-GUIDE acceptance 4)
 
     @Test("laps at 0:30, 0:45 and 1:40 split 30 / 15 / 55 seconds")

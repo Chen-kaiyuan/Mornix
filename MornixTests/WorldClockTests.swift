@@ -289,6 +289,134 @@ struct WorldClockTests {
         }
     }
 
+    // MARK: - Traditional Chinese (M8-C1)
+
+    /// The Hong Kong names, from the approved table (not a script conversion
+    /// of the Simplified column): 雪梨 for Sydney, 三藩市 for San Francisco,
+    /// the South Korea of the region 南韓, and the short forms 印尼 / 澳洲.
+    @Test("zh-Hant city and country names are the Hong Kong wording")
+    func hantCityNames() {
+        func name(_ tz: String, _ language: MxAppLanguage) -> String { city(tz).name(in: language) }
+        func country(_ tz: String, _ language: MxAppLanguage) -> String { city(tz).country(in: language) }
+        #expect(name("Australia/Sydney", .zhHant) == "雪梨")
+        #expect(name("Australia/Sydney", .zhHans) == "悉尼", "the Simplified name is unchanged")
+        #expect(name("America/Los_Angeles", .zhHant) == "三藩市")
+        #expect(name("America/Los_Angeles", .zhHans) == "旧金山")
+        #expect(name("Asia/Seoul", .zhHant) == "首爾")
+        #expect(name("Asia/Jakarta", .zhHant) == "雅加達")
+        #expect(name("Asia/Dubai", .zhHant) == "杜拜")
+        #expect(name("Europe/Istanbul", .zhHant) == "伊斯坦堡")
+        #expect(name("Pacific/Auckland", .zhHant) == "奧克蘭")
+        #expect(name("America/Argentina/Buenos_Aires", .zhHant) == "布宜諾斯艾利斯")
+        #expect(country("Asia/Seoul", .zhHant) == "南韓")
+        #expect(country("Asia/Seoul", .zhHans) == "韩国")
+        #expect(country("Asia/Jakarta", .zhHant) == "印尼")
+        #expect(country("Australia/Sydney", .zhHant) == "澳洲")
+        #expect(country("Pacific/Auckland", .zhHant) == "紐西蘭")
+        #expect(country("Asia/Kuala_Lumpur", .zhHant) == "馬來西亞")
+        // Ruling 3: Hong Kong and Taipei keep 中國 as their country in both scripts.
+        #expect(country("Asia/Hong_Kong", .zhHant) == "中國")
+        #expect(country("Asia/Taipei", .zhHant) == "中國")
+        #expect(name("Asia/Hong_Kong", .zhHant) == "香港")
+        #expect(name("Asia/Taipei", .zhHant) == "台北")
+    }
+
+    /// `name(in:)` / `country(in:)` route all three languages — and `.system`
+    /// reads as English here, as it always did (the caller resolves `.system`
+    /// before it reaches a row).
+    @Test("name(in:) and country(in:) give each language its own column")
+    func cityNamePerLanguage() {
+        let seoul = city("Asia/Seoul")
+        #expect(seoul.name(in: .zhHant) == "首爾")
+        #expect(seoul.name(in: .zhHans) == "首尔")
+        #expect(seoul.name(in: .en) == "Seoul")
+        #expect(seoul.country(in: .zhHant) == "南韓")
+        #expect(seoul.country(in: .zhHans) == "韩国")
+        #expect(seoul.country(in: .en) == "South Korea")
+    }
+
+    /// Every catalogue entry has a Traditional name and country, neither
+    /// empty, and neither carrying a Simplified-only glyph — so a city added
+    /// later without the two Hant fields is caught here rather than shown
+    /// blank on screen.
+    @Test("all 40 cities have a non-empty zh-Hant name and country")
+    func hantCatalogueComplete() {
+        #expect(CityCatalogue.all.count == 40)
+        for c in CityCatalogue.all {
+            #expect(!c.nameZhHant.isEmpty, "\(c.tz): empty nameZhHant")
+            #expect(!c.countryZhHant.isEmpty, "\(c.tz): empty countryZhHant")
+            #expect(!c.nameZhHant.contains("尔") && !c.nameZhHant.contains("旧") && !c.nameZhHant.contains("纽"),
+                    "\(c.tz): Simplified glyph in nameZhHant \"\(c.nameZhHant)\"")
+            #expect(!c.countryZhHant.contains("韩") && !c.countryZhHant.contains("利亚") && !c.countryZhHant.contains("西兰"),
+                    "\(c.tz): Simplified glyph in countryZhHant \"\(c.countryZhHant)\"")
+            // The Traditional name never equals the English one (a copy-paste of the wrong column).
+            #expect(c.nameZhHant != c.nameEn, "\(c.tz)")
+        }
+    }
+
+    /// The GMT offset format is the same in both Chinese scripts (M8-C1:
+    /// `WorldClockLogic.offsetLabel` gained `.zhHant` to the Chinese branch).
+    @Test("the offset text is the Chinese format in zh-Hant too")
+    func offsetTextHant() {
+        let jan15 = TestClock.date(2026, 1, 15, 12, 0, zone: "UTC")
+        #expect(WorldClockLogic.offsetLabel(seconds: 0, language: .zhHant) == "UTC")
+        #expect(WorldClockLogic.offsetLabel(seconds: 28800, language: .zhHant) == "GMT+8")
+        #expect(WorldClockLogic.offsetLabel(seconds: -18000, language: .zhHant) == "GMT\u{2212}5")
+        #expect(WorldClockLogic.offsetLabel(seconds: 19800, language: .zhHant) == "GMT+5:30")
+        #expect(WorldClockLogic.offsetLabel(for: Self.tz("Europe/London"), at: jan15, language: .zhHant) == "UTC")
+        // … identical to zh-Hans, and unlike English.
+        #expect(WorldClockLogic.offsetLabel(seconds: 28800, language: .zhHant) == WorldClockLogic.offsetLabel(seconds: 28800, language: .zhHans))
+        #expect(WorldClockLogic.offsetLabel(seconds: 28800, language: .zhHant) != WorldClockLogic.offsetLabel(seconds: 28800, language: .en))
+    }
+
+    /// A world-clock row in zh-Hant: the day word comes from the zh-Hant
+    /// table, the offset is the Chinese format, and the city is named the Hong
+    /// Kong way. The locale is `.zhHant.locale` (`zh_HK`, underscore
+    /// spelling) — the form every Foundation-layer string arrives in.
+    @Test("a row in zh-Hant reads with the zh-Hant day word, offset and city name")
+    func rowInHant() {
+        // 22:30Z on 1 June: Sydney is already on June 2 → 明天.
+        let rows = WorldClockLogic.rows(for: [city("Australia/Sydney"), city("Europe/London")],
+                                        at: Self.utc, reference: Self.tz("UTC"),
+                                        cycle: .h24, locale: MxAppLanguage.zhHant.locale)
+        #expect(rows.map(\.city.tz) == ["Australia/Sydney", "Europe/London"])
+        let sydney = rows[0], london = rows[1]
+        #expect(sydney.dayText == "明天")
+        #expect(sydney.city.name(in: .zhHant) == "雪梨")
+        #expect(sydney.offset == "GMT+10")
+        #expect(london.dayText == "今天")
+        #expect(london.offset == "GMT+1")
+        #expect(london.time.rendered == "23:30")
+    }
+
+    /// The description line (`country · day`) in zh-Hant, with the same
+    /// U+00A0-bound separator as the other languages.
+    @Test("the description line in zh-Hant is the Hong Kong country and day, separator bound")
+    @MainActor
+    func descriptionInHant() {
+        let date = TestClock.date(2026, 12, 19, 2, 0, zone: "UTC")
+        let rows = WorldClockLogic.rows(for: [city("Australia/Sydney"), city("Asia/Seoul"), city("Pacific/Auckland")],
+                                        at: date, reference: Self.tz("UTC"),
+                                        cycle: .h24, locale: MxAppLanguage.zhHant.locale)
+        func description(_ tz: String) -> String {
+            let row = rows.first { $0.city.tz == tz }!
+            return CityRowView.description(row.city, day: row.dayText, in: .zhHant)
+        }
+        // 02:00Z: Seoul 11:00, Sydney 13:00, Auckland 15:00 — all on 19 Dec,
+        // so all three read 今天. (The rows come back sorted by wall-clock
+        // time, so each is found by tz, not by index.)
+        #expect(rows.map(\.city.tz) == ["Asia/Seoul", "Australia/Sydney", "Pacific/Auckland"])
+        for row in rows {
+            #expect(row.dayText == "今天", "\(row.city.tz): \(row.time.rendered)")
+            let text = CityRowView.description(row.city, day: row.dayText, in: .zhHant)
+            #expect(text.contains("\u{00A0}· "), "\(row.city.tz): \(text.debugDescription)")
+            #expect(text.hasPrefix(row.city.country(in: .zhHant) + "\u{00A0}"), "\(row.city.tz): \(text.debugDescription)")
+        }
+        #expect(description("Australia/Sydney") == "澳洲\u{00A0}· 今天")
+        #expect(description("Asia/Seoul") == "南韓\u{00A0}· 今天")
+        #expect(description("Pacific/Auckland") == "紐西蘭\u{00A0}· 今天")
+    }
+
     // MARK: - Description line separator (M7)
 
     /// M3 report §4.1 / §6 item 6: on the 375pt phone the description of

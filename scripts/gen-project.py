@@ -615,6 +615,7 @@ def generate():
              "\t\t\t\ten,",
              "\t\t\t\tBase,",
              "\t\t\t\t\"zh-Hans\",",
+             "\t\t\t\t\"zh-Hant\",",
              "\t\t\t);",
              f"\t\t\tmainGroup = {ref(main_group, '<group>')};",
              f"\t\t\tproductRefGroup = {ref(products_group, 'Products')};",

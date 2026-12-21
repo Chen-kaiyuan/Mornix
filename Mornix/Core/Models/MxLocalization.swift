@@ -1,11 +1,16 @@
 import Foundation
 
-/// The app's supported languages (brief §4.7): Simplified Chinese and English,
-/// with English the default fallback (AGENT-GUIDE §1).
+/// The app's supported languages (AGENT-GUIDE §1): Simplified Chinese,
+/// Traditional Chinese (Hong Kong wording, M8-C1) and English, with English
+/// the default fallback.
+///
+/// The case order is the Settings page's menu order: Follow system, 简体中文,
+/// 繁體中文, English (`allCases`).
 enum MxAppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Follow the device language; falls back to English if it is neither.
     case system
     case zhHans = "zh-Hans"
+    case zhHant = "zh-Hant"
     case en
 
     var id: String { rawValue }
@@ -15,6 +20,7 @@ enum MxAppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .system: "settings.language.system"
         case .zhHans: "settings.language.zh"
+        case .zhHant: "settings.language.zhHant"
         case .en: "settings.language.en"
         }
     }
@@ -26,13 +32,52 @@ enum MxAppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
         return from(identifier: preferredLanguages.first) ?? .en
     }
 
-    /// Map an arbitrary language tag (`zh-Hans-CN`, `zh_CN`, `en-GB`, …) onto a
+    /// Map an arbitrary language tag (`zh-Hans-CN`, `zh_TW`, `en-GB`, …) onto a
     /// supported language, or `nil` when neither matches.
+    ///
+    /// Chinese is told apart by *script*, because both variants share the
+    /// `zh` language code (M8-C1). The two spellings of a tag in this code
+    /// base are both accepted: `AppleLanguages` uses hyphens (`zh-Hant-HK`)
+    /// while a `Locale` hands its identifier back with underscores
+    /// (`zh_HK`, what `.zhHant.locale` is) — and this function is on the path
+    /// of every Foundation-layer string (`MxLocalizedString`), so a hyphen-only
+    /// match would quietly fall the whole layer back to English.
+    ///
+    /// Resolution, by lower-cased prefix after the normalisation above:
+    ///   1. `zh-hant…` → Traditional
+    ///   2. `zh-tw` / `zh-hk` / `zh-mo` (with or without a further subtag) →
+    ///      Traditional, the script of those regions
+    ///   3. any other `zh…` — the bare `zh`, `zh-hans`, `zh-cn`, `zh-sg` →
+    ///      Simplified (the project's ruling for a script-less tag)
+    ///   4. `en…` → English
+    ///
+    /// Anything else (`yue`, `ja`, …) is `nil`, and the caller falls back.
     static func from(identifier: String?) -> MxAppLanguage? {
         guard let identifier, !identifier.isEmpty else { return nil }
-        if identifier.hasPrefix("zh") { return .zhHans }
-        if identifier.hasPrefix("en") { return .en }
+        // `AppleLanguages` spells a tag with hyphens (`zh-Hant-HK`) while a
+        // `Locale` hands its identifier back with underscores (`zh_HK`): one
+        // spelling, lower-cased, and the prefixes below match either.
+        let tag = identifier.replacingOccurrences(of: "_", with: "-").lowercased()
+        if tag == "zh-hant" || tag.hasPrefix("zh-hant-") { return .zhHant }
+        for region in ["tw", "hk", "mo"] where tag == "zh-\(region)" || tag.hasPrefix("zh-\(region)-") {
+            return .zhHant
+        }
+        if tag.hasPrefix("zh") { return .zhHans }
+        if tag.hasPrefix("en") { return .en }
         return nil
+    }
+
+    /// Whether this language is written in Chinese — either script. The one
+    /// place the app asks "is this Chinese?", so the script split (and the
+    /// hyphen / underscore compatibility) lives in `from(identifier:)` alone.
+    var isChineseScript: Bool {
+        self == .zhHans || self == .zhHant
+    }
+
+    /// `isChineseScript` for the language a `Locale` is in — `false` for
+    /// every other language, as an unknown tag maps to no language of the app.
+    static func usesChineseText(locale: Locale) -> Bool {
+        from(identifier: locale.identifier)?.isChineseScript == true
     }
 
     /// The `Locale` the app renders in for this language: language only, so
@@ -42,6 +87,7 @@ enum MxAppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .system: Locale.current
         case .zhHans: Locale(identifier: "zh_CN")
+        case .zhHant: Locale(identifier: "zh_HK")
         case .en: Locale(identifier: "en_US")
         }
     }

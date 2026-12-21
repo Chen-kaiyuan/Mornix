@@ -64,7 +64,7 @@ enum AlarmPresentation {
             let order = Weekday.displayOrder(locale: locale)
             let picked = order.filter { alarm.weekdays.contains($0) }.map { names[$0]! }
             guard !picked.isEmpty else { return text("repeat.none", locale) }
-            return picked.joined(separator: locale.language.languageCode == "zh" ? "、" : ", ")
+            return picked.joined(separator: MxAppLanguage.usesChineseText(locale: locale) ? "、" : ", ")
         case .once:
             return text("repeat.once", locale)
         }

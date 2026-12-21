@@ -15,6 +15,12 @@
             "state": "translated",
             "value": "广告"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "廣告"
+          }
         }
       }
     },
@@ -30,6 +36,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂停"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停"
           }
         }
       }
@@ -47,6 +59,12 @@
             "state": "translated",
             "value": "已暂停"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停"
+          }
         }
       }
     },
@@ -62,6 +80,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "继续"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續"
           }
         }
       }
@@ -79,6 +103,12 @@
             "state": "translated",
             "value": "贪睡"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲"
+          }
         }
       }
     },
@@ -95,6 +125,12 @@
             "state": "translated",
             "value": "贪睡中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲響鬧中"
+          }
         }
       }
     },
@@ -107,6 +143,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "停止"
@@ -127,6 +169,12 @@
             "state": "translated",
             "value": "闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘"
+          }
         }
       }
     },
@@ -142,6 +190,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增闹钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增鬧鐘"
           }
         }
       }
@@ -159,6 +213,12 @@
             "state": "translated",
             "value": "闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘"
+          }
         }
       }
     },
@@ -174,6 +234,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑闹钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯鬧鐘"
           }
         }
       }
@@ -191,6 +257,12 @@
             "state": "translated",
             "value": "开关"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開關"
+          }
         }
       }
     },
@@ -207,6 +279,12 @@
             "state": "translated",
             "value": "添加城市"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入城市"
+          }
         }
       }
     },
@@ -221,7 +299,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "城市已添加"
+            "value": "已添加城市"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加入城市"
           }
         }
       }
@@ -237,7 +321,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已在列表中"
+            "value": "已添加"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加入"
           }
         }
       }
@@ -255,6 +345,12 @@
             "state": "translated",
             "value": "这个城市已在列表中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個城市已在列表中"
+          }
         }
       }
     },
@@ -270,6 +366,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "点击 + 添加"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下 + 加入"
           }
         }
       }
@@ -287,6 +389,12 @@
             "state": "translated",
             "value": "还没有城市"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有城市"
+          }
         }
       }
     },
@@ -302,6 +410,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有找到匹配的城市"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到符合的城市"
           }
         }
       }
@@ -319,6 +433,12 @@
             "state": "translated",
             "value": "删除 %@"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
         }
       }
     },
@@ -334,6 +454,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "城市已移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除城市"
           }
         }
       }
@@ -351,6 +477,12 @@
             "state": "translated",
             "value": "搜索城市或时区"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋城市或時區"
+          }
         }
       }
     },
@@ -365,7 +497,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "例如：东京、 Tokyo"
+            "value": "例如：东京"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如：東京"
           }
         }
       }
@@ -383,6 +521,12 @@
             "state": "translated",
             "value": "分享时间对照"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享時間對照"
+          }
         }
       }
     },
@@ -399,6 +543,12 @@
             "state": "translated",
             "value": "添加城市"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入城市"
+          }
         }
       }
     },
@@ -411,6 +561,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "今天"
@@ -431,6 +587,12 @@
             "state": "translated",
             "value": "明天"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天"
+          }
         }
       }
     },
@@ -443,6 +605,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨天"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "昨天"
@@ -463,6 +631,12 @@
             "state": "translated",
             "value": "重新选"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新選擇"
+          }
         }
       }
     },
@@ -475,6 +649,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "取消"
@@ -495,6 +675,12 @@
             "state": "translated",
             "value": "删除"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除"
+          }
         }
       }
     },
@@ -510,6 +696,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "确定删除这个闹钟吗？此操作无法撤销。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確定刪除這個鬧鐘嗎？此操作無法復原。"
           }
         }
       }
@@ -527,6 +719,12 @@
             "state": "translated",
             "value": "删除闹钟？"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除鬧鐘？"
+          }
         }
       }
     },
@@ -542,6 +740,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "设为明天"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設為明天"
           }
         }
       }
@@ -559,6 +763,12 @@
             "state": "translated",
             "value": "所选时间今天已经过了。要设为明天 %@ 吗？"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所選時間今天已經過了。要設為明天 %@ 嗎？"
+          }
         }
       }
     },
@@ -575,6 +785,12 @@
             "state": "translated",
             "value": "设为明天？"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設為明天？"
+          }
         }
       }
     },
@@ -587,6 +803,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "今天"
@@ -607,6 +829,12 @@
             "state": "translated",
             "value": "明天"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天"
+          }
         }
       }
     },
@@ -619,6 +847,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "取消"
@@ -639,6 +873,12 @@
             "state": "translated",
             "value": "删除闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刪除鬧鐘"
+          }
         }
       }
     },
@@ -654,6 +894,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑闹钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編輯鬧鐘"
           }
         }
       }
@@ -671,6 +917,12 @@
             "state": "translated",
             "value": "标签"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標籤"
+          }
         }
       }
     },
@@ -686,6 +938,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "标签"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標籤"
           }
         }
       }
@@ -703,6 +961,12 @@
             "state": "translated",
             "value": "新增闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增鬧鐘"
+          }
         }
       }
     },
@@ -719,6 +983,12 @@
             "state": "translated",
             "value": "重复"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重複"
+          }
         }
       }
     },
@@ -733,7 +1003,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "存储"
+            "value": "保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存"
           }
         }
       }
@@ -751,6 +1027,12 @@
             "state": "translated",
             "value": "贪睡"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲響鬧"
+          }
         }
       }
     },
@@ -766,6 +1048,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "响铃后可延迟 %lld 分钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "響鬧後延遲 %lld 分鐘"
           }
         }
       }
@@ -783,6 +1071,12 @@
             "state": "translated",
             "value": "铃声"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鈴聲"
+          }
         }
       }
     },
@@ -798,6 +1092,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間"
           }
         }
       }
@@ -815,6 +1115,12 @@
             "state": "translated",
             "value": "点击 + 创建第一个闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下 + 製作第一個鬧鐘"
+          }
         }
       }
     },
@@ -830,6 +1136,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有闹钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有鬧鐘"
           }
         }
       }
@@ -847,6 +1159,12 @@
             "state": "translated",
             "value": "这里还什么都没有，后续里程碑会填上。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這裏還甚麼都沒有，後續版本會補上。"
+          }
         }
       }
     },
@@ -862,6 +1180,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已过期"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已過期"
           }
         }
       }
@@ -879,6 +1203,12 @@
             "state": "translated",
             "value": "无重复"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不重複"
+          }
         }
       }
     },
@@ -894,6 +1224,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已响"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已響鬧"
           }
         }
       }
@@ -911,6 +1247,12 @@
             "state": "translated",
             "value": "待重新调度"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待重新編排"
+          }
         }
       }
     },
@@ -926,6 +1268,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "自定义"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂"
           }
         }
       }
@@ -943,6 +1291,12 @@
             "state": "translated",
             "value": "每天"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日"
+          }
         }
       }
     },
@@ -958,6 +1312,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "未设置重复"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未設定重複"
           }
         }
       }
@@ -975,6 +1335,12 @@
             "state": "translated",
             "value": "仅一次"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只一次"
+          }
         }
       }
     },
@@ -990,6 +1356,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅一次 · 已过期"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只一次 · 已過期"
           }
         }
       }
@@ -1007,6 +1379,12 @@
             "state": "translated",
             "value": "周一至周五"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平日"
+          }
         }
       }
     },
@@ -1023,6 +1401,12 @@
             "state": "translated",
             "value": "周六、周日"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "週末"
+          }
         }
       }
     },
@@ -1035,6 +1419,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MORNIX"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "MORNIX"
@@ -1055,6 +1445,12 @@
             "state": "translated",
             "value": "响铃与停止 / 贪睡流程不展示广告"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "響鬧、停止與延遲響鬧期間不顯示廣告"
+          }
         }
       }
     },
@@ -1070,6 +1466,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅一次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只一次"
           }
         }
       }
@@ -1087,6 +1489,12 @@
             "state": "translated",
             "value": "已暂停"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停"
+          }
         }
       }
     },
@@ -1102,6 +1510,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "贪睡 %lld 分钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲響鬧 %lld 分鐘"
           }
         }
       }
@@ -1119,6 +1533,12 @@
             "state": "translated",
             "value": "贪睡中 · %@"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲響鬧中 · %@"
+          }
         }
       }
     },
@@ -1131,6 +1551,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "停止"
@@ -1151,6 +1577,12 @@
             "state": "translated",
             "value": "外观"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
+          }
         }
       }
     },
@@ -1163,6 +1595,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "深色"
@@ -1183,6 +1621,12 @@
             "state": "translated",
             "value": "浅色"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "淺色"
+          }
         }
       }
     },
@@ -1198,6 +1642,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "跟随系统"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
           }
         }
       }
@@ -1215,6 +1665,12 @@
             "state": "translated",
             "value": "闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘"
+          }
         }
       }
     },
@@ -1230,6 +1686,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "通用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般"
           }
         }
       }
@@ -1247,6 +1709,12 @@
             "state": "translated",
             "value": "闹钟权限"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘權限"
+          }
         }
       }
     },
@@ -1262,6 +1730,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "时间制式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間格式"
           }
         }
       }
@@ -1279,6 +1753,12 @@
             "state": "translated",
             "value": "12 小时制"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 小時制"
+          }
         }
       }
     },
@@ -1294,6 +1774,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "24 小时制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 小時制"
           }
         }
       }
@@ -1311,6 +1797,12 @@
             "state": "translated",
             "value": "跟随系统"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
+          }
         }
       }
     },
@@ -1323,6 +1815,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ""
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": ""
@@ -1343,6 +1841,12 @@
             "state": "translated",
             "value": "语言"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "語言"
+          }
         }
       }
     },
@@ -1355,6 +1859,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "English"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "English"
@@ -1375,6 +1885,12 @@
             "state": "translated",
             "value": "跟随系统"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
+          }
         }
       }
     },
@@ -1390,6 +1906,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "简体中文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簡體中文"
+          }
+        }
+      }
+    },
+    "settings.language.zhHant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traditional Chinese"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繁体中文"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繁體中文"
           }
         }
       }
@@ -1407,6 +1951,12 @@
             "state": "translated",
             "value": "%lld 分钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分鐘"
+          }
         }
       }
     },
@@ -1422,6 +1972,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置页不展示广告"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定頁不顯示廣告"
           }
         }
       }
@@ -1439,6 +1995,12 @@
             "state": "translated",
             "value": "闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘"
+          }
         }
       }
     },
@@ -1454,6 +2016,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已授权"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已授權"
           }
         }
       }
@@ -1471,6 +2039,12 @@
             "state": "translated",
             "value": "已拒绝"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已拒絕"
+          }
         }
       }
     },
@@ -1486,6 +2060,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "未授权"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未授權"
           }
         }
       }
@@ -1503,6 +2083,12 @@
             "state": "translated",
             "value": "去系统设置"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往系統設定"
+          }
         }
       }
     },
@@ -1518,6 +2104,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "请求权限"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要求權限"
           }
         }
       }
@@ -1535,6 +2127,12 @@
             "state": "translated",
             "value": "隐私政策"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私隱政策"
+          }
         }
       }
     },
@@ -1547,6 +2145,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享 Mornix"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "分享 Mornix"
@@ -1567,6 +2171,12 @@
             "state": "translated",
             "value": "默认贪睡"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設延遲響鬧"
+          }
         }
       }
     },
@@ -1579,6 +2189,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "分享"
@@ -1599,6 +2215,12 @@
             "state": "translated",
             "value": "Mornix — 闹钟、世界时钟与秒表"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornix — 鬧鐘、世界時鐘與秒錶"
+          }
         }
       }
     },
@@ -1611,6 +2233,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mornix"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "Mornix"
@@ -1631,6 +2259,12 @@
             "state": "translated",
             "value": "时间对照"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時間對照"
+          }
         }
       }
     },
@@ -1646,6 +2280,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制文本"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製文字"
           }
         }
       }
@@ -1663,6 +2303,12 @@
             "state": "translated",
             "value": "世界时钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "世界時鐘"
+          }
         }
       }
     },
@@ -1678,6 +2324,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "秒表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒錶"
           }
         }
       }
@@ -1695,6 +2347,12 @@
             "state": "translated",
             "value": "… 还有 %lld 次"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "… 還有 %lld 圈"
+          }
         }
       }
     },
@@ -1711,6 +2369,12 @@
             "state": "translated",
             "value": "秒表成绩"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒錶成績"
+          }
         }
       }
     },
@@ -1723,6 +2387,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "分享"
@@ -1743,6 +2413,12 @@
             "state": "translated",
             "value": "默认"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設"
+          }
         }
       }
     },
@@ -1758,6 +2434,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有启用的闹钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有啟用的鬧鐘"
           }
         }
       }
@@ -1775,6 +2457,12 @@
             "state": "translated",
             "value": "点击 + 新增，或启用一个已有闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點一下 + 新增，或啟用已有的鬧鐘"
+          }
         }
       }
     },
@@ -1790,6 +2478,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一次响铃"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一次響鬧"
           }
         }
       }
@@ -1807,6 +2501,12 @@
             "state": "translated",
             "value": "计次"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分圈"
+          }
         }
       }
     },
@@ -1822,6 +2522,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂停"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停"
           }
         }
       }
@@ -1839,6 +2545,12 @@
             "state": "translated",
             "value": "重置"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設"
+          }
         }
       }
     },
@@ -1854,6 +2566,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "继续"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續"
           }
         }
       }
@@ -1871,6 +2589,12 @@
             "state": "translated",
             "value": "分享成绩"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享成績"
+          }
         }
       }
     },
@@ -1886,6 +2610,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "单圈"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分段"
           }
         }
       }
@@ -1903,6 +2633,12 @@
             "state": "translated",
             "value": "启动"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始"
+          }
         }
       }
     },
@@ -1918,6 +2654,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "累计"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "總計"
           }
         }
       }
@@ -1935,6 +2677,12 @@
             "state": "translated",
             "value": "闹钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘"
+          }
         }
       }
     },
@@ -1950,6 +2698,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "世界时钟"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "世界時鐘"
           }
         }
       }
@@ -1967,6 +2721,12 @@
             "state": "translated",
             "value": "设置"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
         }
       }
     },
@@ -1982,6 +2742,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "秒表"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒錶"
           }
         }
       }
@@ -1999,6 +2765,12 @@
             "state": "translated",
             "value": "这个闹钟已过期，请编辑时间"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個鬧鐘已過期，請編輯時間"
+          }
         }
       }
     },
@@ -2014,6 +2786,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个闹钟没有可响铃的时间，请编辑重复"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個鬧鐘沒有可響鬧的時間，請編輯重複"
           }
         }
       }
@@ -2031,6 +2809,12 @@
             "state": "translated",
             "value": "这个闹钟已经响过，请编辑时间后再启用"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個鬧鐘已經響過，請編輯時間後再啟用"
+          }
         }
       }
     },
@@ -2046,6 +2830,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製"
           }
         }
       }
@@ -2063,6 +2853,12 @@
             "state": "translated",
             "value": "闹钟已删除"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘已刪除"
+          }
         }
       }
     },
@@ -2078,6 +2874,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "闹钟已停用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘已停用"
           }
         }
       }
@@ -2095,6 +2897,12 @@
             "state": "translated",
             "value": "闹钟已启用"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘已啟用"
+          }
         }
       }
     },
@@ -2110,6 +2918,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统闹钟数量已达上限，请先删除一些"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系統鬧鐘數量已達上限，請先刪除部分鬧鐘"
           }
         }
       }
@@ -2127,6 +2941,12 @@
             "state": "translated",
             "value": "请至少选择一个星期"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請至少選擇一個星期"
+          }
         }
       }
     },
@@ -2143,6 +2963,12 @@
             "state": "translated",
             "value": "闹钟权限未开启，请到系统设置里允许后再启用"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘權限未開啟，請到系統設定允許後再啟用"
+          }
         }
       }
     },
@@ -2157,7 +2983,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "闹钟已存储"
+            "value": "闹钟已保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鬧鐘已儲存"
           }
         }
       }
@@ -2175,6 +3007,12 @@
             "state": "translated",
             "value": "无法在系统中安排这个闹钟，请重试"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法在系統中編排這個鬧鐘，請再試一次"
+          }
         }
       }
     },
@@ -2190,6 +3028,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "小时"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小時"
           }
         }
       }
@@ -2207,6 +3051,12 @@
             "state": "translated",
             "value": "分钟"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分鐘"
+          }
         }
       }
     },
@@ -2219,6 +3069,12 @@
           }
         },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上午 / 下午"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "上午 / 下午"

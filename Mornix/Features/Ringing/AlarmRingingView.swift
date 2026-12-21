@@ -226,6 +226,17 @@ struct AlarmRingingView: View {
         .environment(\.mx, mx)
 }
 
+#Preview("Ring · zh-Hant · 24h") {
+    var mx = MxEnvironmentValues()
+    mx.language = .zhHant
+    mx.hourCycle = .h24
+    return AlarmRingingView(
+        model: .init(id: UUID(), hour: 7, minute: 30, label: "起床", note: "平日",
+                     canSnooze: true, snoozeMinutes: 9),
+        onStop: {}, onSnooze: {})
+        .environment(\.mx, mx)
+}
+
 #Preview("Ring · en · 12h · no snooze") {
     var mx = MxEnvironmentValues()
     mx.language = .en
