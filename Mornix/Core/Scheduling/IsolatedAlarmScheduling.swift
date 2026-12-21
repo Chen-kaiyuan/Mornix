@@ -90,9 +90,13 @@ final class IsolatedAlarmScheduling: AlarmScheduling {
         alarmsList.removeAll { $0.id == id }
     }
 
+    /// `stop` keeps the alarm in the list, as `.scheduled`; `cancel` is what
+    /// removes it. (Whether the real system still holds an alerting alarm
+    /// after `stop` has not been verified on a device; `AlarmScheduler.delete`
+    /// reads the list again after the stop, so it is right either way.)
     func stop(id: UUID) throws {
         try requireKnown(id)
-        alarmsList.removeAll { $0.id == id }
+        replace(id: id, state: .scheduled)
     }
 
     func pause(id: UUID) throws { try requireKnown(id); replace(id: id, state: .paused) }

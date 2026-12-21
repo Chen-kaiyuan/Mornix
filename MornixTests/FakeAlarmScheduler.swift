@@ -43,6 +43,12 @@ final class FakeAlarmScheduler: AlarmScheduling {
     /// The alarm list the fake answers `alarms()` with, and the stream's
     /// current snapshot.
     var alarmsList: [Alarm] = []
+    /// What `stop` does to the alarm. `false` (the default): the alarm stays
+    /// in `alarmsList` as `.scheduled` — the system still holds it. `true`:
+    /// `stop` removes it, as a system that drops an alarm once it is stopped
+    /// would. Which one the real system does has not been verified on a
+    /// device, so the scheduler must be right in both.
+    var stopRemovesFromSystem = false
     /// Which calls should throw, per id. A key of `nil` matches every id.
     private var failures: [String: [UUID?: FakeSystemError]] = [:]
 
@@ -128,7 +134,12 @@ final class FakeAlarmScheduler: AlarmScheduling {
         note("stop", id: id)
         try check("stop", id: id)
         try requireKnown(id)
-        alarmsList.removeAll { $0.id == id }
+        if stopRemovesFromSystem {
+            alarmsList.removeAll { $0.id == id }
+        } else {
+            alarmsList.removeAll { $0.id == id }
+            alarmsList.append(FakeSystemAlarm.make(id: id, state: .scheduled))
+        }
     }
 
     func pause(id: UUID) throws {

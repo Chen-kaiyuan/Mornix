@@ -193,9 +193,13 @@ final class AlarmScheduler {
         } else {
             do {
                 // The real system throws on `cancel` for an id it does not
-                // hold; an alarm it no longer has is already off there.
-                let systemAlarm = (try? system.alarms())?.first { $0.id == id }
-                if systemAlarm != nil { try system.cancel(id: id) }
+                // hold; an alarm it no longer has is already off there. A
+                // list that cannot be read is not evidence it is gone: the
+                // cancel is tried, as `delete` does.
+                let list = try? system.alarms()
+                if list == nil || list?.contains(where: { $0.id == id }) == true {
+                    try system.cancel(id: id)
+                }
             } catch {
                 store.setEnabled(true, id: id)
                 logger.error("cancel failed, switch rolled back to on: \(String(describing: error), privacy: .public)")
@@ -208,14 +212,29 @@ final class AlarmScheduler {
     /// Delete an alarm (AGENT-GUIDE §2.2 V5-7). When it is ringing the system
     /// is told to stop it first, then to cancel it, and only then is the local
     /// record removed — deleting locally first would strand a ringing alarm
-    /// the app could no longer match on next launch. If either system call
-    /// fails the local record stays and `.failed` is thrown. An alarm the
-    /// system does not hold any more is simply deleted locally.
+    /// the app could no longer match on next launch. If a system call fails
+    /// the local record stays and `.failed` is thrown. An alarm the system
+    /// does not hold is simply deleted locally: the real `AlarmManager`
+    /// throws on `cancel` for an id it does not own, and a one-shot alarm
+    /// that has run is removed by the system itself.
+    ///
+    /// Whether the system still holds an alerting alarm *after* `stop` has
+    /// not been verified on a device, so the list is read again after the
+    /// stop rather than either way assumed. A list that cannot be read
+    /// (`nil`) is not evidence that the alarm is gone: the cancel is tried,
+    /// and its failure is what the caller sees.
     func delete(id: UUID) async throws {
-        let systemAlarm = (try? system.alarms())?.first { $0.id == id }
+        let before = try? system.alarms()
         do {
-            if systemAlarm?.state == .alerting { try system.stop(id: id) }
-            if systemAlarm != nil { try system.cancel(id: id) }
+            if before?.first(where: { $0.id == id })?.state == .alerting { try system.stop(id: id) }
+            // After the stop the list is read again: the snapshot from
+            // before it says nothing about what the system holds now.
+            let after = try? system.alarms()
+            // `after == nil`: the list could not be read, so the system may
+            // still hold the alarm — try the cancel (the conservative path).
+            if after == nil || after?.contains(where: { $0.id == id }) == true {
+                try system.cancel(id: id)
+            }
         } catch {
             logger.error("delete: system call failed, keeping the local record: \(String(describing: error), privacy: .public)")
             lastFailure = .failed
