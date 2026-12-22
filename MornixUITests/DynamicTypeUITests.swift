@@ -111,12 +111,28 @@ final class DynamicTypeUITests: XCTestCase {
         return titles.allElementsBoundByIndex.first { $0.isHittable } ?? titles.firstMatch
     }
 
+    /// The scroll container the current page scrolls with: its scroll view
+    /// or, where it has none, its collection view.
+    ///
+    /// Since M9-C3 the Alarms page is a `List`, which XCUITest reports as a
+    /// `CollectionView`, so `scrollViews.firstMatch` is not it. The scroll
+    /// view is still tried first: the pages that have one (Clock, Stopwatch,
+    /// Settings) and the editor's sheet keep being scrolled by it. What the
+    /// container is asked to do is unchanged — only which element is found.
+    private func scroller(in app: XCUIApplication) -> XCUIElement {
+        let scrollView = app.scrollViews.firstMatch
+        if scrollView.exists { return scrollView }
+        let collectionView = app.collectionViews.firstMatch
+        XCTAssertTrue(collectionView.exists, "the page has neither a scroll view nor a collection view to scroll")
+        return collectionView
+    }
+
     /// Scrolls until `e` is hittable, giving up after `tries`.
     @discardableResult
     private func reveal(_ app: XCUIApplication, _ e: XCUIElement, tries: Int = 10) -> Bool {
         for _ in 0..<tries {
             if e.isHittable { return true }
-            app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+            scroller(in: app).swipeUp(velocity: .slow)
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
         return e.isHittable
@@ -192,13 +208,13 @@ final class DynamicTypeUITests: XCTestCase {
     /// shorter than its screen, which has no bottom to scroll to).
     @discardableResult
     private func scrollToTheBottom(_ app: XCUIApplication, tries: Int = 14) -> Int {
-        let scroller = app.scrollViews.firstMatch
+        let page = scroller(in: app)
         var swipes = 0
         for _ in 0..<tries {
-            let before = contentSignature(scroller)
-            scroller.swipeUp(velocity: .slow)
+            let before = contentSignature(page)
+            page.swipeUp(velocity: .slow)
             RunLoop.current.run(until: Date().addingTimeInterval(0.7))
-            let after = contentSignature(scroller)
+            let after = contentSignature(page)
             if before == after { break }
             swipes += 1
         }
@@ -256,8 +272,8 @@ final class DynamicTypeUITests: XCTestCase {
                                              "\(page.name): the last \(id) ends at \(frame.maxY), under the tab bar's top edge at \(tabTop)")
                 }
             }
-            let scroller = app.scrollViews.firstMatch
-            print("MX-SCROLLED \(matrixName(page)): swipes=\(swipes) scroller=\(scroller.exists ? scroller.frame : .zero) "
+            let container = scroller(in: app)
+            print("MX-SCROLLED \(matrixName(page)): swipes=\(swipes) scroller=\(container.exists ? container.frame : .zero) "
                   + "app=\(app.frame) \(described.joined(separator: " | "))")
             let name = "m6-se-\(matrixName(page))-en12-light-ax1-bottom.png"
             let shot = XCUIScreen.main.screenshot()
