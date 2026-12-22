@@ -9,6 +9,7 @@ import Testing
 ///
 /// `AlertSound` is `Equatable` and `Sendable` and has no public property to
 /// read a name back from, so a sound is only ever compared with `==`.
+@MainActor
 @Suite("AlarmSound")
 struct AlarmSoundTests {
     private static let ordered: [AlarmSound] = [.system, .dawn, .chime, .birdsong, .sunrise, .cockcrow, .breeze]

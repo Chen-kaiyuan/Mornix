@@ -1,3 +1,4 @@
+import ActivityKit
 import AlarmKit
 import Foundation
 import Observation
@@ -455,7 +456,7 @@ final class AlarmScheduler {
             presentation = KitPresentation(alert: alert)
         }
         let attributes = AlarmAttributes(presentation: presentation, metadata: metadata, tintColor: Color.mxAccent)
-        let sound: AlertSound = record.sound.bundleFileName.map { AlertSound.named($0) } ?? .default
+        let sound: ActivityKit.AlertConfiguration.AlertSound = record.sound.bundleFileName.map { ActivityKit.AlertConfiguration.AlertSound.named($0) } ?? .default
         return ConfigurationParts(schedule: schedule, attributes: attributes, postAlert: postAlert, sound: sound)
     }
 
