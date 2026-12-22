@@ -108,7 +108,11 @@ final class AlarmScheduler {
     private let store: AlarmStore
     private let system: any AlarmScheduling
     private let strings: () -> AlarmSystemStrings
-    /// The snooze length of a scheduled alarm, in minutes (`AppSettings`).
+    /// The Settings snooze length, in minutes (`AppSettings`).
+    ///
+    /// Since M9-C1 `buildParts` no longer reads it — each alarm's
+    /// `snoozeMinutes` is what is scheduled — but the init parameter stays so
+    /// that the 69 call sites do not change.
     private let snoozeMinutes: () -> Int
     /// The alarm permission, and the way to ask for it (brief §5). Injected
     /// as closures so the scheduler never holds the `AlarmAuthorization`
@@ -418,7 +422,7 @@ final class AlarmScheduler {
             activityTitle: s.activityTitle, snoozeTitle: s.snoozeTitle, pausedTitle: s.pausedTitle,
             pauseTitle: s.pauseTitle, resumeTitle: s.resumeTitle)
         let title = MornixAlarmText.title(record, strings: s)
-        let postAlert: TimeInterval? = record.snooze ? TimeInterval(snoozeMinutes() * 60) : nil
+        let postAlert: TimeInterval? = record.snooze ? TimeInterval(record.snoozeMinutes * 60) : nil
         let alert: KitAlert
         if #available(iOS 26.1, *) {
             alert = KitAlert(

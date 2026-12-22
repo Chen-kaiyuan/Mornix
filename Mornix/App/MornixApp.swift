@@ -67,7 +67,10 @@ struct MornixApp: App {
     ///                                            or, for M4, stopwatch-thirtyLaps |
     ///                                            stopwatch-thirtyOneLaps;
     ///                                            or, for M7, blocked (three alarms
-    ///                                            that cannot be switched on)
+    ///                                            that cannot be switched on);
+    ///                                            or, for M9-C1, snoozeOdd (one
+    ///                                            alarm whose snooze length is
+    ///                                            off the editor's Menu list)
     ///   -mxEditor <state>                        open the editor in that state;
     ///                                            citySearch:<text> opens the add-city sheet;
     ///                                            shareCard opens the share preview (M4)
@@ -459,6 +462,7 @@ enum DebugSeeds {
         case "three": three(now: now, calendar: calendar)
         case "neutral": neutral(now: now, calendar: calendar)
         case "ring", "ringNoSnooze": ring(snooze: name == "ring")
+        case "snoozeOdd": snoozeOdd
         case "alarm-states": alarmStates(now: now, calendar: calendar)
         case "blocked": blocked(now: now, calendar: calendar)
         default: []
@@ -485,21 +489,40 @@ enum DebugSeeds {
     /// One enabled weekday alarm at 07:30 with snooze: what `-mxRing` rings.
     /// `ringNoSnooze` is the same alarm without snooze, for the page's
     /// single-button layout.
+    ///
+    /// M9-C1: it snoozes 15 minutes — the alarm's own value, not the default
+    /// 9 — so the tests that read the ringing page's button ("Snooze 15
+    /// minutes") tell the per-alarm length from the Settings default.
+    /// `ringNoSnooze` shares this record; its length is never shown or
+    /// scheduled, since the alarm does not snooze.
     static func ring(snooze: Bool) -> [AlarmRecord] {
         [
             AlarmRecord(id: ringingID, hour: 7, minute: 30, label: "Wake up",
-                        repeat: .weekdays, enabled: true, snooze: snooze),
+                        repeat: .weekdays, enabled: true, snooze: snooze, snoozeMinutes: 15),
         ]
     }
+
+    /// `-mxSeed snoozeOdd` (M9-C1): one alarm whose snooze length is not one
+    /// of `AppSettings.snoozeChoices`, for the editor's Menu listing it as an
+    /// extra row.
+    static let snoozeOdd: [AlarmRecord] = [
+        AlarmRecord(id: UUID(uuidString: "DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD")!,
+                    hour: 6, minute: 45, label: "Odd", repeat: .daily, enabled: true,
+                    snooze: true, snoozeMinutes: 7),
+    ]
 
     /// Three alarms as of `now`: "Work" 07:00 weekdays (enabled, rings
     /// tomorrow or Monday), "Weekend" 09:30 weekends (switched off), and a
     /// one-time alarm whose date has passed (expired pill).
+    ///
+    /// M9-C1: "Work" snoozes 15 minutes, so `-mxEditor edit` — which opens the
+    /// first alarm — shows a length that is not the default 9.
     static func three(now: Date, calendar: Calendar) -> [AlarmRecord] {
         let today = CalendarDate(now, calendar: calendar)
         return [
             AlarmRecord(id: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!,
-                        hour: 7, minute: 0, label: "Work", repeat: .weekdays, enabled: true),
+                        hour: 7, minute: 0, label: "Work", repeat: .weekdays, enabled: true,
+                        snoozeMinutes: 15),
             AlarmRecord(id: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!,
                         hour: 9, minute: 30, label: "Weekend", repeat: .weekends, enabled: false),
             AlarmRecord(id: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!,

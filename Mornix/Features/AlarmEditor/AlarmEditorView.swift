@@ -28,6 +28,7 @@ struct AlarmEditorView: View {
     @State private var `repeat`: AlarmRepeat
     @State private var weekdays: Set<Weekday>
     @State private var snooze: Bool
+    @State private var snoozeMinutes: Int
     @State private var sound: AlarmSound
     @State private var confirm: Confirm?
 
@@ -53,6 +54,7 @@ struct AlarmEditorView: View {
         _repeat = State(initialValue: .once)
         _weekdays = State(initialValue: [])
         _snooze = State(initialValue: true)
+        _snoozeMinutes = State(initialValue: AppSettings.defaultSnoozeMinutes)
         _sound = State(initialValue: .system)
     }
 
@@ -99,7 +101,8 @@ struct AlarmEditorView: View {
     // MARK: - Seeding
 
     /// New alarms start at the next whole hour with the default label, repeat
-    /// `.once`, and snooze / sound from Settings (brief §3.10).
+    /// `.once`, and snooze / snooze length / sound from Settings (brief §3.10,
+    /// M9-C1); an edited alarm starts from its own values.
     private func seed() {
         switch mode {
         case .new:
@@ -111,6 +114,7 @@ struct AlarmEditorView: View {
             weekdays = []
             let defaults = settings.alarmDefaults
             snooze = defaults.snooze
+            snoozeMinutes = defaults.snoozeMinutes
             sound = defaults.sound
         case .edit(let alarm):
             hour = alarm.hour
@@ -119,6 +123,7 @@ struct AlarmEditorView: View {
             `repeat` = alarm.`repeat`
             weekdays = alarm.weekdays
             snooze = alarm.snooze
+            snoozeMinutes = alarm.snoozeMinutes
             sound = alarm.sound
         }
     }
@@ -331,27 +336,105 @@ struct AlarmEditorView: View {
         }
     }
 
-    /// Snooze switch with its delay caption.
+    /// Snooze switch with its delay caption and the snooze-length `Menu`
+    /// (M9-C1). The switch stays at the trailing edge, where it was; the Menu
+    /// sits just inside it.
+    ///
+    /// Layout on the 375pt SE: the content column is 311pt, the switch 51 and
+    /// the Menu about 60, which leaves the text some 175pt — too little for
+    /// the English caption "Delay for 15 minutes after ringing" beside the
+    /// title. `ViewThatFits` takes the caption beside the title when both fit
+    /// on their two lines (Chinese, both scripts), and moves the caption to
+    /// its own full-width row under the switch row otherwise (English), so
+    /// the row is never three lines tall and nothing is truncated.
     private var snoozeField: some View {
         field {
-            HStack(alignment: .center, spacing: MxSpacing.sp4) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                    snoozeText
+                    Spacer()
+                    snoozeLengthMenu
+                    MxToggle(isOn: $snooze, accessibilityLabel: text.string("editor.snooze"))
+                        .accessibilityIdentifier("mx.editor.snooze")
+                }
                 VStack(alignment: .leading, spacing: 2) {
-                    MxLocalizedText(key: "editor.snooze")
-                        .mxScaledType("body")
-                        .foregroundStyle(Color.mxInk)
+                    HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                        snoozeTitle
+                        Spacer()
+                        snoozeLengthMenu
+                        MxToggle(isOn: $snooze, accessibilityLabel: text.string("editor.snooze"))
+                            .accessibilityIdentifier("mx.editor.snooze")
+                    }
                     Text(verbatim: snoozeMeta)
                         .mxScaledType("caption")
                         .foregroundStyle(Color.mxInk2)
                 }
-                Spacer()
-                MxToggle(isOn: $snooze, accessibilityLabel: text.string("editor.snooze"))
-                    .accessibilityIdentifier("mx.editor.snooze")
             }
         }
     }
 
+    private var snoozeTitle: some View {
+        MxLocalizedText(key: "editor.snooze")
+            .mxScaledType("body")
+            .foregroundStyle(Color.mxInk)
+    }
+
+    /// The title and its caption. Neither carries an accessibility identifier:
+    /// `AccessibilityUITests` tells the scrimmed caption by its label, among
+    /// the elements that have no identifier (`identifiers: [""]`), and an
+    /// identifier here would let it out of that suppression on the 18 Pro,
+    /// where the row is on screen behind the confirm dialog.
+    private var snoozeText: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            snoozeTitle
+            Text(verbatim: snoozeMeta)
+                .mxScaledType("caption")
+                .foregroundStyle(Color.mxInk2)
+        }
+    }
+
+    /// The alarm's own snooze length, as a `Menu` styled like `soundField`:
+    /// "N min" and a chevron on a 44pt-tall hit area. The eight choices of
+    /// `AppSettings.snoozeChoices`, and — when the alarm's length is not one
+    /// of them (an older or hand-edited record) — that length as a ninth
+    /// row, so the Menu never shows a number the alarm does not have.
+    /// Disabled while the switch is off, at the design's 0.38.
+    private var snoozeLengthMenu: some View {
+        let minutes = snoozeMinutes
+        var choices = AppSettings.snoozeChoices
+        if !choices.contains(minutes) { choices.append(minutes) }
+        return Menu {
+            ForEach(choices, id: \.self) { choice in
+                Button(minutesTitle(choice)) { snoozeMinutes = choice }
+                    .accessibilityIdentifier("mx.editor.snoozeMinutes.\(choice)")
+            }
+        } label: {
+            HStack(spacing: MxSpacing.sp2) {
+                Text(verbatim: minutesTitle(minutes))
+                    .mxScaledType("body")
+                    .foregroundStyle(Color.mxInk)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color.mxInk3)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(text.string("editor.snoozeMinutes"))
+        .accessibilityValue(minutesTitle(minutes))
+        .disabled(!snooze)
+        .opacity(snooze ? 1 : 0.38)
+        .accessibilityIdentifier("mx.editor.snoozeMinutes")
+    }
+
+    private func minutesTitle(_ minutes: Int) -> String {
+        String(format: text.string("settings.minutes"), minutes)
+    }
+
+    /// The caption's number is the alarm's own snooze length (M9-C1), no
+    /// longer the Settings value.
     private var snoozeMeta: String {
-        String(format: text.string("editor.snoozeMeta"), settings.snoozeMinutes)
+        String(format: text.string("editor.snoozeMeta"), snoozeMinutes)
     }
 
     private func field<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -409,7 +492,7 @@ struct AlarmEditorView: View {
         }
 
         let draft = AlarmDraft(hour: hour, minute: minute, label: label.isEmpty ? text.string("alarm.defaultLabel") : label,
-                               repeat: `repeat`, weekdays: weekdays, snooze: snooze, sound: sound,
+                               repeat: `repeat`, weekdays: weekdays, snooze: snooze, snoozeMinutes: snoozeMinutes, sound: sound,
                                targetDate: targetDate)
         persist(draft, id: existing?.id ?? UUID())
     }
@@ -477,7 +560,7 @@ struct AlarmEditorView: View {
         if case .edit(let alarm) = mode { existing = store.alarm(id: alarm.id) ?? alarm } else { existing = nil }
         let draft = AlarmDraft(hour: hour, minute: minute,
                                label: label.isEmpty ? text.string("alarm.defaultLabel") : label,
-                               repeat: `repeat`, weekdays: weekdays, snooze: snooze, sound: sound,
+                               repeat: `repeat`, weekdays: weekdays, snooze: snooze, snoozeMinutes: snoozeMinutes, sound: sound,
                                targetDate: targetDate)
         persist(draft, id: existing?.id ?? UUID())
     }

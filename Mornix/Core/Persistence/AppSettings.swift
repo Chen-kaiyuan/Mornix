@@ -22,6 +22,9 @@ enum AppearancePreference: String, Codable, CaseIterable, Identifiable, Sendable
 struct AlarmDefaults: Equatable, Sendable {
     /// Snooze on by default.
     var snooze = true
+    /// M9-C1: each alarm carries its own snooze length; a new one starts from
+    /// the Settings value, and existing alarms keep theirs.
+    var snoozeMinutes: Int = AppSettings.defaultSnoozeMinutes
     var sound: AlarmSound = .system
 }
 
@@ -41,6 +44,12 @@ final class AppSettings {
     /// Snooze length range, in minutes.
     static let snoozeRange = 1...30
     static let defaultSnoozeMinutes = 9
+
+    /// The snooze lengths the editor's Menu offers, in minutes (M9-C1). The
+    /// whole range would be thirty rows; these eight cover the usual choices.
+    /// An alarm whose length is not among them still shows its own value,
+    /// listed as an extra row.
+    static let snoozeChoices = [1, 3, 5, 9, 10, 15, 20, 30]
 
     private let defaults: UserDefaults
 
@@ -97,7 +106,7 @@ final class AppSettings {
 
     /// Defaults for a new alarm (brief §3.10).
     var alarmDefaults: AlarmDefaults {
-        AlarmDefaults(snooze: true, sound: .system)
+        AlarmDefaults(snooze: true, snoozeMinutes: snoozeMinutes, sound: .system)
     }
 
     /// The language in effect, given the device's preferred languages.

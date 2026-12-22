@@ -12,9 +12,10 @@ struct AlarmRingingModelTests {
     private let now = TestClock.date(2026, 1, 5, 15, 0)
 
     private func record(_ id: UUID, hour: Int = 7, minute: Int = 30, label: String = "Wake up",
-                        _ repeat: AlarmRepeat = .weekdays, snooze: Bool = true) -> AlarmRecord {
+                        _ repeat: AlarmRepeat = .weekdays, snooze: Bool = true,
+                        snoozeMinutes: Int = AppSettings.defaultSnoozeMinutes) -> AlarmRecord {
         AlarmRecord(id: id, hour: hour, minute: minute, label: label, repeat: `repeat`, weekdays: [],
-                    enabled: true, snooze: snooze)
+                    enabled: true, snooze: snooze, snoozeMinutes: snoozeMinutes)
     }
 
     private func ringing(_ alarms: [AlarmRecord]) -> (store: AlarmStore, runtime: AlarmRuntimeState) {
@@ -31,7 +32,7 @@ struct AlarmRingingModelTests {
         let store = AlarmStore(fileURL: nil, now: { self.now }, calendar: cal)
         let runtime = AlarmRuntimeState()
         #expect(AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                   snoozeMinutes: 9, fallbackTitle: "Alarm") == nil)
+                                   fallbackTitle: "Alarm") == nil)
     }
 
     @Test("a ringing alarm shows its time, label, repeat and snooze length")
@@ -39,7 +40,7 @@ struct AlarmRingingModelTests {
         let id = UUID()
         let (store, runtime) = ringing([record(id)])
         let model = AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                       snoozeMinutes: 9, fallbackTitle: "Alarm")
+                                       fallbackTitle: "Alarm")
         #expect(model?.id == id)
         #expect(model?.hour == 7)
         #expect(model?.minute == 30)
@@ -49,13 +50,18 @@ struct AlarmRingingModelTests {
         #expect(model?.snoozeMinutes == 9)
     }
 
-    @Test("the snooze length is the Settings value, not a constant")
-    func snoozeLengthFromSettings() {
+    /// M9-C1: the length on the page is the alarm's own, read from its record
+    /// — not the Settings value, which the model no longer takes. 15 is not
+    /// the default (9), so a model that fell back to the default would fail.
+    @Test("the snooze length is the alarm's own, not the Settings value")
+    func snoozeLengthFromRecord() {
         let id = UUID()
-        let (store, runtime) = ringing([record(id)])
+        let alarm = record(id, snoozeMinutes: 15)
+        let (store, runtime) = ringing([alarm])
         let model = AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                       snoozeMinutes: 15, fallbackTitle: "Alarm")
+                                       fallbackTitle: "Alarm")
         #expect(model?.snoozeMinutes == 15)
+        #expect(model?.snoozeMinutes == alarm.snoozeMinutes)
     }
 
     @Test("an alarm without snooze offers no snooze button")
@@ -63,7 +69,7 @@ struct AlarmRingingModelTests {
         let id = UUID()
         let (store, runtime) = ringing([record(id, snooze: false)])
         let model = AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                       snoozeMinutes: 9, fallbackTitle: "Alarm")
+                                       fallbackTitle: "Alarm")
         #expect(model?.canSnooze == false)
         #expect(model?.snoozeMinutes == 9, "the length is still passed; only the button is hidden")
     }
@@ -73,9 +79,9 @@ struct AlarmRingingModelTests {
         let id = UUID()
         let (store, runtime) = ringing([record(id)])
         let en = AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                    snoozeMinutes: 9, fallbackTitle: "Alarm")
+                                    fallbackTitle: "Alarm")
         let zh = AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "zh_CN"),
-                                    snoozeMinutes: 9, fallbackTitle: "闹钟")
+                                    fallbackTitle: "闹钟")
         #expect(en?.note == "Weekdays")
         #expect(zh?.note == "周一至周五", "repeat.weekdays in the string table, not a paraphrase")
         #expect(en?.note != zh?.note)
@@ -93,14 +99,14 @@ struct AlarmRingingModelTests {
         let locale = MxAppLanguage.zhHant.locale
         #expect(locale.identifier == "zh_HK")
         let hant = AlarmRinging.model(runtime: runtime, store: store, locale: locale,
-                                      snoozeMinutes: 9, fallbackTitle: "鬧鐘")
+                                      fallbackTitle: "鬧鐘")
         #expect(hant?.note == "平日", "repeat.weekdays in zh-Hant, not a paraphrase")
         #expect(hant?.canSnooze == true)
         #expect(hant?.snoozeMinutes == 9)
         #expect(hant?.label == "Wake up", "the label is the user's own text, never localised")
         // Distinct from both the Simplified and the English reading.
         let hans = AlarmRinging.model(runtime: runtime, store: store, locale: MxAppLanguage.zhHans.locale,
-                                      snoozeMinutes: 9, fallbackTitle: "闹钟")
+                                      fallbackTitle: "闹钟")
         #expect(hans?.note == "周一至周五")
         #expect(hant?.note != hans?.note)
     }
@@ -134,7 +140,7 @@ struct AlarmRingingModelTests {
         let runtime = AlarmRuntimeState()
         _ = runtime.apply(system: [FakeSystemAlarm.make(id: id, state: .alerting)], local: [], now: now)
         let model = AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                       snoozeMinutes: 9, fallbackTitle: "Alarm")
+                                       fallbackTitle: "Alarm")
         #expect(model?.id == id)
         #expect(model?.hour == nil, "the system's Alarm carries no time; none is invented")
         #expect(model?.minute == nil)
@@ -148,7 +154,7 @@ struct AlarmRingingModelTests {
         let a = UUID(), b = UUID()
         let (store, runtime) = ringing([record(a, label: "A"), record(b, label: "B")])
         let model = AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                       snoozeMinutes: 9, fallbackTitle: "Alarm")
+                                       fallbackTitle: "Alarm")
         let first = [a, b].sorted { $0.uuidString < $1.uuidString }[0]
         #expect(model?.id == first)
     }
@@ -162,6 +168,6 @@ struct AlarmRingingModelTests {
         _ = runtime.apply(system: [FakeSystemAlarm.make(id: id, state: .countdown, postAlert: 540)],
                           local: store.alarms, now: now)
         #expect(AlarmRinging.model(runtime: runtime, store: store, locale: Locale(identifier: "en_US"),
-                                   snoozeMinutes: 9, fallbackTitle: "Alarm") == nil)
+                                   fallbackTitle: "Alarm") == nil)
     }
 }

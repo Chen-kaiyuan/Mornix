@@ -13,17 +13,17 @@ enum AlarmRinging {
     /// only what is certain — "Alarm" and Stop; no invented time, and no
     /// snooze (whether this alarm may snooze is no longer known).
     static func model(runtime: AlarmRuntimeState, store: AlarmStore, locale: Locale,
-                      snoozeMinutes: Int, fallbackTitle: String) -> AlarmRingingView.Model? {
+                      fallbackTitle: String) -> AlarmRingingView.Model? {
         guard let id = runtime.alertingIDs.first else { return nil }
         if let record = store.alarm(id: id) {
             return AlarmRingingView.Model(
                 id: id, hour: record.hour, minute: record.minute, label: record.label,
                 note: AlarmPresentation.repeatText(for: record, now: store.now(), calendar: store.calendar, locale: locale),
-                canSnooze: record.snooze, snoozeMinutes: snoozeMinutes)
+                canSnooze: record.snooze, snoozeMinutes: record.snoozeMinutes)
         }
         return AlarmRingingView.Model(
             id: id, hour: nil, minute: nil, label: fallbackTitle,
-            note: "", canSnooze: false, snoozeMinutes: snoozeMinutes)
+            note: "", canSnooze: false, snoozeMinutes: AppSettings.defaultSnoozeMinutes)
     }
 }
 
@@ -39,7 +39,6 @@ struct AlarmRingingHost: View {
     @Environment(AlarmRuntimeState.self) private var runtime
     @Environment(AlarmStore.self) private var store
     @Environment(AlarmScheduler.self) private var scheduler
-    @Environment(AppSettings.self) private var settings
     @Environment(ToastCenter.self) private var toast
     @Environment(\.mx) private var env
     @Environment(\.scenePhase) private var scenePhase
@@ -52,7 +51,6 @@ struct AlarmRingingHost: View {
         // what the user sees.
         guard scenePhase == .active else { return nil }
         return AlarmRinging.model(runtime: runtime, store: store, locale: text.locale,
-                                  snoozeMinutes: settings.snoozeMinutes,
                                   fallbackTitle: text.string("alarm.activity.title"))
     }
 

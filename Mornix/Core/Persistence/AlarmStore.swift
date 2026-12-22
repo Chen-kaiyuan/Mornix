@@ -10,6 +10,7 @@ struct AlarmDraft: Equatable, Sendable {
     var `repeat`: AlarmRepeat
     var weekdays: Set<Weekday>
     var snooze: Bool
+    var snoozeMinutes: Int = AppSettings.defaultSnoozeMinutes
     var sound: AlarmSound
     /// The day a one-time alarm goes on; `nil` for a repeating alarm.
     var targetDate: CalendarDate?
@@ -178,7 +179,7 @@ final class AlarmStore {
             repeat: draft.repeat, weekdays: weekdays,
             targetDate: draft.repeat == .once ? draft.targetDate : nil,
             enabled: existing?.enabled ?? true,
-            snooze: draft.snooze, sound: draft.sound, rangAt: nil)
+            snooze: draft.snooze, snoozeMinutes: draft.snoozeMinutes, sound: draft.sound, rangAt: nil)
         upsert(record)
         return record
     }
