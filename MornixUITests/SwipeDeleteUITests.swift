@@ -194,13 +194,18 @@ final class SwipeDeleteUITests: XCTestCase {
     ///
     /// The margin, of 5 and 6: `.padding` on the `List` and `.listRowInsets`
     /// are two different layouts, and each one breaks where the other holds:
-    ///   - `.padding(.horizontal, 16)` on the `List` shrinks the list's frame
-    ///     to x 16–359. The cards keep their margin (6 holds) but the reveal
-    ///     stops short of the screen's edge (5 fails).
+    ///   - `.padding(.horizontal, margin)` on the `List` shrinks the list's
+    ///     frame to the page's content width. The cards keep their margin
+    ///     (6 holds) but the reveal stops short of the screen's edge (5
+    ///     fails).
     ///   - dropping the row insets leaves the list flush with the edges (5
     ///     holds — the swipe actions are laid out on the cell, which the
-    ///     insets never moved) but the cards run from x 0 to x 375 with no
-    ///     margin at all (6 fails).
+    ///     insets never moved) but the cards run from one edge of the screen
+    ///     to the other with no margin at all (6 fails).
+    ///
+    ///     (Readings on the SE, 375pt wide, margin 16 — `m9c3-report.md` §5:
+    ///     the list at x 16–359 under the padding; the cards at x 0–375 with
+    ///     the insets gone.)
     /// Neither 5 nor 6 alone tells the two apart; see `AlarmListView.list(margin:)`.
     ///
     /// On the second row, structurally: its circle's centre is 15pt above its
@@ -216,11 +221,16 @@ final class SwipeDeleteUITests: XCTestCase {
         let screen = app.frame
 
         // — The page margin, before anything is swiped (a swipe moves the
-        // card). 16pt is the compact page margin of DESIGN.md §8, the width
-        // of the SE being 375 (`MxPageLayout.pageMargin(forWidth:)` in the
-        // app; a UI test cannot import it, so the value is restated here as
-        // `AdBannerUITests` restates the banner's).
-        let margin: CGFloat = 16
+        // card). The margin depends on the width (DESIGN.md §8): 16pt on a
+        // screen up to 375pt wide, 20pt on a wider one. A UI test cannot
+        // import `MxPageLayout.pageMargin(forWidth:)`, so its rule is
+        // restated here, with the three values it is made of
+        // (`MxSpacing.pageMarginNarrow`, `MxSpacing.pageMargin`,
+        // `MxPageLayout.compactWidthLimit`) — as `AdBannerUITests` restates
+        // the banner's. It is the rule that is restated, not one of its two
+        // results: with 16 alone the test failed on the iPhone 18 Pro (402pt
+        // wide, margin 20) on a page that was right.
+        let margin: CGFloat = screen.width <= 375 ? 16 : 20
         let title = element(app, "mx.pageTitle").frame
         XCTAssertEqual(title.minX, margin, accuracy: 0.5, "the title starts at x \(title.minX), not at the page margin")
         // The summary card's identifier is on the card's root, so its frame
