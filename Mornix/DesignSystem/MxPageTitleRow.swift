@@ -9,6 +9,11 @@ import SwiftUI
 /// `List` now, and its title is the list's first row, so that it still
 /// scrolls with the page (DESIGN.md §5: "列表区可滚动，标题随滚动"). The
 /// scaffold renders it through this view unchanged.
+///
+/// The row brings no margin of its own beyond the `sp-2` gap below it: the
+/// page margin and the gap above the title are the caller's to give — the
+/// scaffold adds them to the column it lays out, and the Alarms page sets
+/// them as its list row insets (`AlarmListView.list(margin:)`).
 struct MxPageTitleRow<Trailing: View>: View {
     /// Localisation key of the page title, resolved in the app's selected language.
     let titleKey: String

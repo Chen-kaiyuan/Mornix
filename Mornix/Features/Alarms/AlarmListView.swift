@@ -91,11 +91,7 @@ struct AlarmListView: View {
     private var page: some View {
         GeometryReader { proxy in
             VStack(alignment: .leading, spacing: 0) {
-                list
-                    // The margin is set on the list, not per row: applied to
-                    // each row it would indent the area a swipe reveals.
-                    .padding(.horizontal, MxPageLayout.pageMargin(forWidth: proxy.size.width))
-                    .padding(.top, MxSpacing.sp2)
+                list(margin: MxPageLayout.pageMargin(forWidth: proxy.size.width))
                 #if ENABLE_ADS
                 // A sibling below the list, not a `safeAreaInset`: an inset
                 // becomes scroll range only, so an alarm card showed through
@@ -111,17 +107,49 @@ struct AlarmListView: View {
         .background(Color.mxBackground.ignoresSafeArea())
     }
 
-    private var list: some View {
+    /// The list, with the page margin given to its rows.
+    ///
+    /// The margin is a *row* inset, not `.padding` on the `List`, and that is
+    /// what keeps the scroll area flush with the screen's edges (pinned by
+    /// `AdBannerUITests.testTabBarAndScrollAreaFramesOnEveryTab`, as it is
+    /// for the other pages):
+    ///
+    /// - `.padding(.horizontal, …)` on the `List` shrinks the `List`'s own
+    ///   frame. The scroll area then starts 16pt in from the left edge — and
+    ///   so does the area a swipe reveals, because the swipe actions are laid
+    ///   out inside the list: the delete button ended up at x 299–349
+    ///   instead of against the right edge of the screen.
+    /// - `.listRowInsets` shrinks only the content *inside* each cell. The
+    ///   cell itself spans the list, edge to edge, and the swipe actions are
+    ///   drawn on the cell — so the revealed area reaches the screen's edge
+    ///   while the cards keep their margin.
+    ///
+    /// `MxPageScaffold` does not need this distinction: it puts both paddings
+    /// on the `VStack` *inside* its `ScrollView`, so the scroll view is flush
+    /// with the edges. A `List` has no such layer; the margin has to come
+    /// from the row insets. (Measured on the SE, iOS 26, M9-C3: with the
+    /// padding on the list the collection view was `(16, 28, 343, 488)`;
+    /// with row insets it is `(0, 0, 375, 516)`, the same as the Clock and
+    /// Stopwatch pages, and the content sits where it did before the page
+    /// became a `List` — 0 pixels different.)
+    private func list(margin: CGFloat) -> some View {
         let alarms = store.alarms
+        // Rows other than the title: the page margin left and right, no
+        // top or bottom inset (the gaps between rows are padding on the
+        // rows' content, so that the title row can keep its own).
+        let insets = EdgeInsets(top: 0, leading: margin, bottom: 0, trailing: margin)
         return List {
             MxPageTitleRow(titleKey: "tab.alarms", trailing: { addButton })
-                .listRowInsets(EdgeInsets())
+                // The title row's top inset is the `sp-2` (8pt) gap the page
+                // has above its title; its bottom is 0 because `MxPageTitleRow`
+                // brings its own `sp-2` padding below itself.
+                .listRowInsets(EdgeInsets(top: MxSpacing.sp2, leading: margin, bottom: 0, trailing: margin))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
             if alarms.isEmpty {
                 // No swipe action here: the empty state is not a deletable row.
                 AlarmEmptyStateView()
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(insets)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             } else {
@@ -129,7 +157,7 @@ struct AlarmListView: View {
                     // 24pt to the first card, the gap the old
                     // `VStack(spacing: sp8)` gave.
                     .padding(.bottom, MxSpacing.sp8)
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(insets)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 ForEach(Array(alarms.enumerated()), id: \.element.id) { index, alarm in
@@ -139,7 +167,7 @@ struct AlarmListView: View {
                         // card's own padding gives. (No `listRowSpacing`: it
                         // would apply to the title row too.)
                         .padding(.top, index == 0 ? 0 : MxSpacing.sp3)
-                        .listRowInsets(EdgeInsets())
+                        .listRowInsets(insets)
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
