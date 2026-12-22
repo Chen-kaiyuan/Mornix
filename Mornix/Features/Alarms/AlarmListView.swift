@@ -17,6 +17,8 @@ import SwiftUI
 /// page is an overlay at the page's own level (the sheet is not open).
 struct AlarmListView: View {
     @Environment(AlarmStore.self) private var store
+    @Environment(AlarmScheduler.self) private var scheduler
+    @Environment(ToastCenter.self) private var toast
     @Environment(\.mx) private var env
     @State private var editor: EditorRequest?
     /// The alarm the delete confirmation asks about; `nil` when it is down.
@@ -36,11 +38,48 @@ struct AlarmListView: View {
     }
 
     var body: some View {
-        page
-            .sheet(item: $editor) { request in
-                AlarmEditorView(mode: request.mode)
+        // The delete confirmation is an overlay at this level, over the page:
+        // the sheet is not open when a row is swiped. Laid out as the editor
+        // lays out its own confirm (`AlarmEditorView.body`).
+        ZStack {
+            page
+            if let alarm = pendingDelete {
+                MxConfirmDialog(
+                    titleKey: "confirm.delete.title",
+                    message: text.string("confirm.delete.message"),
+                    cancelKey: "confirm.cancel",
+                    confirmKey: "confirm.delete",
+                    style: .destructive,
+                    onConfirm: { delete(alarm) },
+                    onCancel: { pendingDelete = nil })
+                    .accessibilityIdentifier("mx.alarm.deleteDialog")
             }
-            .onAppear(perform: openDebugEditor)
+        }
+        .sheet(item: $editor) { request in
+            AlarmEditorView(mode: request.mode)
+        }
+        .onAppear(perform: openDebugEditor)
+    }
+
+    // MARK: - Delete
+
+    /// Deletes through the scheduler, which tells the system first and keeps
+    /// the local record if that fails (`AlarmScheduler.delete`). The dialog
+    /// goes down either way — a user must not be left stuck in it — and a
+    /// failure is explained with a toast, as the row's switch does.
+    private func delete(_ alarm: AlarmRecord) {
+        Task { @MainActor in
+            do {
+                try await scheduler.delete(id: alarm.id)
+                pendingDelete = nil
+            } catch {
+                // Read the key before clearing: it is what decides the toast.
+                let key = scheduler.lastFailure?.messageKey ?? AlarmScheduler.Failure.failed.messageKey
+                scheduler.acknowledgeFailure()
+                pendingDelete = nil
+                toast.show(key)
+            }
+        }
     }
 
     // MARK: - Page
