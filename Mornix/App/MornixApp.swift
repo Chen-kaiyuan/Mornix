@@ -518,7 +518,7 @@ enum DebugSeeds {
     /// M9-C1: "Work" snoozes 15 minutes, so `-mxEditor edit` — which opens the
     /// first alarm — shows a length that is not the default 9.
     /// M9-C2: "Work" plays `birdsong`, so the same editor shows a sound that
-    /// is not the default, and the list's first meta line reads "Every day ·
+    /// is not the default, and the list's first meta line reads "Weekdays ·
     /// Birdsong".
     static func three(now: Date, calendar: Calendar) -> [AlarmRecord] {
         let today = CalendarDate(now, calendar: calendar)
