@@ -3,12 +3,24 @@ import SwiftUI
 /// The Alarms tab (brief §4.1): title + add button, next-alarm summary card,
 /// and the list, sorted by time of day.
 ///
+/// The page is a `List` (M9-C3), not the shared `MxPageScaffold`: a row's
+/// swipe-to-delete action is `.swipeActions`, which SwiftUI renders in a
+/// `List` only — inside the scaffold's `ScrollView + VStack` it does not
+/// appear at all (measured on the iOS 26 simulator: `exists == false`). The
+/// page is laid out by the rules of the scaffold, restated here: the title
+/// row is the list's first row, so it still scrolls with the page (DESIGN.md
+/// §5: "列表区可滚动，标题随滚动"), and the ad banner is a sibling below the
+/// list, not a safe-area inset.
+///
 /// The editor is a `.sheet`; its confirm dialogs are in-app overlays inside
-/// that sheet — never `confirmationDialog`.
+/// that sheet — never `confirmationDialog`. The delete confirmation of this
+/// page is an overlay at the page's own level (the sheet is not open).
 struct AlarmListView: View {
     @Environment(AlarmStore.self) private var store
     @Environment(\.mx) private var env
     @State private var editor: EditorRequest?
+    /// The alarm the delete confirmation asks about; `nil` when it is down.
+    @State private var pendingDelete: AlarmRecord?
 
     private var text: MxText { MxText(env) }
 
@@ -24,27 +36,109 @@ struct AlarmListView: View {
     }
 
     var body: some View {
-        MxPageScaffold(titleKey: "tab.alarms", showsAd: true, trailing: {
-            addButton
-        }) {
-            content
+        page
+            .sheet(item: $editor) { request in
+                AlarmEditorView(mode: request.mode)
+            }
+            .onAppear(perform: openDebugEditor)
+    }
+
+    // MARK: - Page
+
+    /// The scaffold's own layout (`MxPageScaffold.page(margin:)`), with a
+    /// `List` for the scroll view. The page margin follows the width the
+    /// page is given (DESIGN.md §8: 16 on compact widths, 20 otherwise) — the
+    /// one place the width is read.
+    private var page: some View {
+        GeometryReader { proxy in
+            VStack(alignment: .leading, spacing: 0) {
+                list
+                    // The margin is set on the list, not per row: applied to
+                    // each row it would indent the area a swipe reveals.
+                    .padding(.horizontal, MxPageLayout.pageMargin(forWidth: proxy.size.width))
+                    .padding(.top, MxSpacing.sp2)
+                #if ENABLE_ADS
+                // A sibling below the list, not a `safeAreaInset`: an inset
+                // becomes scroll range only, so an alarm card showed through
+                // the gap between the banner and the tab bar. As a sibling
+                // the banner takes its 60 + 8pt out of the column first.
+                AdBannerView()
+                    .padding(.bottom, AdBannerView.spacingToTabBar)
+                #endif
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .sheet(item: $editor) { request in
-            AlarmEditorView(mode: request.mode)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.mxBackground.ignoresSafeArea())
+    }
+
+    private var list: some View {
+        let alarms = store.alarms
+        return List {
+            MxPageTitleRow(titleKey: "tab.alarms", trailing: { addButton })
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            if alarms.isEmpty {
+                // No swipe action here: the empty state is not a deletable row.
+                AlarmEmptyStateView()
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else {
+                AlarmSummaryCard()
+                    // 24pt to the first card, the gap the old
+                    // `VStack(spacing: sp8)` gave.
+                    .padding(.bottom, MxSpacing.sp8)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                ForEach(Array(alarms.enumerated()), id: \.element.id) { index, alarm in
+                    AlarmRowView(alarm: alarm, onEdit: { editor = EditorRequest(mode: .edit(alarm)) })
+                        // 10pt between cards, as the old `VStack(spacing: sp3)`
+                        // gave; none above the first, whose gap the summary
+                        // card's own padding gives. (No `listRowSpacing`: it
+                        // would apply to the title row too.)
+                        .padding(.top, index == 0 ? 0 : MxSpacing.sp3)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                pendingDelete = alarm
+                            } label: {
+                                Label(text.string("confirm.delete"), systemImage: "trash")
+                            }
+                            .accessibilityIdentifier("mx.alarm.swipeDelete")
+                        }
+                        // VoiceOver reaches delete through the actions rotor
+                        // instead of a swipe.
+                        .accessibilityAction(named: Text(text.string("confirm.delete"))) {
+                            pendingDelete = alarm
+                        }
+                }
+            }
         }
-        .onAppear(perform: openDebugEditor)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        // A page that fits (the empty list) does not bounce, as on the
+        // other pages.
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     /// Debug only: `-mxEditor <state>` opens the editor on launch, for the
     /// screenshot matrix (`simctl` cannot tap). `edit` and `confirmDelete`
-    /// open the first alarm; every other state opens a new alarm. Compiled
-    /// out in Release.
+    /// open the first alarm; `listConfirmDelete` puts up this page's own
+    /// delete confirmation instead; every other state opens a new alarm.
+    /// Compiled out in Release.
     private func openDebugEditor() {
         #if DEBUG
         guard editor == nil, let state = DebugLaunchOptions.editor else { return }
         switch state {
         case "edit", "confirmDelete":
             if let first = store.alarms.first { editor = EditorRequest(mode: .edit(first)) }
+        case "listConfirmDelete":
+            if pendingDelete == nil, let first = store.alarms.first { pendingDelete = first }
         default:
             editor = EditorRequest(mode: .new)
         }
@@ -67,33 +161,5 @@ struct AlarmListView: View {
         .buttonStyle(MxPressButtonStyle())
         .accessibilityLabel(text.string("alarm.add"))
         .accessibilityIdentifier("mx.alarms.add")
-    }
-
-    // MARK: - Content
-
-    @ViewBuilder
-    private var content: some View {
-        let alarms = store.alarms
-        if alarms.isEmpty {
-            AlarmEmptyStateView()
-        } else {
-            VStack(alignment: .leading, spacing: MxSpacing.sp8) {
-                AlarmSummaryCard()
-                AlarmListView.alarmRows(store.alarms) { alarm in
-                    editor = EditorRequest(mode: .edit(alarm))
-                }
-            }
-        }
-    }
-
-    /// The rows of the list, one card each (brief §4.2).
-    static func alarmRows(_ alarms: [AlarmRecord], onEdit: @escaping (AlarmRecord) -> Void) -> some View {
-        VStack(spacing: MxSpacing.sp3) {
-            ForEach(alarms) { alarm in
-                AlarmRowView(alarm: alarm, onEdit: { onEdit(alarm) })
-            }
-        }
-        // No identifier here: a container's identifier replaces every
-        // descendant's in the XCUITest tree, which would hide mx.alarm.row.
     }
 }
