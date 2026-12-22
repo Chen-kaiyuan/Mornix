@@ -126,13 +126,24 @@ struct AlarmRecordCodingTests {
         let data = try encoder.encode(record)
         #expect(try decoder.decode(AlarmRecord.self, from: data) == record)
 
-        // The encoded key set is exactly `CodingKeys`. A field added to the
-        // record but left out of `CodingKeys` would be dropped on save and
-        // come back as its default — silently, the way a missing decode would.
+        // Every stored property is in the JSON. The expected set is read off
+        // the record by reflection, not written out here: a hand-written list
+        // cannot see a field that was added to the struct and left out of
+        // `CodingKeys`, and that is exactly the case to catch. The synthesised
+        // `encode(to:)` follows `CodingKeys` and drops such a field on save,
+        // and it comes back as its default on load — silently, the way a
+        // missing decode would. Neither `==` nor a fixed key list notices
+        // (both sides see the default); comparing the struct's properties
+        // with the file's keys does.
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let expected: Set<String> = ["id", "hour", "minute", "label", "repeat", "weekdays", "targetDate",
-                                     "enabled", "snooze", "snoozeMinutes", "sound", "rangAt"]
-        #expect(Set(object.keys) == expected, "keys: \(object.keys.sorted())")
+        let properties = Mirror(reflecting: record).children.compactMap(\.label)
+        #expect(!properties.isEmpty, "reflection saw no stored properties; this check has gone blind")
+        // The sentinel: a field added to `AlarmRecord` fails here on purpose,
+        // so whoever adds it reads this test — and adds it to `CodingKeys`
+        // and to `init(from:)` in the same change — before bumping the count.
+        #expect(properties.count == 12, "fields: \(properties)")
+        #expect(Set(properties) == Set(object.keys),
+                "not coded: \(Set(properties).subtracting(object.keys).sorted()); unexpected keys: \(Set(object.keys).subtracting(properties).sorted())")
         #expect(object["snoozeMinutes"] as? Int == 12)
 
         // The other side of the same fact, pinned: a `nil` optional is left

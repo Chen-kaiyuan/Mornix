@@ -64,6 +64,19 @@ final class SnoozeDurationUITests: XCTestCase {
             .allElementsBoundByIndex
     }
 
+    /// The snooze row's caption ("Delay for 15 minutes after ringing"), told
+    /// by its text: it carries no identifier on purpose — an identifier would
+    /// take it out of the `contrast/scrimmed` suppression in
+    /// `AccessibilityUITests`, which matches that caption among the elements
+    /// with no identifier. The prefixes are the caption key's three strings
+    /// up to the number.
+    private func snoozeCaption(_ app: XCUIApplication, lang: String) -> XCUIElement {
+        let prefixes = ["en": "Delay for ", "zh": "响铃后可延迟", "zh-Hant": "響鬧後延遲"]
+        return app.staticTexts
+            .matching(NSPredicate(format: "label BEGINSWITH %@", prefixes[lang] ?? "Delay for "))
+            .firstMatch
+    }
+
     /// The editor, already open on the first alarm of `seed` (`-mxEditor
     /// edit` opens the list's first row).
     private func launchEditor(seed: String, lang: String = "en") -> XCUIApplication {
@@ -135,9 +148,10 @@ final class SnoozeDurationUITests: XCTestCase {
             XCTAssertTrue(menu.label.contains(titles[lang]!), "\(lang): the Menu's label, got \(menu.label)")
             XCTAssertEqual(minutesShown(menu), minutes[lang], "\(lang): the length the Menu shows")
 
-            let meta = element(app, "mx.editor.snoozeMeta")
+            let meta = snoozeCaption(app, lang: lang)
             reveal(app, meta)
-            XCTAssertEqual(meta.label, captions[lang], "\(lang): editor.snoozeMeta with the alarm's length")
+            XCTAssertTrue(meta.exists, "\(lang): the snooze caption, by its text")
+            XCTAssertEqual(meta.label, captions[lang], "\(lang): the caption with the alarm's length")
             XCTAssertFalse(meta.label.contains(" 9 "), "\(lang): the Settings default leaked into the caption: \(meta.label)")
 
             let toggle = element(app, "mx.editor.snooze")
@@ -160,7 +174,7 @@ final class SnoozeDurationUITests: XCTestCase {
         element(app, "mx.editor.snoozeMinutes.5").tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         XCTAssertEqual(minutesShown(element(app, "mx.editor.snoozeMinutes")), "5 min", "after picking 5 the Menu must say 5")
-        XCTAssertTrue(element(app, "mx.editor.snoozeMeta").label.contains("5"))
+        XCTAssertTrue(snoozeCaption(app, lang: "en").label.contains("5"))
 
         element(app, "mx.editor.save").tap()
         waitFor(app, "mx.alarm.row")
@@ -171,8 +185,8 @@ final class SnoozeDurationUITests: XCTestCase {
         let reopened = element(app, "mx.editor.snoozeMinutes")
         reveal(app, reopened)
         XCTAssertEqual(minutesShown(reopened), "5 min", "after the save the alarm must snooze 5, not \(minutesShown(reopened))")
-        XCTAssertTrue(element(app, "mx.editor.snoozeMeta").label.contains("5"),
-                      "the caption must follow, got \(element(app, "mx.editor.snoozeMeta").label)")
+        let reopenedCaption = snoozeCaption(app, lang: "en")
+        XCTAssertTrue(reopenedCaption.label.contains("5"), "the caption must follow, got \(reopenedCaption.label)")
         try shoot("editor-snooze-saved-5-en.png")
     }
 

@@ -368,7 +368,6 @@ struct AlarmEditorView: View {
                     Text(verbatim: snoozeMeta)
                         .mxScaledType("caption")
                         .foregroundStyle(Color.mxInk2)
-                        .accessibilityIdentifier("mx.editor.snoozeMeta")
                 }
             }
         }
@@ -380,13 +379,17 @@ struct AlarmEditorView: View {
             .foregroundStyle(Color.mxInk)
     }
 
+    /// The title and its caption. Neither carries an accessibility identifier:
+    /// `AccessibilityUITests` tells the scrimmed caption by its label, among
+    /// the elements that have no identifier (`identifiers: [""]`), and an
+    /// identifier here would let it out of that suppression on the 18 Pro,
+    /// where the row is on screen behind the confirm dialog.
     private var snoozeText: some View {
         VStack(alignment: .leading, spacing: 2) {
             snoozeTitle
             Text(verbatim: snoozeMeta)
                 .mxScaledType("caption")
                 .foregroundStyle(Color.mxInk2)
-                .accessibilityIdentifier("mx.editor.snoozeMeta")
         }
     }
 
