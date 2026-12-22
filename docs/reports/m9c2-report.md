@@ -666,3 +666,125 @@ are"): 1–4. They are written as they are.
   with `pgrep` empty before each; where the two came from is not something I can see. *Coordinator's note:* the
   coordinator's own transcript holds no output for that observation either, so no timestamp exists to compare against;
   the agent's 21-invocation reconstruction stands and nothing was re-run on account of it.
+
+## 12. Coordinator review
+
+Independently of the agent's report: `git status` and the remote read before trusting it; the source diff against `main`
+read line by line (product code, the three existing test files, the two new test files, both generators); both
+generators re-run twice in the working tree **and** in an isolated `git archive` of the tip — `project.pbxproj`
+`e064aca3…`, `Localizable.xcstrings` `fdce7e27…` (150 keys), `Mornix.xcscheme` `1d201425…`, identical everywhere,
+`__pycache__` 0; the SE `xcresult` re-read from both full runs (§12.3); Apple's documentation opened for the `AlertSound`
+API the brief had called undocumented (§12.2).
+
+### 12.1 What the agent left open, and what was done
+
+The agent pushed `e30a06a` and then ended (a model-side error while reading a screenshot, unrelated to the code) before
+the coordinator's wrap-up instructions reached it, so three things it had put to the coordinator were done by the
+coordinator:
+
+- **The "Every day" comment** (§9-5, §10c): ruled *change it*; changed in `2815f8b` — one word, `MornixApp.swift:521`.
+- **A third full run on SE from fresh DerivedData** (§11, next-to-last item): ruled *no*. The from-scratch full run is
+  the coordinator's, on the 18 Pro, against the final tip (§12.4) — the evidence wanted, without another 41 minutes on
+  the SE. The agent's disclosure in §1 stands as written.
+- **The two `xcodebuild` processes the coordinator saw** (§1.1, §11): not explained by either side. The coordinator's own
+  transcript holds no output for that observation, so there is no timestamp to compare against. The agent's
+  reconstruction — 21 invocations, no two overlapping, `pgrep` empty before each — is the better record and is accepted;
+  nothing was re-run on account of it.
+
+### 12.2 `AlertSound.named(_:)` — the brief's "404" was wrong
+
+The brief (§1) and §9-7 say Apple documents `AlertSound` only by a 404 page and one sentence. **Not so.** The page exists:
+<https://developer.apple.com/documentation/activitykit/alertconfiguration/alertsound/named(_:)>, and the SDK's own
+`ActivityKit.swiftmodule/arm64e-apple-ios.swiftdoc` carries the same text:
+
+> **name** — The name of the sound file to use for the alert. Choose a file that's in your app's main bundle or the
+> `Library/Sounds` folder of your app's data container.
+
+What this settles: **where** the file must be — the main bundle is one of the two places, and C2-1 puts the six files
+there (T3, M3b). What it does **not** settle: whether `name` includes the extension. Neither this page nor
+`UNNotificationSound.init(named:)` ("The method chooses the first file it finds with the specified name") says. The app
+passes the bare name (`"dawn"`), which is the convention of `UNNotificationSound` — but a convention is not a
+specification, and so **this stays a device acceptance item** (§11, second item), not downgraded. If the device wants
+`"dawn.caf"` instead, the six alarms would fall back to the default sound silently; the acceptance step is to ring a
+`birdsong` alarm and listen for the difference from `Default`.
+
+One comment carried the assumption as fact — `AlarmSoundTests.swift:39`, "The extension is not part of the name
+`AlertSound.named` takes" — and was reworded in `48a6af5` to say what is known and what is not. Comment only.
+
+### 12.3 What was re-read, and what it showed
+
+- **Product code** (the whole diff under `Mornix/` except the six files): six `AlarmSound` cases, `nameKey` from the raw
+  value, `bundleFileName` (`nil` for `.system`); `ConfigurationParts.sound`, built in `buildParts` by
+  `bundleFileName.map { .named($0) } ?? .default`, passed by `makeConfiguration`; `import ActivityKit` (where `AlertSound`
+  is declared — `ActivityKit.swiftinterface:359`, not AlarmKit). `AlarmEditorView` needed **no code change** — `soundField`
+  already iterates `allCases` and resolves `nameKey` (`AlarmEditorView.swift:318-323`) — so the seven-row Menu is a
+  consequence of the enum, not a special case. The debug seed's first alarm takes `sound: .birdsong`.
+- **The trap the brief predicted** (§3, §7): that seed change turns the editor's sound value from `Default` into
+  `Birdsong`, and `-mxEditor edit` opens exactly that alarm, so `AccessibilityUITests.scrimmedEditorLabels` would stop
+  matching it and `testAlarmEditorDefault` / `testConfirmDeleteDefault` would go red **on the 18 Pro only** — the same
+  trap C1 fell into. The six display names were added to that list (`AccessibilityUITests.swift:241-242`). Whether they
+  hold is decided by the 18 Pro run alone; the SE cannot see the row (C1 report §12.1). **§12.4.**
+- **Unit tests T1–T7** and **UI tests U1–U4**: every assertion read, and each bites — T2 asserts the name has *no*
+  `.caf` suffix as well as the key and the file; T3 asserts `system.caf` is *not* in the bundle; T4 decodes a record as
+  the app wrote it before C2; T6 asserts each sound is `named(file)` *and* not `.default`; T7 pins 18 strings verbatim
+  and the key set; U2 picks the one sound the seed does *not* already play, saves, reads the list's meta line, reopens
+  and reads it again; U4 bounds all seven rows inside the screen on the SE in three languages.
+- **The `Sounds` group's line count** (§9-1): the agent is right that it is 14, not the coordinator's 12 — the block
+  ends with a blank separator line the coordinator's count dropped, offset by a child line double-counted. The total, 50,
+  was never in dispute.
+- **SE numbers**: both `xcresult`s re-read with `xcresulttool` — `450 / 448 / 0 / 2`, unit 341, UI 109, the two expected
+  failures the gated ones — matching §1. The agent's disclosure that `se-final` compiled nothing (§1) was checked against
+  its own log and stands; it is why §12.4 is a from-scratch run.
+
+### 12.4 Final run — the 18 Pro, from scratch, on the tip
+
+The run §11 said was missing, made by the coordinator on the branch tip **`48a6af5`** (= `097a1ea` plus three comment-only
+commits: the report and its two project-file lines, the seed comment, the T2 comment — no executable difference).
+
+```
+xcodebuild test -project Mornix.xcodeproj -scheme Mornix \
+  -destination "id=FFD01FF8-2717-4A8B-966B-54A687CC6B2B" -derivedDataPath /tmp/m9c2-18pro-dd \
+  -resultBundlePath /tmp/m9c2-18pro.xcresult -parallel-testing-enabled NO
+```
+
+Empty DerivedData, shown before the run (`mkdir` → `ls -la` → `total 0`); `pgrep -x xcodebuild` empty; `git status
+--porcelain` empty; `HEAD` and both generator md5s printed in the same call that launched `xcodebuild`. 02:36:30 →
+03:16:24, `xcodebuild exit=0`, `** TEST SUCCEEDED **`. `/tmp/m9c2-18pro.log`, `/tmp/m9c2-18pro.xcresult`.
+
+**This one compiled.** `SwiftCompile` 139 step lines, `SwiftDriver` 47, `CpResource` 8 — six of them the `.caf` files,
+copied into the 18 Pro's `Mornix.app` at 02:36 with the six md5s of §1's table, re-read from that bundle by the
+coordinator. The from-scratch build of the tip, as it ships, is therefore on record.
+
+`xcrun xcresulttool get test-results summary --path /tmp/m9c2-18pro.xcresult`:
+
+```
+result: Passed
+totalTestCount: 450
+passedTests: 449
+failedTests: 0
+expectedFailures: 1
+skippedTests: 0
+```
+
+**450 = 341 unit + 109 UI, 449 passed / 0 failed / 1 expected failure** — the baseline `423cc79` (439 / 438 / 0 / 1) plus
+the 11 new tests. Splits from the log: `✔ Test run with 341 tests in 30 suites passed after 5.792 seconds.` and
+`Executed 109 tests, with 0 failures (0 unexpected) in 2326.076 seconds`. The one non-pass, the only one in the bundle, is
+`LiveAlarmKitUITests.testGrantScheduleEditAndDeleteThroughRealAlarmKit()` — `Expected Failure`, the end-to-end gate. The
+SE's second gate, `DynamicTypeUITests.testLongCityNameWrapsInsteadOfTruncating`, is an SE-only issue and **passed** here,
+as on `main`.
+
+**The two the review watches, and why.** The seed change turns the editor's sound value into `Birdsong`
+(`AccessibilityUITests.swift:241-242` adds the six names to the scrim suppression's label list). On the 18 Pro:
+
+| Test | Result | Duration |
+|---|---|---|
+| `AccessibilityUITests.testAlarmEditorDefault()` | Passed | 10 s |
+| `AccessibilityUITests.testConfirmDeleteDefault()` | Passed | 17 s |
+
+Both green. The whole `AccessibilityUITests` suite is 24 / 24. The trap C1 fell into (C1 report §12.1) did not open.
+
+Warnings, by the brief's pattern, excluding `main`'s `M8C1ZHTests.swift:152`: **none.** The excluded one occurs once — as
+it must in a run that recompiles that file, and as on `main`. Restarts `0`; `sandbox_apply` `0`; `Database is locked` `0`;
+`error:` `0`.
+
+Released to merge on this run.
