@@ -1,3 +1,4 @@
+import ActivityKit
 import AlarmKit
 import Foundation
 import Observation
@@ -384,6 +385,8 @@ final class AlarmScheduler {
         let attributes: AlarmAttributes<MornixAlarmMetadata>
         /// `postAlert` of the snooze countdown; `nil` when the alarm cannot snooze.
         let postAlert: TimeInterval?
+        /// `.default` for `AlarmSound.system`, `named(file)` for the app's own.
+        let sound: ActivityKit.AlertConfiguration.AlertSound
         var canSnooze: Bool { postAlert != nil }
     }
 
@@ -409,7 +412,8 @@ final class AlarmScheduler {
             schedule: parts.schedule,
             attributes: parts.attributes,
             stopIntent: StopAlarmIntent(),
-            secondaryIntent: parts.canSnooze ? SnoozeAlarmIntent() : nil)
+            secondaryIntent: parts.canSnooze ? SnoozeAlarmIntent() : nil,
+            sound: parts.sound)
     }
 
     private func buildParts(for record: AlarmRecord) throws -> ConfigurationParts {
@@ -452,7 +456,8 @@ final class AlarmScheduler {
             presentation = KitPresentation(alert: alert)
         }
         let attributes = AlarmAttributes(presentation: presentation, metadata: metadata, tintColor: Color.mxAccent)
-        return ConfigurationParts(schedule: schedule, attributes: attributes, postAlert: postAlert)
+        let sound: ActivityKit.AlertConfiguration.AlertSound = record.sound.bundleFileName.map { ActivityKit.AlertConfiguration.AlertSound.named($0) } ?? .default
+        return ConfigurationParts(schedule: schedule, attributes: attributes, postAlert: postAlert, sound: sound)
     }
 
     private func restore(_ before: AlarmRecord?, id: UUID) {

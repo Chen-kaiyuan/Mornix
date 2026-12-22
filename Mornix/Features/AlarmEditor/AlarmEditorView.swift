@@ -309,7 +309,7 @@ struct AlarmEditorView: View {
         }
     }
 
-    /// Sound: M1 ships the system default only (brief §3.2).
+    /// Sound: the system default + the app's six (M9-C2).
     private var soundField: some View {
         field {
             VStack(alignment: .leading, spacing: 2) {

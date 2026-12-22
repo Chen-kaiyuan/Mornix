@@ -63,6 +63,12 @@ STRINGS = [
 
     # ---- sounds ----
     ("sound.system", "Default", "默认", "預設"),
+    ("sound.dawn", "Dawn", "拂晓", "拂曉"),
+    ("sound.chime", "Morning chime", "晨钟", "晨鐘"),
+    ("sound.birdsong", "Birdsong", "鸟鸣", "鳥鳴"),
+    ("sound.sunrise", "Sunrise", "日出", "日出"),
+    ("sound.cockcrow", "Rooster", "晨鸡", "晨雞"),
+    ("sound.breeze", "Morning breeze", "晨风", "晨風"),
 
     # ---- toasts ----
     ("toast.saved", "Alarm saved", "闹钟已保存", "鬧鐘已儲存"),

@@ -68,6 +68,13 @@
 		E21B858AA97C171548CF59C1 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */; };
 		DD202CBD89357758A1AC54A0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3CCED586FD652C12D9089D4C /* Localizable.xcstrings */; };
 		0D072006595B505D09174737 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C6671EC652E5102CE426F76 /* PrivacyInfo.xcprivacy */; };
+		4B500BDACC70F99FC622F15C /* SOUNDS-LICENSE.md in Resources */ = {isa = PBXBuildFile; fileRef = FADDFF7AC2C599272D5E40DC /* SOUNDS-LICENSE.md */; };
+		D58E817EADD1C9702BB5F9B7 /* birdsong.caf in Resources */ = {isa = PBXBuildFile; fileRef = A896EE8059A730CB82BE2C78 /* birdsong.caf */; };
+		2F723225A06C160379773B0D /* breeze.caf in Resources */ = {isa = PBXBuildFile; fileRef = D1510FE1B4B912D28FFA7C92 /* breeze.caf */; };
+		EDD47FB83A37DFD3496E51D6 /* chime.caf in Resources */ = {isa = PBXBuildFile; fileRef = 00EE1E4B95FF320D1084CF9C /* chime.caf */; };
+		10481BC7827E50BA8A5A044D /* cockcrow.caf in Resources */ = {isa = PBXBuildFile; fileRef = 9606D9CFB785EA968F6D8182 /* cockcrow.caf */; };
+		F3B23D6CEA91CD507E2B03CF /* dawn.caf in Resources */ = {isa = PBXBuildFile; fileRef = 732F31351DE8EC3D5262D384 /* dawn.caf */; };
+		F9C2314C7FDC23734921EAC9 /* sunrise.caf in Resources */ = {isa = PBXBuildFile; fileRef = 5E39A5B3009CC93247E68DCA /* sunrise.caf */; };
 		063C397082D5C2C55261E279 /* MornixWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F01BE06C56F2B726E510149 /* MornixWidgets.swift */; };
 		2A992DA5662ABF58EC8AA143 /* AdBannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25ACD3F90D0B2075DF13ECFB /* AdBannerTests.swift */; };
 		C02AACCFCB6476472BC48C5D /* AlarmAuthorizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E319EC615ED704456CCD6B6 /* AlarmAuthorizationTests.swift */; };
@@ -80,6 +87,7 @@
 		ED0CDB413D9E1803E4AB7186 /* AlarmSchedulerDeleteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B811C7F0AB581ED8463C61E7 /* AlarmSchedulerDeleteTests.swift */; };
 		24F77BEC2F872BC0658ED17E /* AlarmSchedulerSnoozeDurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B3E9C4DF7CE9C24559B16F8 /* AlarmSchedulerSnoozeDurationTests.swift */; };
 		8676EE57FE7C48FC53EC0995 /* AlarmSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B128E73A9764A20D4B19911A /* AlarmSchedulerTests.swift */; };
+		A970131794EC6C58A98947F2 /* AlarmSoundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C863C7CB13181428C006BE5 /* AlarmSoundTests.swift */; };
 		EA46755D80BFA6FAC244C3BB /* AlarmStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E22D8A0C7E1F46B9E8B5F6 /* AlarmStoreTests.swift */; };
 		40A00F815A4B9AB2CE9A6F01 /* AppSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E92E11B49382B00299734D4 /* AppSettingsTests.swift */; };
 		EB2AD41249B227DD877CEA84 /* DesignTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */; };
@@ -99,6 +107,7 @@
 		59CFEA7D289B07A0EE6A3C5A /* AccessibilityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F91422FF43E2700EDCE2677F /* AccessibilityUITests.swift */; };
 		4F8606B1F36727D2FB0816D3 /* AdBannerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */; };
 		9F0D4B55D14E0270EF8112FE /* AlarmFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */; };
+		DDB8FCE64D4B2AC2D5F8F45D /* AlarmSoundUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B47285E18F5DE58A3736DED /* AlarmSoundUITests.swift */; };
 		F8BDF31C5DA52EF651A1C05E /* BlockedToggleUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AA14C7F8183585D6A3E3974 /* BlockedToggleUITests.swift */; };
 		8BEC5A1EAD086D2CD29307B7 /* DynamicTypeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B69B3942931533112AFB379 /* DynamicTypeUITests.swift */; };
 		1587D8311A29D55D58880102 /* LiveAlarmKitUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D73C213C8CCED4B1773BE8BF /* LiveAlarmKitUITests.swift */; };
@@ -215,6 +224,13 @@
 		F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "InfoPlist.xcstrings"; sourceTree = "<group>"; };
 		3CCED586FD652C12D9089D4C /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
 		5C6671EC652E5102CE426F76 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		FADDFF7AC2C599272D5E40DC /* SOUNDS-LICENSE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "SOUNDS-LICENSE.md"; sourceTree = "<group>"; };
+		A896EE8059A730CB82BE2C78 /* birdsong.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.xcaf; path = "birdsong.caf"; sourceTree = "<group>"; };
+		D1510FE1B4B912D28FFA7C92 /* breeze.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.xcaf; path = "breeze.caf"; sourceTree = "<group>"; };
+		00EE1E4B95FF320D1084CF9C /* chime.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.xcaf; path = "chime.caf"; sourceTree = "<group>"; };
+		9606D9CFB785EA968F6D8182 /* cockcrow.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.xcaf; path = "cockcrow.caf"; sourceTree = "<group>"; };
+		732F31351DE8EC3D5262D384 /* dawn.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.xcaf; path = "dawn.caf"; sourceTree = "<group>"; };
+		5E39A5B3009CC93247E68DCA /* sunrise.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.xcaf; path = "sunrise.caf"; sourceTree = "<group>"; };
 		25ACD3F90D0B2075DF13ECFB /* AdBannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerTests.swift"; sourceTree = "<group>"; };
 		9E319EC615ED704456CCD6B6 /* AlarmAuthorizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmAuthorizationTests.swift"; sourceTree = "<group>"; };
 		17654B37B1696CFED712E0F1 /* AlarmPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmPresentationTests.swift"; sourceTree = "<group>"; };
@@ -226,6 +242,7 @@
 		B811C7F0AB581ED8463C61E7 /* AlarmSchedulerDeleteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmSchedulerDeleteTests.swift"; sourceTree = "<group>"; };
 		5B3E9C4DF7CE9C24559B16F8 /* AlarmSchedulerSnoozeDurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmSchedulerSnoozeDurationTests.swift"; sourceTree = "<group>"; };
 		B128E73A9764A20D4B19911A /* AlarmSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmSchedulerTests.swift"; sourceTree = "<group>"; };
+		4C863C7CB13181428C006BE5 /* AlarmSoundTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmSoundTests.swift"; sourceTree = "<group>"; };
 		A1E22D8A0C7E1F46B9E8B5F6 /* AlarmStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmStoreTests.swift"; sourceTree = "<group>"; };
 		3E92E11B49382B00299734D4 /* AppSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppSettingsTests.swift"; sourceTree = "<group>"; };
 		3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DesignTokenTests.swift"; sourceTree = "<group>"; };
@@ -245,6 +262,7 @@
 		F91422FF43E2700EDCE2677F /* AccessibilityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AccessibilityUITests.swift"; sourceTree = "<group>"; };
 		A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerUITests.swift"; sourceTree = "<group>"; };
 		4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmFlowUITests.swift"; sourceTree = "<group>"; };
+		3B47285E18F5DE58A3736DED /* AlarmSoundUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmSoundUITests.swift"; sourceTree = "<group>"; };
 		8AA14C7F8183585D6A3E3974 /* BlockedToggleUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BlockedToggleUITests.swift"; sourceTree = "<group>"; };
 		8B69B3942931533112AFB379 /* DynamicTypeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DynamicTypeUITests.swift"; sourceTree = "<group>"; };
 		D73C213C8CCED4B1773BE8BF /* LiveAlarmKitUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveAlarmKitUITests.swift"; sourceTree = "<group>"; };
@@ -274,6 +292,7 @@
 		1D6F8C413792177E656CE2EE /* m9a-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9a-report.md"; sourceTree = "<group>"; };
 		25B4CB0988ABA3859D957D59 /* m9b-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9b-report.md"; sourceTree = "<group>"; };
 		C8C5C39D164FC61B71A332E3 /* m9c1-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9c1-report.md"; sourceTree = "<group>"; };
+		A63A7818ADD5A5BBF0496014 /* m9c2-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9c2-report.md"; sourceTree = "<group>"; };
 		D64BF4E0FA9C9376DCE272FF /* capture-m1-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m1-matrix.sh"; sourceTree = "<group>"; };
 		5DE0B831AB01B0861E19EC9E /* capture-m2-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m2-matrix.sh"; sourceTree = "<group>"; };
 		897BC826E2210F4DA2E90433 /* capture-m3-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m3-matrix.sh"; sourceTree = "<group>"; };
@@ -292,6 +311,7 @@
 		5B37EFED4CE09A8A3DC2621F /* check-m6-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m6-screenshots.py"; sourceTree = "<group>"; };
 		54814CCEB4B75F9206507BA2 /* check-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-screenshots.py"; sourceTree = "<group>"; };
 		0B841643394A63C6ABEF2B76 /* check-tokens.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-tokens.py"; sourceTree = "<group>"; };
+		CD81A17922E5F76D67D137B1 /* gen-alarm-sounds.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-alarm-sounds.py"; sourceTree = "<group>"; };
 		13EF3F6AAF490267D2FF8DC1 /* gen-app-icon.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-app-icon.py"; sourceTree = "<group>"; };
 		1E9C5652896DA241B9304B2E /* gen-project.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-project.py"; sourceTree = "<group>"; };
 		4810C75C9685036E2EE1374A /* gen-strings.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-strings.py"; sourceTree = "<group>"; };
@@ -553,10 +573,27 @@
 				F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */,
 				3CCED586FD652C12D9089D4C /* Localizable.xcstrings */,
 				5C6671EC652E5102CE426F76 /* PrivacyInfo.xcprivacy */,
+				8D9DAE3853240F17A86CE8BC /* Sounds */,
 
 			);
 			name = "Resources";
 			path = "Resources";
+			sourceTree = "<group>";
+		};
+		8D9DAE3853240F17A86CE8BC /* Sounds */ = {
+			isa = PBXGroup;
+			children = (
+				FADDFF7AC2C599272D5E40DC /* SOUNDS-LICENSE.md */,
+				A896EE8059A730CB82BE2C78 /* birdsong.caf */,
+				D1510FE1B4B912D28FFA7C92 /* breeze.caf */,
+				00EE1E4B95FF320D1084CF9C /* chime.caf */,
+				9606D9CFB785EA968F6D8182 /* cockcrow.caf */,
+				732F31351DE8EC3D5262D384 /* dawn.caf */,
+				5E39A5B3009CC93247E68DCA /* sunrise.caf */,
+
+			);
+			name = "Sounds";
+			path = "Sounds";
 			sourceTree = "<group>";
 		};
 		6068904AA1E65BD7E57D969C /* MornixTests */ = {
@@ -573,6 +610,7 @@
 				B811C7F0AB581ED8463C61E7 /* AlarmSchedulerDeleteTests.swift */,
 				5B3E9C4DF7CE9C24559B16F8 /* AlarmSchedulerSnoozeDurationTests.swift */,
 				B128E73A9764A20D4B19911A /* AlarmSchedulerTests.swift */,
+				4C863C7CB13181428C006BE5 /* AlarmSoundTests.swift */,
 				A1E22D8A0C7E1F46B9E8B5F6 /* AlarmStoreTests.swift */,
 				3E92E11B49382B00299734D4 /* AppSettingsTests.swift */,
 				3C986D19D7427AC49F0582A7 /* DesignTokenTests.swift */,
@@ -601,6 +639,7 @@
 				F91422FF43E2700EDCE2677F /* AccessibilityUITests.swift */,
 				A25923E688266E0E1D4F7B73 /* AdBannerUITests.swift */,
 				4435141D2B1BA9E8FB7A394A /* AlarmFlowUITests.swift */,
+				3B47285E18F5DE58A3736DED /* AlarmSoundUITests.swift */,
 				8AA14C7F8183585D6A3E3974 /* BlockedToggleUITests.swift */,
 				8B69B3942931533112AFB379 /* DynamicTypeUITests.swift */,
 				D73C213C8CCED4B1773BE8BF /* LiveAlarmKitUITests.swift */,
@@ -658,6 +697,7 @@
 				1D6F8C413792177E656CE2EE /* m9a-report.md */,
 				25B4CB0988ABA3859D957D59 /* m9b-report.md */,
 				C8C5C39D164FC61B71A332E3 /* m9c1-report.md */,
+				A63A7818ADD5A5BBF0496014 /* m9c2-report.md */,
 
 			);
 			name = "reports";
@@ -685,6 +725,7 @@
 				5B37EFED4CE09A8A3DC2621F /* check-m6-screenshots.py */,
 				54814CCEB4B75F9206507BA2 /* check-screenshots.py */,
 				0B841643394A63C6ABEF2B76 /* check-tokens.py */,
+				CD81A17922E5F76D67D137B1 /* gen-alarm-sounds.py */,
 				13EF3F6AAF490267D2FF8DC1 /* gen-app-icon.py */,
 				1E9C5652896DA241B9304B2E /* gen-project.py */,
 				4810C75C9685036E2EE1374A /* gen-strings.py */,
@@ -862,6 +903,13 @@
 				E21B858AA97C171548CF59C1 /* InfoPlist.xcstrings in Resources */,
 				DD202CBD89357758A1AC54A0 /* Localizable.xcstrings in Resources */,
 				0D072006595B505D09174737 /* PrivacyInfo.xcprivacy in Resources */,
+				4B500BDACC70F99FC622F15C /* SOUNDS-LICENSE.md in Resources */,
+				D58E817EADD1C9702BB5F9B7 /* birdsong.caf in Resources */,
+				2F723225A06C160379773B0D /* breeze.caf in Resources */,
+				EDD47FB83A37DFD3496E51D6 /* chime.caf in Resources */,
+				10481BC7827E50BA8A5A044D /* cockcrow.caf in Resources */,
+				F3B23D6CEA91CD507E2B03CF /* dawn.caf in Resources */,
+				F9C2314C7FDC23734921EAC9 /* sunrise.caf in Resources */,
 
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -982,6 +1030,7 @@
 				ED0CDB413D9E1803E4AB7186 /* AlarmSchedulerDeleteTests.swift in Sources */,
 				24F77BEC2F872BC0658ED17E /* AlarmSchedulerSnoozeDurationTests.swift in Sources */,
 				8676EE57FE7C48FC53EC0995 /* AlarmSchedulerTests.swift in Sources */,
+				A970131794EC6C58A98947F2 /* AlarmSoundTests.swift in Sources */,
 				EA46755D80BFA6FAC244C3BB /* AlarmStoreTests.swift in Sources */,
 				40A00F815A4B9AB2CE9A6F01 /* AppSettingsTests.swift in Sources */,
 				EB2AD41249B227DD877CEA84 /* DesignTokenTests.swift in Sources */,
@@ -1009,6 +1058,7 @@
 				59CFEA7D289B07A0EE6A3C5A /* AccessibilityUITests.swift in Sources */,
 				4F8606B1F36727D2FB0816D3 /* AdBannerUITests.swift in Sources */,
 				9F0D4B55D14E0270EF8112FE /* AlarmFlowUITests.swift in Sources */,
+				DDB8FCE64D4B2AC2D5F8F45D /* AlarmSoundUITests.swift in Sources */,
 				F8BDF31C5DA52EF651A1C05E /* BlockedToggleUITests.swift in Sources */,
 				8BEC5A1EAD086D2CD29307B7 /* DynamicTypeUITests.swift in Sources */,
 				1587D8311A29D55D58880102 /* LiveAlarmKitUITests.swift in Sources */,

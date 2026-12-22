@@ -235,7 +235,11 @@ final class AccessibilityUITests: XCTestCase {
     /// is keyed on a measurable property and not on a list of labels.
 
     /// The editor's field captions and values, which carry no identifier.
-    static let scrimmedEditorLabels = ["Time", "Repeat", "Label", "Sound", "Weekdays", "Default", "Once"]
+    /// The six sound names (M9-C2) are values the editor's sound `Menu` can
+    /// show, as "Default" is: the seed `three`'s first alarm plays `birdsong`,
+    /// and `-mxEditor edit` opens that alarm.
+    static let scrimmedEditorLabels = ["Time", "Repeat", "Label", "Sound", "Weekdays", "Default", "Once",
+                                        "Dawn", "Morning chime", "Birdsong", "Sunrise", "Rooster", "Morning breeze"]
 
     /// The snooze row's caption (`editor.snoozeMeta`), in both languages of
     /// the audit. Its number is the setting, so it is matched by prefix. On

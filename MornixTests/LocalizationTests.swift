@@ -415,8 +415,8 @@ struct LocalizationTests {
         let keys = Set(en.keys).union(hans.keys).union(hant.keys)
         // The table this milestone ships; a key count that moves is a table
         // that moved. 144 = 143 (M9-A) - settings.note + app.name (M9-B)
-        // + editor.snoozeMinutes (M9-C1).
-        #expect(keys.count == 144, "keys: \(keys.count)")
+        // + editor.snoozeMinutes (M9-C1); 150 = 144 + 6 sound.* (M9-C2).
+        #expect(keys.count == 150, "keys: \(keys.count)")
         #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
                 "the three languages do not cover the same keys")
         let placeholder = try NSRegularExpression(pattern: "%[0-9]*(?:l|ll|h)?[d@fsuU]")
@@ -479,6 +479,38 @@ struct LocalizationTests {
         // … and they are NOT what the Simplified column says.
         #expect(try table("zh-Hans", "Localizable")["sw.lap"] == "计次")
         #expect(try table("zh-Hans", "Localizable")["editor.save"] == "保存")
+    }
+
+    /// M9-C2: the six bundled sounds' names, verbatim in all three languages
+    /// — every one a `nameKey` of `AlarmSound` resolves to a non-empty string.
+    @Test("the six sound names are in the table in all three languages")
+    func soundNamesInThreeLanguages() throws {
+        let en = try table("en", "Localizable")
+        let hans = try table("zh-Hans", "Localizable")
+        let hant = try table("zh-Hant", "Localizable")
+        let expected: [(key: String, en: String, hans: String, hant: String)] = [
+            ("sound.dawn", "Dawn", "拂晓", "拂曉"),
+            ("sound.chime", "Morning chime", "晨钟", "晨鐘"),
+            ("sound.birdsong", "Birdsong", "鸟鸣", "鳥鳴"),
+            ("sound.sunrise", "Sunrise", "日出", "日出"),
+            ("sound.cockcrow", "Rooster", "晨鸡", "晨雞"),
+            ("sound.breeze", "Morning breeze", "晨风", "晨風"),
+        ]
+        for row in expected {
+            #expect(en[row.key] == row.en, "\(row.key) en")
+            #expect(hans[row.key] == row.hans, "\(row.key) zh-Hans")
+            #expect(hant[row.key] == row.hant, "\(row.key) zh-Hant")
+        }
+        // Every case has a row in the table. The six new keys are exactly the
+        // `nameKey`s of the six new cases; `.system` is the seventh case and
+        // its key is the older `sound.system`.
+        let bundled = AlarmSound.allCases.filter { $0 != .system }
+        #expect(Set(expected.map(\.key)) == Set(bundled.map(\.nameKey)))
+        for nameKey in AlarmSound.allCases.map(\.nameKey) {
+            #expect(en[nameKey]?.isEmpty == false, "\(nameKey) en")
+            #expect(hans[nameKey]?.isEmpty == false, "\(nameKey) zh-Hans")
+            #expect(hant[nameKey]?.isEmpty == false, "\(nameKey) zh-Hant")
+        }
     }
 
     /// User ruling 4: the snooze button on the system ringing card, the
