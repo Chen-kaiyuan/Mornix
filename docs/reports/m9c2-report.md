@@ -603,7 +603,8 @@ are"): 1–4. They are written as they are.
    `repeat: .weekdays` (`MornixApp.swift:527`), so §6-8's "Every day" — and `3b3448b`'s comment at `MornixApp.swift:521-522`
    — is wrong by that one word. In Chinese the log reads `周一至周五 · 鸟鸣` / `平日 · 鳥鳴`. It makes the English line
    shorter than the brief assumed, so nothing rests on it. The comment is `3b3448b`'s; I left product files alone
-   (§10).
+   (§10). *Coordinator's note, 2026-12-23:* ruled "change it" — one word, comment only — and, the agent having already
+   finished, applied by the coordinator in `2815f8b`. The brief's §6-8 is corrected the same way.
 6. **`AlertSound` needs `import ActivityKit`.** The brief gives the type path but not the import; `3b3448b` wrote the
    unqualified `AlertSound` in `buildParts`, which does not compile. §3.1.
 7. **The brief's own §2 C2-4 asked for an experiment it could not run on the simulator** ("`named()` with or without the
@@ -626,7 +627,11 @@ are"): 1–4. They are written as they are.
 - **Not done, on the coordinator's ruling or for want of one:** (a) any product change to make M1 fail — not done, as
   instructed; (b) a test to protect the `".caf"` line of `FILE_TYPES` — **ruled: do not add** ("a test over a label that
   carries no behaviour is false protection"); (c) correcting the "Every day" comment at `MornixApp.swift:520-522` — a
-  product file; **put to the coordinator twice, no ruling yet, not touched.**
+  product file; put to the coordinator, ruled "change it" after this agent had finished, and changed by the coordinator
+  (`2815f8b`).
+- **Not done, on the coordinator's ruling:** a third full run on SE from fresh DerivedData. Offered by this agent; ruled
+  "no — the coordinator runs the from-scratch full run on the 18 Pro against the final tip instead" (§11, last-but-one
+  item, and §13).
 
 ## 11. Not verified
 
@@ -655,7 +660,9 @@ are"): 1–4. They are written as they are.
   the only warning `main`'s `M8C1ZHTests.swift:152` — but of the tip **with one project-file line removed**. So the tip is
   known to build from scratch in every particular except that one line, and that line is a Resources-phase entry whose
   presence M5's run (§5.3) and `se-final` both exercised without error. A from-scratch build of the tip exactly as it ships,
-  followed by a full run on fresh DerivedData, is not in this report; it was offered to the coordinator and not yet ruled on
-  when this was written.
+  followed by a full run on fresh DerivedData, is not in this report. It was offered to the coordinator and **ruled: not on
+  SE** — the coordinator runs it on the 18 Pro against the final tip; see §13.
 - **The two `xcodebuild` processes the coordinator saw** (§1.1). Not explained. My own record shows 21 serial invocations
-  with `pgrep` empty before each; where the two came from is not something I can see.
+  with `pgrep` empty before each; where the two came from is not something I can see. *Coordinator's note:* the
+  coordinator's own transcript holds no output for that observation either, so no timestamp exists to compare against;
+  the agent's 21-invocation reconstruction stands and nothing was re-run on account of it.

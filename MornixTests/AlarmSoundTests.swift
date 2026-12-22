@@ -36,7 +36,9 @@ struct AlarmSoundTests {
         for sound in [AlarmSound.dawn, .chime, .birdsong, .sunrise, .cockcrow, .breeze] {
             #expect(sound.nameKey == "sound.\(sound.rawValue)", "\(sound) nameKey")
             #expect(sound.bundleFileName == sound.rawValue, "\(sound) bundleFileName")
-            // The extension is not part of the name `AlertSound.named` takes.
+            // The name carries no extension. That `AlertSound.named` wants it
+            // this way is the convention of its sibling `UNNotificationSound`,
+            // not something Apple documents — device acceptance item.
             #expect(sound.bundleFileName?.hasSuffix(".caf") == false, "\(sound) must not carry the extension")
         }
     }
