@@ -292,6 +292,7 @@
 		1D6F8C413792177E656CE2EE /* m9a-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9a-report.md"; sourceTree = "<group>"; };
 		25B4CB0988ABA3859D957D59 /* m9b-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9b-report.md"; sourceTree = "<group>"; };
 		C8C5C39D164FC61B71A332E3 /* m9c1-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9c1-report.md"; sourceTree = "<group>"; };
+		A63A7818ADD5A5BBF0496014 /* m9c2-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m9c2-report.md"; sourceTree = "<group>"; };
 		D64BF4E0FA9C9376DCE272FF /* capture-m1-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m1-matrix.sh"; sourceTree = "<group>"; };
 		5DE0B831AB01B0861E19EC9E /* capture-m2-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m2-matrix.sh"; sourceTree = "<group>"; };
 		897BC826E2210F4DA2E90433 /* capture-m3-matrix.sh */ = {isa = PBXFileReference; lastKnownFileType = text; path = "capture-m3-matrix.sh"; sourceTree = "<group>"; };
@@ -696,6 +697,7 @@
 				1D6F8C413792177E656CE2EE /* m9a-report.md */,
 				25B4CB0988ABA3859D957D59 /* m9b-report.md */,
 				C8C5C39D164FC61B71A332E3 /* m9c1-report.md */,
+				A63A7818ADD5A5BBF0496014 /* m9c2-report.md */,
 
 			);
 			name = "reports";
