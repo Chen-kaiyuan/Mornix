@@ -255,6 +255,11 @@ entry vs this run's:
 
 `mx.editor.snoozeMeta` is kept.
 
+> **Superseded (§12.1).** The condition was met on the SE and the identifier was *not* kept: the 18 Pro, where the
+> snooze row is on screen behind the confirm dialog, failed `testConfirmDeleteDefault` on it. `eb0421d` removed it and
+> `SnoozeDurationUITests` finds the caption by its text. §6.1 stands as a description of the SE audit, which cannot see
+> that row on the `confirm-delete` page.
+
 ## 7. Generators, project file, warnings
 
 - `python3 scripts/gen-strings.py`, twice: `wrote Mornix/Resources/Localizable.xcstrings: 144 strings x 3 languages`
@@ -368,8 +373,9 @@ is 15, so reading either gives 900. M1 is held down by T6 and T8, which separate
 
 - `mx.editor.snoozeMeta` on the caption (`AlarmEditorView.swift:389`): the brief's U1 says to find the caption with
   `app.staticTexts` by its text. An identifier makes U1's assertion exact (label equal to the caption, not "contains")
-  and lets U1 assert it does not say 9. It changes nothing on screen. **Kept**, per the coordinator's ruling, on the
-  condition of §6.1 — met.
+  and lets U1 assert it does not say 9. It changes nothing on screen. Kept, per the coordinator's ruling, on the
+  condition of §6.1 — met on the SE; **then removed again in `eb0421d`** after the 18 Pro full run failed
+  `testConfirmDeleteDefault` on it (§12.1). The caption carries no identifier on the delivered tree.
 - The seeds' `ringNoSnooze` shares `ring(snooze:)` with `ring` (`MornixApp.swift:464`), so its record now also carries
   `snoozeMinutes: 15`; its `snooze: false` means the length is neither shown nor scheduled (`postAlert == nil`, T7). No
   test reads it.
@@ -387,3 +393,78 @@ outside the brief's §2 — or to leave it as a known limit. Left as a known lim
   (`AlarmStoreTests` has a round-trip test and a corrupt-file test, not an old-file one).
 - The `ViewThatFits` first choice was never produced on the SE; its appearance on a wider device was not measured.
 - Dark mode and 12-hour: not captured.
+
+## 12. Coordinator review
+
+Independently of the agent's report: `git status` clean before reading it; the source diff against `main` read line by
+line (20 files, +799 / −51); the SE `xcresult` of `50b74d1` re-read (`439 / 437 / 0 / 2`; unit 334, UI 105; the two
+expected failures the gated ones; warnings 0 by the brief's grep; restarts 0); `gen-project.py` and `gen-strings.py`
+re-run twice each in an isolated `git archive` of `50b74d1` and of `598a48e` — every md5 equal to the committed value
+(`eb5b4371…`, `bdd11e83…`, `2b5ec7bb…`), `xcscheme` `1d201425…` untouched, 144 keys; the nine screenshots looked at.
+
+### 12.1 The 18 Pro caught what the SE cannot — `mx.editor.snoozeMeta` reverted
+
+The full run on the 18 Pro (`598a48e`, fresh DerivedData, 21:43 → 22:24) came back **439 = 437 passed / 1 failed / 1
+expected failure**, warnings 0, restarts 0. The one failure: `AccessibilityUITests.testConfirmDeleteDefault` —
+`ISSUE [1] id=mx.editor.snoozeMeta label="Delay for 15 minutes after ringing" … Contrast nearly passed`. Nothing else
+was red.
+
+Cause: the `contrast/scrimmed` suppression (`AccessibilityUITests.swift:284-289`) has `identifiers: [""]` — it
+matches the editor's captions *among the elements with no identifier*, by label. The identifier §10 put on the
+caption took it out of that rule, and an issue that `main` suppresses (`Delay for 9 minutes after ringing`, no id,
+`SUPPRESSED(contrast/scrimmed)`) surfaced. The agent had found the same cause and reported it before this run
+finished; it was verified against the rule and the log before acting.
+
+Why §6.1 said "met": on the SE the snooze row is below the sheet's footer on the `confirm-delete` page, so the audit
+never reaches it (`after ringing` occurs 0 times in the SE entry for that page). The SE comparison was true and had
+no power over that row. The coordinator's condition did not say which device decides; it should have — the 18 Pro,
+where the row is on screen behind the dialog (`Delete Alarm` at y = 784, the caption at y = 752).
+
+Done in `eb0421d`: both `.accessibilityIdentifier("mx.editor.snoozeMeta")` removed (`AlarmEditorView.swift`, the two
+`ViewThatFits` choices; `grep -c` over the repository = 0), with a comment on `snoozeText` saying why the caption
+carries none. `SnoozeDurationUITests` finds the caption by its text instead — `snoozeCaption(_:lang:)`, a
+`staticTexts` match on the three caption prefixes (`Delay for `, `响铃后可延迟`, `響鬧後延遲`) — at the four places that
+used the identifier; the assertions are unchanged. Product code is now exactly the brief's, nothing added.
+
+### 12.2 T4's gap closed — by the key set, read off the record
+
+§5.2 is right: with a hand-written key list, M7b / M7c survived (a field added to `AlarmRecord` and left out of
+`CodingKeys` is dropped by the synthesised `encode(to:)`, comes back as its default, and nothing goes red). It was
+closed in `eb0421d` without touching product code: the expected set is `Mirror(reflecting: record).children`
+` .compactMap(\.label)` — the struct's stored properties, whatever `CodingKeys` says — compared with the JSON's keys,
+behind a field-count sentinel (`== 12`).
+
+A per-property round-trip comparison was considered and rejected. Two reasons, both measured on a `swiftc`
+prototype before the change: `Mirror`'s `value` is `Any` and does not convert to `AnyHashable` (the first draft did
+not compile); and it would not have caught the mutant anyway — the dropped field's default is the same on both
+sides, so the comparison passes.
+
+| Mutant | T4 | The line |
+|---|---|---|
+| M7b — `var m9c1MutantFlag: Bool = false`, not in `CodingKeys` | **fails, 2 issues** | `:144` `properties.count == 12` → `fields: [… "rangAt", "m9c1MutantFlag"]`; `:145` `Set(properties) == Set(object.keys)` → `not coded: ["m9c1MutantFlag"]; unexpected keys: []` |
+| M7c — the same, `= true` | **fails, 2 issues** | identical |
+| restored | T4 green, 5 / 5 | `AlarmRecord.swift` md5 back to `e792c84a…`, `git diff` empty |
+
+In both runs T1, T2, T3, T5 stayed green: the mutant is caught by T4 alone. (SE, serial, no second `xcodebuild`.)
+
+### 12.3 The runs on `eb0421d`
+
+- SE, targeted: `AlarmRecordCodingTests` + `testEditorShowsTheAlarmsOwnSnoozeLength` +
+  `testChangingTheLengthAndSavingSticks` — **7 / 7**, warnings 0.
+- SE, full: see §12.4.
+- 18 Pro, full: see §12.4. Expected 439 / 438 / 0 / 1, with `testConfirmDeleteDefault` back to green.
+
+### 12.4 Final runs
+
+- **SE, full, `eb0421d`** — fresh DerivedData (`/tmp/m9c1-se2-dd`, `total 0`, created 22:29:22; log 23:12:20):
+  `xcresulttool get test-results summary` → `Passed`, **439 = 437 passed / 0 failed / 2 expected failures**
+  (`DynamicTypeUITests.swift:619` and `LiveAlarmKitUITests.swift:81`, both gated), unit 334, UI 105. Warnings 0 by the
+  brief's grep; `Restarting after unexpected exit` 0.
+- **18 Pro, full, `eb0421d`** — fresh DerivedData (`/tmp/m9c1-18pro2-dd`, `total 0`, created 23:16; `pgrep -x xcodebuild`
+  empty before the start); 23:16:45 → 23:57:41 (41m), `xcodebuild exit=0`, `** TEST SUCCEEDED **`.
+  `/tmp/m9c1-18pro2.xcresult`: `result: Passed`, **439 = 438 passed / 0 failed / 1 expected failure** (unit 334, UI 105;
+  `Executed 105 tests, with 0 failures (0 unexpected)`), the expected failure being the gated
+  `LiveAlarmKitUITests.swift:81`. `testConfirmDeleteDefault` **passed** (18.970 s) — the one failure of the `598a48e`
+  run on this device, back to green. Warnings 0 by the brief's grep; restarts 0; `sandbox_apply` 0.
+
+Both devices now match the brief's expectation for the delivered tree: SE 439 / 437 / 0 / 2, 18 Pro 439 / 438 / 0 / 1.
