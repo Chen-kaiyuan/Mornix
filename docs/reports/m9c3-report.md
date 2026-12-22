@@ -2,7 +2,8 @@
 
 Branch `feat/m9-c3-swipe-delete`, from `main` = `21d71f9`. Device: the iPhone SE (3rd generation)
 simulator, `2605EAC5-D586-46F7-B730-F7172AA397E5`. The numbers in §1 are of commit `c97cbb4`; the
-branch tip adds this report and its two pbxproj lines and nothing else (§9).
+branch tip adds this report and its two pbxproj lines and nothing else (§9) — the report in two
+commits, the second of them this file's own hash (§1.1).
 
 ## 1. Summary — SE full run
 
@@ -14,7 +15,7 @@ are the brief's two gates and no third one (§1.4). Warnings: none (§1.2). Rest
 
 | | |
 |---|---|
-| Commit under test | `c97cbb4cd82b1d2446cd27462c0e7c7ed3a057d6` — the tree of §1 and §5. The report and its two pbxproj lines were committed after it, as `<!-- REPORT-COMMIT -->`; see §9 |
+| Commit under test | `c97cbb4cd82b1d2446cd27462c0e7c7ed3a057d6` — the tree of §1 and §5. The report and its two pbxproj lines were committed after it, as `a34399b`, and one commit more changes this file only — the cell that held this hash; see §9 |
 | Command | `xcodebuild test -project Mornix.xcodeproj -scheme Mornix -destination "id=2605EAC5-D586-46F7-B730-F7172AA397E5" -derivedDataPath /tmp/m9c3-dd -resultBundlePath /tmp/m9c3-se.xcresult -parallel-testing-enabled NO` |
 | DerivedData | `/tmp/m9c3-dd`, made new for this run: `mkdir /tmp/m9c3-dd && ls -la /tmp/m9c3-dd` showed `total 0` and `ls -A` counted 0 entries |
 | `pgrep -x xcodebuild` before the run | empty |
