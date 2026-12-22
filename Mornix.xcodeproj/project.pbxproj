@@ -42,6 +42,7 @@
 		5354A28FFF3269EBD31205BD /* MxFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EEA42C088F1E474105183A /* MxFont.swift */; };
 		19CD59F9902B6038BC49EFC3 /* MxMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B2DCF77253D28239B63EA66 /* MxMotion.swift */; };
 		4DEB5663ED7ACF69A8C09FB5 /* MxPageScaffold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 243AEC1640793B4E56B0E954 /* MxPageScaffold.swift */; };
+		59BE263BA9224D08A25C9DFA /* MxPageTitleRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = EECB7DE94568A4ED2221DE35 /* MxPageTitleRow.swift */; };
 		99D4A9C197F46073B13C9DB3 /* MxSpacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */; };
 		C0B151FD40F8094394146636 /* MxSpacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */; };
 		22D76C88CD8FA5A2056EB968 /* MxToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26BA27F2569FF09212D4E247 /* MxToggle.swift */; };
@@ -200,6 +201,7 @@
 		B9EEA42C088F1E474105183A /* MxFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxFont.swift"; sourceTree = "<group>"; };
 		0B2DCF77253D28239B63EA66 /* MxMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxMotion.swift"; sourceTree = "<group>"; };
 		243AEC1640793B4E56B0E954 /* MxPageScaffold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxPageScaffold.swift"; sourceTree = "<group>"; };
+		EECB7DE94568A4ED2221DE35 /* MxPageTitleRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxPageTitleRow.swift"; sourceTree = "<group>"; };
 		C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxSpacing.swift"; sourceTree = "<group>"; };
 		26BA27F2569FF09212D4E247 /* MxToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxToggle.swift"; sourceTree = "<group>"; };
 		BBEE898DD2893E218E341254 /* Toast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Toast.swift"; sourceTree = "<group>"; };
@@ -461,6 +463,7 @@
 				B9EEA42C088F1E474105183A /* MxFont.swift */,
 				0B2DCF77253D28239B63EA66 /* MxMotion.swift */,
 				243AEC1640793B4E56B0E954 /* MxPageScaffold.swift */,
+				EECB7DE94568A4ED2221DE35 /* MxPageTitleRow.swift */,
 				C42BD6F4DB01D4094CBA984B /* MxSpacing.swift */,
 				26BA27F2569FF09212D4E247 /* MxToggle.swift */,
 				BBEE898DD2893E218E341254 /* Toast.swift */,
@@ -977,6 +980,7 @@
 				0C07FA2291A8EE2C32C5C8DB /* MxFont.swift in Sources */,
 				19CD59F9902B6038BC49EFC3 /* MxMotion.swift in Sources */,
 				4DEB5663ED7ACF69A8C09FB5 /* MxPageScaffold.swift in Sources */,
+				59BE263BA9224D08A25C9DFA /* MxPageTitleRow.swift in Sources */,
 				99D4A9C197F46073B13C9DB3 /* MxSpacing.swift in Sources */,
 				22D76C88CD8FA5A2056EB968 /* MxToggle.swift in Sources */,
 				E4E3E2FF7C2186695AD5D8A8 /* Toast.swift in Sources */,
