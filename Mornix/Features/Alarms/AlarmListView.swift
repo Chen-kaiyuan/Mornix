@@ -52,7 +52,13 @@ struct AlarmListView: View {
                     style: .destructive,
                     onConfirm: { delete(alarm) },
                     onCancel: { pendingDelete = nil })
-                    .accessibilityIdentifier("mx.alarm.deleteDialog")
+                // A container, not one element: the identifier names the
+                // dialog for the tests, and `children: .contain` keeps its
+                // title, message and the two buttons reachable under their
+                // own identifiers. Without it SwiftUI folds the dialog into
+                // a single element and `mx.confirm.ok` is not found.
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("mx.alarm.deleteDialog")
             }
         }
         .sheet(item: $editor) { request in
