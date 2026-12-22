@@ -501,8 +501,16 @@ struct LocalizationTests {
             #expect(hans[row.key] == row.hans, "\(row.key) zh-Hans")
             #expect(hant[row.key] == row.hant, "\(row.key) zh-Hant")
         }
-        // Every case has a row in the table: the keys are exactly `nameKey`s.
-        #expect(Set(expected.map(\.key)) == Set(AlarmSound.allCases.map(\.nameKey)))
+        // Every case has a row in the table. The six new keys are exactly the
+        // `nameKey`s of the six new cases; `.system` is the seventh case and
+        // its key is the older `sound.system`.
+        let bundled = AlarmSound.allCases.filter { $0 != .system }
+        #expect(Set(expected.map(\.key)) == Set(bundled.map(\.nameKey)))
+        for nameKey in AlarmSound.allCases.map(\.nameKey) {
+            #expect(en[nameKey]?.isEmpty == false, "\(nameKey) en")
+            #expect(hans[nameKey]?.isEmpty == false, "\(nameKey) zh-Hans")
+            #expect(hant[nameKey]?.isEmpty == false, "\(nameKey) zh-Hant")
+        }
     }
 
     /// User ruling 4: the snooze button on the system ringing card, the

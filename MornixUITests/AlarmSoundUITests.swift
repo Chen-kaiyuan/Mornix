@@ -99,10 +99,13 @@ final class AlarmSoundUITests: XCTestCase {
         XCTAssertTrue(e.isHittable, "\(e.identifier) is not reachable by scrolling — \(e.frame)")
     }
 
-    /// The open Menu's rows: the buttons whose label is one of `names`.
-    /// A SwiftUI `Menu`'s rows are `button`s in XCUITest.
+    /// The open Menu's rows: the buttons whose label is one of `names` and
+    /// that carry no identifier. A SwiftUI `Menu`'s rows are `button`s in
+    /// XCUITest. The Menu's own trigger (`mx.editor.sound`) is a button too,
+    /// and its label is the chosen sound — a name in `names` — so it is
+    /// told from the rows by its identifier, not by its position.
     private func menuRows(_ app: XCUIApplication, names: [String]) -> [XCUIElement] {
-        let predicate = NSPredicate(format: "label IN %@", names)
+        let predicate = NSPredicate(format: "label IN %@ AND identifier == ''", names)
         return app.buttons.matching(predicate).allElementsBoundByIndex
     }
 
