@@ -506,6 +506,31 @@ struct AlarmSchedulerTests {
         #expect(parts.attributes.presentation.alert.title.key == "Alarm")
     }
 
+    /// M9-C2: each of the app's six sounds maps to `AlertSound.named(file)`,
+    /// named by the bare file name (`bundleFileName`). `AlertSound` is
+    /// `Equatable` and has no public property to read the name back from,
+    /// so the comparison is `==` against a `named(_:)` built the same way.
+    ///
+    /// Limit: `AlarmManager.AlarmConfiguration` has initialisers only (no
+    /// `sound` getter), so what the fake receives cannot be read either;
+    /// this pins the input the way the scheduler computes it, and
+    /// `scheduleHandsOverConfiguration` pins that a configuration is handed
+    /// over — built, in `makeConfiguration`, from exactly these parts.
+    @Test("each of the six sounds maps to AlertSound.named(<file name>)")
+    func configurationSound() throws {
+        let store = makeStore()
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+        for sound in [AlarmSound.dawn, .chime, .birdsong, .sunrise, .cockcrow, .breeze] {
+            let file = sound.bundleFileName!
+            let parts = try scheduler.configurationParts(
+                for: AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .daily, sound: sound))
+            #expect(parts.sound == ActivityKit.AlertConfiguration.AlertSound.named(file), "\(sound) → named(\"\(file)\")")
+            // Not the default, and not another sound's file.
+            #expect(parts.sound != .default, "\(sound) must not fall back to the default")
+        }
+    }
+
     @Test("scheduleWithSystem hands the system a configuration for exactly this record")
     func scheduleHandsOverConfiguration() async throws {
         let store = makeStore()

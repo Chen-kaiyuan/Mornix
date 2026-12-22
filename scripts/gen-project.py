@@ -133,6 +133,7 @@ FILE_TYPES = {
     ".strings": "text.plist.strings",
     ".json": "text.json",
     ".png": "image.png",
+    ".caf": "audio.xcaf",
     ".md": "net.daringfireball.markdown",
     ".xcconfig": "text.xcconfig",
 }

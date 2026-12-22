@@ -104,12 +104,17 @@ struct CalendarDate: Codable, Hashable, Comparable, Sendable, CustomStringConver
     var description: String { String(format: "%04d-%02d-%02d", year, month, day) }
 }
 
-/// The alarm's sound. M1 ships the system default only (brief §3.2).
+/// The alarm's sound. `.system` is the iOS default; the other six are the
+/// app's own files in `Resources/Sounds` (see SOUNDS-LICENSE.md).
 enum AlarmSound: String, Codable, CaseIterable, Sendable {
     case system
+    case dawn, chime, birdsong, sunrise, cockcrow, breeze
 
     /// Localisation key of the name shown in the row meta line and the picker.
-    var nameKey: String { "sound.system" }
+    var nameKey: String { "sound.\(rawValue)" }
+
+    /// The bundle file `AlertSound.named(_:)` refers to; `nil` for `.system`.
+    var bundleFileName: String? { self == .system ? nil : rawValue }
 }
 
 /// One alarm (brief §3.2, AGENT-GUIDE §2.1 闹钟模型). A plain value type.
