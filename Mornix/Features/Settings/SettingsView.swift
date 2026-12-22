@@ -220,7 +220,8 @@ struct SettingsView: View {
         }
     }
 
-    /// Default snooze length, 1–30 minutes, with a stepper.
+    /// Default snooze length, 1–30 minutes, with a stepper. Since M9-C1 it is
+    /// the starting value of a new alarm; existing alarms keep their own.
     private var snoozeRow: some View {
         HStack(alignment: .center, spacing: MxSpacing.sp4) {
             VStack(alignment: .leading, spacing: 2) {

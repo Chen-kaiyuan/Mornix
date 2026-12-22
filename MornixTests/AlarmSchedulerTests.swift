@@ -458,6 +458,11 @@ struct AlarmSchedulerTests {
 
         let withSnooze = try scheduler.configurationParts(for: AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .daily, snooze: true))
         // `postAlert` is a `TimeInterval`; compare like with like.
+        // M9-C1: 9 × 60 because the record's default `snoozeMinutes` is 9 —
+        // and only because of that: `makeScheduler` also injects 9, but
+        // `buildParts` no longer reads the injected value. That the record,
+        // not the injection, is what counts is `configurationSnoozeLength`
+        // and `AlarmSchedulerSnoozeDurationTests` below.
         #expect(withSnooze.postAlert == TimeInterval(9 * 60))
         #expect(withSnooze.canSnooze)
 
@@ -466,12 +471,16 @@ struct AlarmSchedulerTests {
         #expect(!without.canSnooze)
     }
 
-    @Test("the snooze length comes from settings")
+    /// M9-C1 renamed and re-pointed this test: the length used to come from
+    /// the injected Settings value; now the alarm carries its own. The record
+    /// says 15 and so must `postAlert` — the injected value is not consulted.
+    @Test("the snooze length comes from the alarm, not settings")
     func configurationSnoozeLength() throws {
         let store = makeStore()
         let fake = FakeAlarmScheduler()
         let scheduler = AlarmScheduler(store: store, system: fake, strings: { .english }, snoozeMinutes: { 15 })
-        let parts = try scheduler.configurationParts(for: AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .daily, snooze: true))
+        let parts = try scheduler.configurationParts(for: AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .daily,
+                                                                       snooze: true, snoozeMinutes: 15))
         #expect(parts.postAlert == TimeInterval(15 * 60))
     }
 

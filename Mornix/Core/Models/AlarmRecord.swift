@@ -123,13 +123,18 @@ struct AlarmRecord: Codable, Hashable, Identifiable, Sendable {
     var targetDate: CalendarDate?
     var enabled: Bool
     var snooze: Bool
+    /// How long one snooze lasts, in minutes. Fixed when the alarm is scheduled
+    /// (AlarmKit's countdown takes no duration), so the ringing page and the
+    /// system card both follow this value.
+    var snoozeMinutes: Int
     var sound: AlarmSound
     /// When a one-time alarm last rang. `nil` = never rang, or re-scheduled.
     var rangAt: Date?
 
     init(id: UUID = UUID(), hour: Int, minute: Int, label: String,
          repeat: AlarmRepeat, weekdays: Set<Weekday> = [], targetDate: CalendarDate? = nil,
-         enabled: Bool = true, snooze: Bool = true, sound: AlarmSound = .system,
+         enabled: Bool = true, snooze: Bool = true, snoozeMinutes: Int = AppSettings.defaultSnoozeMinutes,
+         sound: AlarmSound = .system,
          rangAt: Date? = nil) {
         self.id = id
         self.hour = hour
@@ -140,8 +145,47 @@ struct AlarmRecord: Codable, Hashable, Identifiable, Sendable {
         self.targetDate = targetDate
         self.enabled = enabled
         self.snooze = snooze
+        self.snoozeMinutes = snoozeMinutes
         self.sound = sound
         self.rangAt = rangAt
+    }
+
+    /// The keys as the synthesised `Codable` wrote them before M9-C1 (read off
+    /// a real encoding of the then-`AlarmRecord`): `encode(to:)` stays
+    /// synthesised and must keep producing exactly these.
+    private enum CodingKeys: String, CodingKey {
+        case id, hour, minute, label, `repeat`, weekdays, targetDate
+        case enabled, snooze, snoozeMinutes, sound, rangAt
+    }
+
+    /// Decodes an `alarms.json` written by any version of the app (M9-C1).
+    ///
+    /// The synthesised `init(from:)` would require `snoozeMinutes`, so every
+    /// alarm saved before M9-C1 would fail to decode — and a file that fails
+    /// to decode loads as an empty list. A file without the key is an old one:
+    /// its alarms snoozed for the Settings default, which is what they keep
+    /// doing. A value outside `snoozeRange` (hand-edited) is clamped, as
+    /// `AppSettings` clamps its own.
+    init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        hour = try c.decode(Int.self, forKey: .hour)
+        minute = try c.decode(Int.self, forKey: .minute)
+        label = try c.decode(String.self, forKey: .label)
+        `repeat` = try c.decode(AlarmRepeat.self, forKey: .repeat)
+        weekdays = try c.decode(Set<Weekday>.self, forKey: .weekdays)
+        targetDate = try c.decodeIfPresent(CalendarDate.self, forKey: .targetDate)
+        enabled = try c.decode(Bool.self, forKey: .enabled)
+        snooze = try c.decode(Bool.self, forKey: .snooze)
+        snoozeMinutes = Self.clamp(try c.decodeIfPresent(Int.self, forKey: .snoozeMinutes)
+                                   ?? AppSettings.defaultSnoozeMinutes)
+        sound = try c.decode(AlarmSound.self, forKey: .sound)
+        rangAt = try c.decodeIfPresent(Date.self, forKey: .rangAt)
+    }
+
+    /// Keep a snooze length inside `AppSettings.snoozeRange`.
+    private static func clamp(_ value: Int) -> Int {
+        min(max(value, AppSettings.snoozeRange.lowerBound), AppSettings.snoozeRange.upperBound)
     }
 
     /// `true` once a one-time alarm has rung and has not been re-scheduled.

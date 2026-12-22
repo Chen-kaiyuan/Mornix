@@ -28,6 +28,24 @@ struct AppSettingsTests {
         #expect(settings.snoozeMinutes == 9)
     }
 
+    // MARK: - Defaults for a new alarm (M9-C1)
+
+    /// The Settings row is "Default snooze": since M9-C1 its whole meaning is
+    /// the length a new alarm starts out with. It follows the setting — a
+    /// hard-coded 9 would make the row do nothing.
+    @Test("T11: alarmDefaults.snoozeMinutes follows the Settings value")
+    func alarmDefaultsFollowSnoozeMinutes() {
+        let settings = AppSettings(defaults: isolatedDefaults())
+        #expect(settings.alarmDefaults.snoozeMinutes == AppSettings.defaultSnoozeMinutes)
+        settings.snoozeMinutes = 20
+        #expect(settings.alarmDefaults.snoozeMinutes == 20)
+        settings.snoozeMinutes = 5
+        #expect(settings.alarmDefaults.snoozeMinutes == 5)
+        // The rest of the defaults are unchanged by it.
+        #expect(settings.alarmDefaults.snooze == true)
+        #expect(settings.alarmDefaults.sound == .system)
+    }
+
     // MARK: - Persistence across instances
 
     @Test("every setting survives a new instance reading the same defaults")

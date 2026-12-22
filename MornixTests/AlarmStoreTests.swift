@@ -229,4 +229,24 @@ struct AlarmStoreTests {
         store.delete(id: later.id)
         #expect(store.nextAlarm()?.alarm.id == tomorrow.id)
     }
+
+    // MARK: - Snooze length (M9-C1)
+
+    @Test("T9: save writes the draft's snooze length into the record")
+    func saveCarriesSnoozeMinutes() {
+        let store = makeStore()
+        var withLength = draft(hour: 7)
+        withLength.snoozeMinutes = 12
+        let saved = store.save(withLength)
+        #expect(saved?.snoozeMinutes == 12)
+        #expect(store.alarm(id: saved?.id ?? UUID())?.snoozeMinutes == 12, "the stored record, not just the return value")
+    }
+
+    @Test("T10: a draft without a snooze length saves the default, 9")
+    func saveDefaultsSnoozeMinutes() {
+        let store = makeStore()
+        let saved = store.save(draft(hour: 7))
+        #expect(saved?.snoozeMinutes == AppSettings.defaultSnoozeMinutes)
+        #expect(saved?.snoozeMinutes == 9)
+    }
 }

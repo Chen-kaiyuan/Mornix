@@ -1080,6 +1080,28 @@
         }
       }
     },
+    "editor.snoozeMinutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snooze length"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贪睡时长"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲響鬧時長"
+          }
+        }
+      }
+    },
     "editor.sound": {
       "localizations": {
         "en": {

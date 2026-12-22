@@ -76,8 +76,8 @@ final class RingButtonGeometryUITests: XCTestCase {
         print(line)
         NSLog("%@", line)
 
-        XCTAssertEqual(snooze.label, "延遲響鬧 9 分鐘", "the page must show the zh-Hant ring.snooze")
-        // The seed's alarm snoozes 9 minutes (DebugSeeds.ring).
+        XCTAssertEqual(snooze.label, "延遲響鬧 15 分鐘", "the page must show the zh-Hant ring.snooze")
+        // The seed's alarm snoozes 15 minutes (DebugSeeds.ring, M9-C1).
         let expected = offeredWidth(on: width) + 2 * 10
         XCTAssertEqual(snooze.frame.width, expected, accuracy: 1.5,
                        "the real button is \(snooze.frame.width)pt; the unit suite's arithmetic says \(expected)pt")
@@ -108,9 +108,9 @@ final class RingButtonGeometryUITests: XCTestCase {
         let hant = try XCTUnwrap(widths["zh-Hant"], "no zh-Hant button")
         XCTAssertEqual(hant, try XCTUnwrap(widths["zh"]), accuracy: 0.5)
         XCTAssertEqual(hant, try XCTUnwrap(widths["en"]), accuracy: 0.5)
-        XCTAssertEqual(labels["zh-Hant"], "延遲響鬧 9 分鐘")
-        XCTAssertEqual(labels["zh"], "贪睡 9 分钟")
-        XCTAssertEqual(labels["en"], "Snooze 9 minutes")
+        XCTAssertEqual(labels["zh-Hant"], "延遲響鬧 15 分鐘")
+        XCTAssertEqual(labels["zh"], "贪睡 15 分钟")
+        XCTAssertEqual(labels["en"], "Snooze 15 minutes")
     }
 
     // MARK: - Evidence: the capture

@@ -85,6 +85,8 @@ STRINGS = [
     ("editor.sound", "Sound", "铃声", "鈴聲"),
     ("editor.snooze", "Snooze", "贪睡", "延遲響鬧"),
     ("editor.snoozeMeta", "Delay for %lld minutes after ringing", "响铃后可延迟 %lld 分钟", "響鬧後延遲 %lld 分鐘"),
+    # M9-C1: each alarm's own snooze length; "N min" reuses settings.minutes.
+    ("editor.snoozeMinutes", "Snooze length", "贪睡时长", "延遲響鬧時長"),
     ("editor.delete", "Delete Alarm", "删除闹钟", "刪除鬧鐘"),
     ("editor.labelPlaceholder", "Label", "标签", "標籤"),
 
