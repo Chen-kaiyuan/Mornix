@@ -138,6 +138,25 @@ final class DynamicTypeUITests: XCTestCase {
         return e.isHittable
     }
 
+    /// The alarm time whose text is `text`, scrolled for until it is in the
+    /// list: a `List` builds a row only once it is on screen, so at the
+    /// largest sizes the first alarm's time is not in the tree when the page
+    /// comes up. Matched by text, not by position — a swipe can bring a
+    /// later alarm in above or below the one wanted, and their times are not
+    /// the same height.
+    private func revealAlarmTime(_ app: XCUIApplication, text: String) -> XCUIElement {
+        let match = app.descendants(matching: .any)
+            .matching(identifier: "mx.alarm.time")
+            .matching(NSPredicate(format: "label == %@", text))
+        for _ in 0..<10 {
+            if match.firstMatch.exists { return match.firstMatch }
+            scroller(in: app).swipeUp(velocity: .slow)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        XCTAssertTrue(match.firstMatch.exists, "mx.alarm.time '\(text)' did not appear")
+        return match.firstMatch
+    }
+
     /// The title and a control must not share a pixel.
     private func assertNoOverlap(_ title: XCUIElement, _ control: XCUIElement, page: String, size: String) {
         XCTAssertFalse(title.frame.intersects(control.frame),
@@ -368,16 +387,44 @@ final class DynamicTypeUITests: XCTestCase {
     /// stays fixed. Measured on frames: the alarm row's time and the world
     /// clock's city time are no taller at `.accessibility5` than at
     /// `.accessibility1`, while the page title — rule 2, no cap — is taller.
+    ///
+    /// The alarm's time is scrolled for, not waited for: since M9-C3 the
+    /// Alarms page is a `List`, which builds only the rows that are on
+    /// screen. At `.accessibility5` on the SE the title and the summary card
+    /// fill the screen above the ad banner — no alarm row exists to be
+    /// found — whereas under the old `ScrollView` every row was built
+    /// whether it was on screen or not, so a plain wait was enough. Two
+    /// things follow for the measurement, and neither is a change to it:
+    ///   - the title is read *before* the scroll, into a value. It is the
+    ///     list's first row, and the swipe that brings the first alarm in
+    ///     scrolls it off the top, where the `List` drops it from the tree —
+    ///     an `XCUIElement` is a query, so one read afterwards finds nothing;
+    ///   - the time is identified by its text, the same one at both sizes, so
+    ///     the two heights are of the same alarm whichever rows a swipe
+    ///     brought into the list (the seed's three times are not all the
+    ///     same height: 103.5pt against 92.5pt at `.accessibility5`, 12h).
     func testDisplayDigitsStayFixedAboveTheCap() {
         var heights: [String: CGFloat] = [:]
+        var timeText: String?
         for size in [Self.sizes[4].argument, Self.beyondCap] {
             let app = launch(Self.pages[0], size: size)
-            let time = waitFor(app, "mx.alarm.time")
+            // Before the scroll, and into values: an `XCUIElement` is a
+            // query, and one evaluated after the swipe would find the title
+            // gone — the first run of this failed on exactly that, the
+            // print below asking for the title's frame once more.
             let title = onScreenTitle(app, "mx.pageTitle")
             XCTAssertTrue(title.exists, "title")
+            let titleFrame = title.frame
+            heights["title-\(size)"] = titleFrame.height
+            let time: XCUIElement
+            if let timeText {
+                time = revealAlarmTime(app, text: timeText)
+            } else {
+                time = waitFor(app, "mx.alarm.time")
+                timeText = time.label
+            }
             heights["time-\(size)"] = time.frame.height
-            heights["title-\(size)"] = title.frame.height
-            print("MX-DTCAP \(size): alarm time \(time.frame), title \(title.frame)")
+            print("MX-DTCAP \(size): alarm time \(time.frame) '\(timeText ?? "")' title \(titleFrame)")
             app.terminate()
         }
         let capped = heights["time-\(Self.sizes[4].argument)"]!

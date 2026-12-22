@@ -9,13 +9,19 @@ import XCTest
 /// itself (`allowsFullSwipe: false`).
 ///
 /// What is measured here, and from where:
-///   - the delete button's circle — its frame as XCUITest reports it;
-///   - the "Delete" label under the circle — **from pixels**, because
-///     XCUITest's 50×50 frame is the circle alone and does not include it
-///     (see `testSwipeRevealsACentredDeleteButton`);
+///   - the delete button's circle — its frame as XCUITest reports it, and its
+///     red fill from pixels;
+///   - the "Delete" label under the circle — **from pixels only**, and by its
+///     grey: the frame XCUITest reports for the button is the circle alone
+///     and does not include the label, and the label is not drawn in the
+///     circle's red but in a neutral grey (see
+///     `testSwipeRevealsACentredDeleteButton`);
 ///   - the rows — by `mx.alarm.row`, the edit button inside each card. A
 ///     card is that button's frame grown 14pt up and down (`AlarmRowView`'s
-///     `sp-5` vertical padding).
+///     `sp-5` vertical padding);
+///   - the page margin — by `mx.pageTitle`, `mx.alarms.summaryCard` (whose
+///     identifier sits on the card's root, so its frame is the card's) and the
+///     first alarm card (the row button's left edge less its 18pt inset).
 ///
 /// Every locator is an `mx.` accessibility identifier; the only localised
 /// text read is the dialog's, in `testDialogTextInThreeLanguages`, where the
@@ -150,13 +156,52 @@ final class SwipeDeleteUITests: XCTestCase {
     ///   1. the button exists, is hittable, and its frame is at least 44×44;
     ///   2. the circle lies inside the card;
     ///   3. the centre of the button's ink — circle *and* label — is within
-    ///      2.5pt of the card's centre (measured −1.5 on the SE, en, `.large`);
+    ///      2.5pt of the card's centre (measured −1.75 on the SE, en,
+    ///      `.large`; see below for why it is measured at `.large` and not at
+    ///      an accessibility size);
     ///   4. the circle and the label are both found in the screenshot — the
     ///      label is what makes 3 a measurement of the whole button;
     ///   5. the revealed area reaches the screen's right edge: the button's
-    ///      right edge is within 12pt of it (the system leaves 10). It would
-    ///      not if the page margin were `.padding` on the `List` instead of
-    ///      row insets — see `AlarmListView.list(margin:)`.
+    ///      right edge is within 12pt of it (the system leaves 10);
+    ///   6. the page keeps its page margin while the reveal reaches the edge:
+    ///      the title, the summary card and the first alarm card start at the
+    ///      page margin, and the summary card ends `margin` from the right
+    ///      edge. 5 and 6 hold the two wrong layouts apart — see below.
+    ///
+    /// Why the label is grey and the circle is red, and why they are looked
+    /// for separately: the system's swipe button is a tinted circle with the
+    /// action's title under it. The circle takes the role's tint (`MxDanger`
+    /// in the light appearance, measured 169, 67, 26); the label under it is
+    /// drawn in a neutral secondary-text grey (measured 136–150, 134–148,
+    /// 135–148) — it is *not* red. A detector for "red" alone finds the circle
+    /// and misses the label, so the whole-button centre would come out as the
+    /// circle's centre, 10pt high. So there are two detectors — `isCircleRed`
+    /// for the circle, `isLabelGrey` for the label — and each must find its
+    /// part: the centre is then a measurement of the whole button, not of one
+    /// of its parts. The label column is limited to the 24pt under the circle
+    /// so the red of a card's status pill or the tint of a switch cannot be
+    /// taken for the label.
+    ///
+    /// Why the centre is measured at `.large` and not at an accessibility
+    /// size: the system centres the button's ink with a row height that
+    /// rounds to whole pixels as the text size changes, so the residual moves
+    /// with the size. Measured on the SE (en, light): −1.75 at `.large`;
+    /// −1.00 in zh at `.large`; −2.00 at `.accessibility1` — 0.5pt inside the
+    /// 2.5pt threshold. A threshold that an accessibility size passes with
+    /// 0.5pt to spare is not a stable assertion at that size, so the size
+    /// judged here is `.large`, and the threshold is not widened to make the
+    /// ax reading fit (`docs/reports/m9c3-report.md`, "Known").
+    ///
+    /// The margin, of 5 and 6: `.padding` on the `List` and `.listRowInsets`
+    /// are two different layouts, and each one breaks where the other holds:
+    ///   - `.padding(.horizontal, 16)` on the `List` shrinks the list's frame
+    ///     to x 16–359. The cards keep their margin (6 holds) but the reveal
+    ///     stops short of the screen's edge (5 fails).
+    ///   - dropping the row insets leaves the list flush with the edges (5
+    ///     holds — the swipe actions are laid out on the cell, which the
+    ///     insets never moved) but the cards run from x 0 to x 375 with no
+    ///     margin at all (6 fails).
+    /// Neither 5 nor 6 alone tells the two apart; see `AlarmListView.list(margin:)`.
     ///
     /// On the second row, structurally: its circle's centre is 15pt above its
     /// card's centre, ±2. The system centres the button on the *cell*, and
@@ -169,6 +214,27 @@ final class SwipeDeleteUITests: XCTestCase {
         let app = launch()
         _ = rows(app, count: 3)
         let screen = app.frame
+
+        // — The page margin, before anything is swiped (a swipe moves the
+        // card). 16pt is the compact page margin of DESIGN.md §8, the width
+        // of the SE being 375 (`MxPageLayout.pageMargin(forWidth:)` in the
+        // app; a UI test cannot import it, so the value is restated here as
+        // `AdBannerUITests` restates the banner's).
+        let margin: CGFloat = 16
+        let title = element(app, "mx.pageTitle").frame
+        XCTAssertEqual(title.minX, margin, accuracy: 0.5, "the title starts at x \(title.minX), not at the page margin")
+        // The summary card's identifier is on the card's root, so its frame
+        // *is* the card's.
+        let summary = element(app, "mx.alarms.summaryCard").frame
+        XCTAssertEqual(summary.minX, margin, accuracy: 0.5, "the summary card starts at x \(summary.minX), not at the page margin")
+        XCTAssertEqual(screen.maxX - summary.maxX, margin, accuracy: 0.5, "the summary card ends \(screen.maxX - summary.maxX)pt from the right edge, not at the page margin")
+        // An alarm card has no identifier of its own (`AlarmRowView`: one
+        // would replace the switch's); `mx.alarm.row` is the edit button
+        // inside it, which `AlarmRowView` keeps 18pt from the card's left
+        // edge (`.padding(.leading, 18)`). The card's left edge is the
+        // button's less those 18pt.
+        let cardLeft = all(app, "mx.alarm.row").element(boundBy: 0).frame.minX - 18
+        XCTAssertEqual(cardLeft, margin, accuracy: 0.5, "the first alarm card starts at x \(cardLeft), not at the page margin")
 
         // — Row 0: the button is centred on its card.
         let button = swipeToDelete(app, row: 0)
@@ -202,6 +268,7 @@ final class SwipeDeleteUITests: XCTestCase {
         guard let label = inkExtent(column: labelColumn, in: shot, minimum: 2, ink: labelInk) else {
             return XCTFail("the label under the circle was not found in \(labelColumn)")
         }
+        print("M9C3-U1 page margin \(margin) | title minX \(title.minX) | summary \(summary.minX)..\(summary.maxX) | first card minX \(cardLeft)")
         print("M9C3-U1 row0 circle frame \(circle) | circle ink \(red.top)..\(red.bottom) | label ink \(label.top)..\(label.bottom) "
               + "| card \(card0.minY)..\(card0.maxY) centre \(card0.midY)")
         let inkCentre = (ink.top + ink.bottom) / 2
