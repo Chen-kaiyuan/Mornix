@@ -149,6 +149,12 @@ final class AlarmSoundUITests: XCTestCase {
     /// too. The whole path — editor state → draft → store → record → editor
     /// and list — in one go.
     func testPickingASoundAndSavingSticks() throws {
+        // The list before anything is changed, for the capture: the seed's
+        // first row and its meta line read "Weekdays · Birdsong".
+        let list = launchList()
+        try shoot("list-birdsong-en.png")
+        list.terminate()
+
         let app = launchEditor()
         let menu = element(app, "mx.editor.sound")
         reveal(app, menu)
@@ -206,6 +212,14 @@ final class AlarmSoundUITests: XCTestCase {
             let rows = menuRows(editor, names: names).sorted { $0.frame.minY < $1.frame.minY }
             XCTAssertEqual(rows.map(\.label), names, "\(lang): the sound menu's rows, top to bottom")
             try shoot("editor-sound-menu-\(lang).png")
+            // Pick 日出 in the Menu: it says so at once — the choice is the
+            // user's, in the user's language — and the editor is captured
+            // with it chosen. `names[4]` is 日出: `names` follows the Menu's
+            // order, the default then dawn, chime, birdsong, sunrise.
+            editor.buttons[names[4]].tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            XCTAssertEqual(element(editor, "mx.editor.sound").label, names[4], "\(lang): after picking \(names[4]) the Menu must say \(names[4])")
+            try shoot("editor-sunrise-\(lang).png")
             editor.terminate()
         }
     }
