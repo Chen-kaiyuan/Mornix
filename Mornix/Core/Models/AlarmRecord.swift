@@ -172,19 +172,20 @@ struct AlarmRecord: Codable, Hashable, Identifiable, Sendable {
     /// doing. A value outside `snoozeRange` (hand-edited) is clamped, as
     /// `AppSettings` clamps its own.
     ///
-    /// M10-A: a label equal to a default text ("Alarm" / "闹钟" / "鬧鐘") is
-    /// read as `""`. Before M10-A the editor saved the default text where an
-    /// empty label was meant, in whatever language the app was in — so an
-    /// alarm made in Simplified Chinese read 闹钟 on a Traditional screen for
-    /// good. `""` is what an unnamed alarm is stored as since M10-A; the text
-    /// is resolved when shown (`AlarmLabel.display`). Nothing is written back
-    /// here: the next save of the file, for any reason, writes the `""`.
+    /// The label is decoded **as written**. Whether a stored "闹钟" was the
+    /// app's doing or the user's is a question about the *file*, not the
+    /// alarm — a bare array was written before the label change and holds the
+    /// default text where an empty label was meant; a file with a version
+    /// marker was written after it and holds the user's words. That is
+    /// decided once, for the whole file, in `AlarmStore.load()`
+    /// (`AlarmFile`); by the time a single record is decoded the answer is
+    /// known and `normalize` has been applied or not.
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
         hour = try c.decode(Int.self, forKey: .hour)
         minute = try c.decode(Int.self, forKey: .minute)
-        label = AlarmLabel.normalize(try c.decode(String.self, forKey: .label))
+        label = try c.decode(String.self, forKey: .label)
         `repeat` = try c.decode(AlarmRepeat.self, forKey: .repeat)
         weekdays = try c.decode(Set<Weekday>.self, forKey: .weekdays)
         targetDate = try c.decodeIfPresent(CalendarDate.self, forKey: .targetDate)

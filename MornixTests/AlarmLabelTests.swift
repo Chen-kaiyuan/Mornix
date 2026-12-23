@@ -77,8 +77,11 @@ struct AlarmLabelTests {
     }
 
     /// The whole path an old file takes: `AlarmStore` loads the real JSON
-    /// shape, the decoder normalises, and the screen text comes out in the
-    /// language the app is in — not the one the file was written in.
+    /// shape — a bare array, so the stored default text is the app's and is
+    /// read as `""` — and the screen text comes out in the language the app
+    /// is in, not the one the file was written in. Then the file is written
+    /// once (a save) and comes out in the versioned shape, from which a
+    /// "闹钟" is read as the user's word.
     @Test("the user's old file loads with both labels empty, and shows in whichever language")
     func oldFileLoadsAndShowsInEachLanguage() throws {
         let file = FileManager.default.temporaryDirectory
@@ -113,6 +116,20 @@ struct AlarmLabelTests {
         // 2026-12-23T05:50:06Z, from `date -u -j -f` (not worked out by hand).
         #expect(rang == Date(timeIntervalSince1970: 1_798_005_006), "rangAt: \(String(describing: rang))")
         #expect(store.alarms[0].targetDate == CalendarDate(year: 2026, month: 12, day: 24))
+
+        // The migration leaves a mark: the next write of the file — here a
+        // save — is a versioned object, from which a "闹钟" is read back as
+        // the user's word.
+        let id = store.alarms[0].id
+        let saved = store.save(AlarmDraft(hour: 8, minute: 0, label: "闹钟", repeat: .once, weekdays: [],
+                                          snooze: true, sound: .system,
+                                          targetDate: CalendarDate(year: 2026, month: 12, day: 24)), id: id)
+        #expect(saved?.label == "闹钟", "a typed 闹钟 is the user's name (ruling of 2026-12-24)")
+        let written = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        #expect(written["version"] as? Int == AlarmFile.currentVersion, "the file is versioned after the first write")
+        let again = AlarmStore(fileURL: file, now: { TestClock.date(2026, 12, 23, 21, 8) }, calendar: TestClock.calendar())
+        #expect(again.alarm(id: id)?.label == "闹钟", "and the typed word survives the round trip through the file")
+        #expect(again.alarms.count == 2)
     }
 
     // MARK: - the ring page, the card, the widget

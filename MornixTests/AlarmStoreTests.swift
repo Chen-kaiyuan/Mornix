@@ -114,6 +114,26 @@ struct AlarmStoreTests {
         #expect(again?.rangAt == nil)
     }
 
+    /// The edge of the ruling, pinned so it is known and not silent: a
+    /// one-time alarm the *user* switched off, then left until its moment
+    /// passed, is the same shape as "expired, never rang" (`rangAt == nil`,
+    /// moment past, off) — nothing tells the two apart. So saving an edit of
+    /// it switches it on too. Ruled acceptable by the user on 2026-12-24
+    /// (「都自动打开」).
+    @Test("M10-A: a one-time alarm the USER switched off whose moment has passed, comes back on — same shape as expired")
+    func userSwitchedOffAlarmWhoseMomentPassedComesBackOn() {
+        let store = makeStore()
+        // Saved for today 07:00; "now" is today 15:00, so the moment is past.
+        let first = store.save(draft(hour: 7, repeat: .once, targetDate: CalendarDate(year: 2026, month: 1, day: 5)))!
+        #expect(store.setEnabled(false, id: first.id))
+        #expect(store.blockedReason(for: first.id) == .expired, "the app calls this expired, and refuses to switch it on")
+        #expect(!store.setEnabled(true, id: first.id), "which is why editing is the only way to use it again")
+        let again = store.save(draft(hour: 7, repeat: .once,
+                                     targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: first.id)
+        #expect(again?.enabled == true, "same shape as expired: the save switches it on")
+        #expect(again?.targetDate == CalendarDate(year: 2026, month: 1, day: 6))
+    }
+
     /// A repeating alarm the user switched off stays off too — the new rule
     /// is about `rangAt`, which only a one-time alarm ever has.
     @Test("M10-A: a switched-off repeating alarm stays off through an edit (unchanged)")
@@ -125,19 +145,42 @@ struct AlarmStoreTests {
         #expect(again?.enabled == false)
     }
 
-    /// Scoped to a save as a one-time alarm on purpose: what happens when a
-    /// rang alarm is turned into a repeating one is a separate ruling (see
-    /// the M10-A report). Pinned here so the scope is explicit, not silent.
-    @Test("M10-A: a one-time alarm that rang, turned into a repeating one, keeps its switch (not in this fix)")
-    func rangAlarmTurnedRepeatingKeepsTheSwitch() {
+    /// The user's ruling of 2026-12-24 (「都自动打开」): a rang one-time alarm
+    /// turned into a repeating one comes back on as well — the ring, not
+    /// the user, switched it off, whatever it is saved as next.
+    ///
+    /// The record's confirmed date is *still ahead* (the `blocked` seed's
+    /// "Rang" row), so it is the ring alone that makes the alarm
+    /// unswitchable — a mutation that scopes the rule to a save as one-time
+    /// is caught here and nowhere else.
+    @Test("M10-A: a one-time alarm that rang, turned into a repeating one, is switched back on too")
+    func rangAlarmTurnedRepeatingIsEnabledAgain() {
         let store = makeStore()
         let id = UUID()
-        store.upsert(rangOff(id))
+        store.upsert(AlarmRecord(id: id, hour: 7, minute: 0, label: "x", repeat: .once,
+                                 targetDate: CalendarDate(year: 2026, month: 1, day: 6),
+                                 enabled: false, rangAt: TestClock.date(2026, 1, 5, 7)))
+        #expect(store.blockedReason(for: id) == .rang, "rang outranks expired: this is the rang shape")
         let again = store.save(draft(hour: 7, repeat: .daily), id: id)
-        #expect(again?.enabled == false, "out of scope: the switch is left as it was")
-        // Not a dead end, unlike before: a repeating alarm can be switched on by hand.
-        #expect(store.blockedReason(for: id) == nil, "rangAt was cleared, so nothing blocks the switch")
-        #expect(store.setEnabled(true, id: id))
+        #expect(again?.enabled == true, "rang + off: the ring switched it off, so the save switches it back on")
+        #expect(again?.rangAt == nil)
+        #expect(store.alarm(id: id)?.enabled == true)
+    }
+
+    /// The other shape the user ruled on: a one-time alarm that expired
+    /// without ringing and is off, saved again (after "Set for tomorrow?"),
+    /// comes back on. `-mxSeed blocked`'s "Expired" row is this shape.
+    @Test("M10-A: a one-time alarm that expired without ringing, saved again, is switched back on")
+    func expiredAlarmSavedAgainIsEnabledAgain() {
+        let store = makeStore()
+        let id = UUID()
+        store.upsert(AlarmRecord(id: id, hour: 7, minute: 0, label: "x", repeat: .once,
+                                 targetDate: CalendarDate(year: 2026, month: 1, day: 3),
+                                 enabled: false, rangAt: nil))
+        let again = store.save(draft(hour: 7, repeat: .once,
+                                     targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        #expect(again?.enabled == true, "expired + off: the switch could not be turned on by hand")
+        #expect(store.alarm(id: id)?.enabled == true)
     }
 
     @Test("saving clears rangAt (a save is a fresh schedule)")

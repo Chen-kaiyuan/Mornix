@@ -16,6 +16,7 @@
 		CC465D474A15447C949E6A75 /* MornixAlarmMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4487B1EBB7B61EA5355E3EC /* MornixAlarmMetadata.swift */; };
 		71F61056E595BB37AE6A13EA /* MornixAlarmMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4487B1EBB7B61EA5355E3EC /* MornixAlarmMetadata.swift */; };
 		B9C15B2543D66E9F162D7D8D /* MxLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E1C4B6853994E0867DF552 /* MxLocalization.swift */; };
+		02A453D59C61CFDF1E1F94E8 /* AlarmFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81C276756843F5598ADA635 /* AlarmFile.swift */; };
 		7269B08046D6681EEDB0AFE6 /* AlarmStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B683191272CCB68588A316A9 /* AlarmStore.swift */; };
 		A514E7966514BF2A3DF48657 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE569B0636E4357ED0088395 /* AppSettings.swift */; };
 		3FD32D12E777E10671EBD512 /* Stopwatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33AE0E71E0785A33F43FE4AD /* Stopwatch.swift */; };
@@ -184,6 +185,7 @@
 		3D66D6B1C894CEF672DB06D5 /* CityCatalogue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CityCatalogue.swift"; sourceTree = "<group>"; };
 		E4487B1EBB7B61EA5355E3EC /* MornixAlarmMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixAlarmMetadata.swift"; sourceTree = "<group>"; };
 		51E1C4B6853994E0867DF552 /* MxLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxLocalization.swift"; sourceTree = "<group>"; };
+		B81C276756843F5598ADA635 /* AlarmFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmFile.swift"; sourceTree = "<group>"; };
 		B683191272CCB68588A316A9 /* AlarmStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmStore.swift"; sourceTree = "<group>"; };
 		DE569B0636E4357ED0088395 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppSettings.swift"; sourceTree = "<group>"; };
 		33AE0E71E0785A33F43FE4AD /* Stopwatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Stopwatch.swift"; sourceTree = "<group>"; };
@@ -436,6 +438,7 @@
 		B0B46AA0DA3702FF35E6F9D7 /* Persistence */ = {
 			isa = PBXGroup;
 			children = (
+				B81C276756843F5598ADA635 /* AlarmFile.swift */,
 				B683191272CCB68588A316A9 /* AlarmStore.swift */,
 				DE569B0636E4357ED0088395 /* AppSettings.swift */,
 				33AE0E71E0785A33F43FE4AD /* Stopwatch.swift */,
@@ -979,6 +982,7 @@
 				0C2DD9CA881B889B62A276AA /* CityCatalogue.swift in Sources */,
 				CC465D474A15447C949E6A75 /* MornixAlarmMetadata.swift in Sources */,
 				B9C15B2543D66E9F162D7D8D /* MxLocalization.swift in Sources */,
+				02A453D59C61CFDF1E1F94E8 /* AlarmFile.swift in Sources */,
 				7269B08046D6681EEDB0AFE6 /* AlarmStore.swift in Sources */,
 				A514E7966514BF2A3DF48657 /* AppSettings.swift in Sources */,
 				3FD32D12E777E10671EBD512 /* Stopwatch.swift in Sources */,

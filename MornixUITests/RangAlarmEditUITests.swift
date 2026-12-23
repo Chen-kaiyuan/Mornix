@@ -154,26 +154,24 @@ final class RangAlarmEditUITests: XCTestCase {
         print("MX-M10A-RANG after save: toggle \(after.value as? String ?? "nil")")
     }
 
-    // MARK: - 3. The fix's edge, pinned: a shape it does not reach
+    // MARK: - 3. The shape the user ruled on next: expired, never rang
 
     /// `-mxSeed blocked`'s second row: 08:45, expired, never rang, off.
     ///
-    /// This is *not* the shape the fix is for: `rangAt == nil`, so the off
-    /// switch cannot be told from one the user turned by hand (switch off a
-    /// future one-time alarm, let its day pass — it looks exactly like
-    /// this). Confirming "Set for tomorrow?" here still leaves the switch
-    /// off — so, as before, it is saved and does not ring until the user
-    /// turns it on (which they can: nothing blocks an alarm with `rangAt ==
-    /// nil` and a future date).
+    /// The switch refuses to turn it on (`.expired`), so editing is the only
+    /// way to use it again — the same reason the rang alarm comes back on.
+    /// The user ruled on 2026-12-24 that it does (「都自动打开」). Confirming
+    /// "Set for tomorrow?" must leave the switch ON.
     ///
-    /// Whether this shape should also come back on is a ruling for the user
-    /// (see the M10-A report); pinned here so the scope is stated, not
-    /// assumed.
-    func testSavingAnExpiredAlarmThatNeverRangKeepsItsSwitch_OffByDesign() {
+    /// What this cannot tell apart — and it is the price of the ruling: a
+    /// future one-time alarm the user switched off by hand and then left
+    /// until its moment passed looks exactly like this, and comes back on
+    /// too. Pinned in `AlarmStoreTests` (userSwitchedOffAlarm…MomentPassed).
+    func testConfirmingTomorrowOnAnExpiredAlarmSwitchesItBackOn() {
         let app = launch(seed: "blocked")
         waitFor(app, "mx.alarm.row")
         let switch_ = toggle(app, time: "08:45")
-        XCTAssertEqual(switch_.value as? String, "0")
+        XCTAssertEqual(switch_.value as? String, "0", "the expired alarm starts switched off")
 
         openEditor(app, time: "08:45")
         element(app, "mx.editor.save").tap()
@@ -181,10 +179,9 @@ final class RangAlarmEditUITests: XCTestCase {
         element(app, "mx.confirm.ok").tap()
         waitFor(app, "mx.alarm.row")
 
-        // Give any switch-on a moment to show, then read it.
-        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
         let after = toggle(app, time: "08:45")
-        XCTAssertEqual(after.value as? String, "0", "out of scope: the switch is left as it was")
+        waitUntil("the alarm's switch to be on") { (after.value as? String) == "1" }
+        XCTAssertEqual(after.value as? String, "1", "「Set for tomorrow」 is a request for it to ring: the switch must be on")
         print("MX-M10A-RANG expired-never-rang, after confirm: toggle \(after.value as? String ?? "nil")")
     }
 }

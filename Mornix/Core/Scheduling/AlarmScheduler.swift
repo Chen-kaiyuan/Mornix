@@ -374,8 +374,40 @@ final class AlarmScheduler {
     }
 
     /// Build the AlarmKit configuration of `record` and schedule it.
+    ///
+    /// An alarm the system still holds is **cancelled first**. Seen on the
+    /// device (2026-12-24, iPhone 15 Pro, iOS 26.6.1; probe in
+    /// `docs/reports/m10a-report.md`): `schedule` for an id already in the
+    /// system's list throws `com.apple.AlarmKit.Alarm Code=0` — an alarm
+    /// saved, then saved again six seconds later, was refused, and so was
+    /// every later tap on Save. `cancel`, then `schedule`, went through. So
+    /// this is what an edit has to do, and the user's 「改设置后保存不了」
+    /// was this refusal: the editor stayed open on it.
+    ///
+    /// The real manager throws on `cancel` for an id it does not hold (seen
+    /// on the device 2026-12-21), so the cancel is made only where it can
+    /// succeed:
+    ///  - the id is in the system's list → cancel, then schedule;
+    ///  - the list was read and has no such id → schedule alone (a new alarm,
+    ///    or one the system dropped itself — a one-shot that has run);
+    ///  - the list could not be read → cancel is tried and its failure
+    ///    ignored, as `setEnabled` does: the schedule's own outcome is what
+    ///    the caller is told.
+    /// A cancel that throws when the id *is* held is not swallowed: nothing
+    /// would be scheduled then, and the caller rolls the local write back.
     func scheduleWithSystem(_ record: AlarmRecord) async throws {
         let configuration = try makeConfiguration(for: record)
+        if let held = try? system.alarms() {
+            if held.contains(where: { $0.id == record.id }) {
+                // Known to be held: the cancel must succeed, or nothing would
+                // be scheduled in its place.
+                try system.cancel(id: record.id)
+            }
+        } else {
+            // The list could not be read: try the cancel, and let the
+            // schedule speak for itself either way.
+            try? system.cancel(id: record.id)
+        }
         try await system.schedule(id: record.id, configuration: configuration)
     }
 
