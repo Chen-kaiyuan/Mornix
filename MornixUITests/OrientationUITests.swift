@@ -165,7 +165,7 @@ final class OrientationUITests: XCTestCase {
             let line = "MX-LANDSCAPE \(round.lang)/\(round.theme)/\(round.size): \(upright) | landscape app \(app.frame) "
                 + "time \(time.frame) label \(element(app, "mx.ring.label").frame) "
                 + "note \(element(app, "mx.ring.note").frame) "
-                + "snooze \(snooze.frame) stop \(stop.frame) noAds \(element(app, "mx.ring.noAds").frame)"
+                + "snooze \(snooze.frame) stop \(stop.frame)"
             print(line)
             NSLog("%@", line)
 

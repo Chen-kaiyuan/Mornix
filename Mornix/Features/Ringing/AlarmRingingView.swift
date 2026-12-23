@@ -48,7 +48,13 @@ struct AlarmRingingView: View {
     }
 
     /// The upright page, as designed (DESIGN.md §5): brand, time, label,
-    /// note, the buttons 56 below, the no-ads line.
+    /// note, the buttons 56 below.
+    ///
+    /// DESIGN.md §172 also puts a "no ads" note under the buttons. It was
+    /// built (M2) and is gone since M10-A: the user ruled it off on the
+    /// device (2026-12-23, 「响铃的页面，要去掉红框内容」). The line was a
+    /// statement about the page, not a part of it; the page is no ad either
+    /// way (DESIGN.md §246).
     private var portrait: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
@@ -59,7 +65,6 @@ struct AlarmRingingView: View {
             note
             actions
                 .padding(.top, 56)
-            noAds
             Spacer(minLength: 0)
         }
         .padding(.horizontal, MxSpacing.sp8)
@@ -99,10 +104,10 @@ struct AlarmRingingView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The buttons only: the "no ads" note that used to sit under them
+            // is gone (see `portrait`).
             VStack(spacing: MxSpacing.sp4) {
                 actionButtons
-                noAds
-                    .padding(.top, MxSpacing.sp2)
             }
             // Never wider than a comfortable column of buttons.
             .frame(maxWidth: 260)
@@ -137,13 +142,6 @@ struct AlarmRingingView: View {
             .foregroundStyle(Color.mxNightInk)
             .padding(.top, 6)
             .accessibilityIdentifier("mx.ring.note")
-    }
-
-    private var noAds: some View {
-        MxLocalizedText(key: "ring.noAds")
-            .mxScaledType("micro")
-            .foregroundStyle(Color.mxNightInk)
-            .accessibilityIdentifier("mx.ring.noAds")
     }
 
     /// The time: `display-ring` (88/300, −2.5) in `dawn`, the AM/PM run set

@@ -1542,28 +1542,6 @@
         }
       }
     },
-    "ring.noAds": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No ads during ringing, stop, or snooze"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "响铃与停止 / 贪睡流程不展示广告"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "響鬧、停止與延遲響鬧期間不顯示廣告"
-          }
-        }
-      }
-    },
     "ring.once": {
       "localizations": {
         "en": {

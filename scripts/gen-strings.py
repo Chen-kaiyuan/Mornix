@@ -157,7 +157,6 @@ STRINGS = [
     ("ring.snooze", "Snooze %lld minutes", "贪睡 %lld 分钟", "延遲響鬧 %lld 分鐘"),
     ("ring.stop", "Stop", "停止", "停止"),
     ("ring.once", "Once", "仅一次", "只一次"),
-    ("ring.noAds", "No ads during ringing, stop, or snooze", "响铃与停止 / 贪睡流程不展示广告", "響鬧、停止與延遲響鬧期間不顯示廣告"),
     ("ring.snoozing", "Snoozing · %@", "贪睡中 · %@", "延遲響鬧中 · %@"),
     ("ring.paused", "Paused", "已暂停", "已暫停"),
 
