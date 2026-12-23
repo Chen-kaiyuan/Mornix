@@ -563,7 +563,10 @@ command whose output is quoted, and what is only the author reading the author.
 - **A full run thrown away, said so**: SE, 9 minutes in, stopped because the tree was about to change (§1b).
 - **Mutations on this tree**: of the save refusal 3 (§3.4); of the rang-alarm rule 4 (R-mut1–3, §3.2, and the UI one of U-R3); of the file
   shape 3 (L-mut1–3, §2.2). Each restored and compared with its snapshot; `grep -c L-MUT` / `R-MUT` over the three source folders → 0
-  before the runs.
+  before the runs. **The 12-23 label mutations mut1, mut2, mut3 (§4) were run again on the delivered tree** after the commits, since
+  `AlarmLabel.swift` and `AlarmScheduler.swift` had changed under them — same issues, same tests killed: mut1 **12 issues** (T6, L-T5,
+  L-T7), mut2 **6** (K-L1), mut3 **26** (six tests); `/tmp/m10b-final-mut{1,2,3}.log`; both files restored, `diff -q` equal, `MUT` marks
+  0, `git status` clean. Thirteen mutations of the 12-24 changes in all, every one killed.
 - **Generators** in the isolated copy `/tmp/m10b-gencheck` (`git archive` + the working-tree changes): `gen-project.py` twice → the
   pbxproj `d251cab0…` both times, equal to the repository's after the copy-back; the diff against `5f434a7` is 4 lines, every one naming
   `AlarmFile.swift`; `xcshareddata/` untouched; `pgrep -x Xcode` → none. No `__pycache__` / `.pyc` in the copy or in `scripts/`.
