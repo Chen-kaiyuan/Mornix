@@ -52,6 +52,94 @@ struct AlarmStoreTests {
         #expect(store.alarms.count == 1)
     }
 
+    // MARK: - M10-A: a one-time alarm that rang, edited and saved again
+
+    /// The record as `AlarmRuntimeState.apply` leaves a one-time alarm that
+    /// rang: switched off, `rangAt` set. (The switch refuses to turn it back
+    /// on — `rangCannotBeEnable` — so this shape can only come from ringing.)
+    private func rangOff(_ id: UUID, hour: Int = 7, minute: Int = 0) -> AlarmRecord {
+        AlarmRecord(id: id, hour: hour, minute: minute, label: "x", repeat: .once,
+                    targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                    enabled: false, rangAt: TestClock.date(2026, 1, 5, 7))
+    }
+
+    /// M10-A — seen on the device with a probe on 2026-12-23, while tracing
+    /// the user's 「已存在的闹钟改设置后保存不了」 (the probe showed a save that
+    /// *succeeds* on this path; whether it is the path the user took is not
+    /// known — a defect either way): editing an alarm that rang and
+    /// confirming "Set for tomorrow?" said "saved" and closed the editor —
+    /// and left the switch off, so nothing was scheduled and the alarm would
+    /// not have rung. The save is a fresh schedule; the switch must come
+    /// back with it.
+    @Test("M10-A: a one-time alarm that rang, saved again for tomorrow, is switched back on")
+    func rangAlarmSavedForTomorrowIsEnabledAgain() {
+        let store = makeStore()
+        let id = UUID()
+        store.upsert(rangOff(id))
+        #expect(store.alarm(id: id)?.enabled == false)
+
+        // The draft `commit(targetDate:)` builds after "Set for tomorrow?".
+        let again = store.save(draft(hour: 7, repeat: .once,
+                                     targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        #expect(again?.enabled == true, "the alarm was given a fresh schedule; it must be switched on to ring")
+        #expect(again?.rangAt == nil, "the save is a fresh schedule")
+        #expect(again?.targetDate == CalendarDate(year: 2026, month: 1, day: 6))
+        #expect(store.alarm(id: id)?.enabled == true)
+    }
+
+    /// The same through the other door: the time is moved to one still ahead
+    /// today, so no dialog comes up and the save goes straight through.
+    @Test("M10-A: a one-time alarm that rang, moved to a time still ahead today, is switched back on")
+    func rangAlarmMovedToTodayIsEnabledAgain() {
+        let store = makeStore()
+        let id = UUID()
+        store.upsert(rangOff(id))
+        let again = store.save(draft(hour: 18, repeat: .once,
+                                     targetDate: CalendarDate(year: 2026, month: 1, day: 5)), id: id)
+        #expect(again?.enabled == true)
+        #expect(store.nextAlarm()?.alarm.id == id, "it rings again: 18:00 today is ahead of the frozen 15:00")
+    }
+
+    /// The rule does not reach a switch the *user* turned off: a one-time
+    /// alarm that never rang, switched off by hand, stays off through an
+    /// edit — the brief's 「编辑不改写用户未碰的字段：开关状态」.
+    @Test("M10-A: a one-time alarm the USER switched off (never rang) stays off through an edit")
+    func userSwitchedOffAlarmStaysOff() {
+        let store = makeStore()
+        let first = store.save(draft(hour: 7, repeat: .once, targetDate: CalendarDate(year: 2026, month: 1, day: 6)))!
+        #expect(store.setEnabled(false, id: first.id))
+        let again = store.save(draft(hour: 7, repeat: .once,
+                                     targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: first.id)
+        #expect(again?.enabled == false, "rangAt is nil: the user turned this one off, and editing keeps it so")
+        #expect(again?.rangAt == nil)
+    }
+
+    /// A repeating alarm the user switched off stays off too — the new rule
+    /// is about `rangAt`, which only a one-time alarm ever has.
+    @Test("M10-A: a switched-off repeating alarm stays off through an edit (unchanged)")
+    func switchedOffRepeatingAlarmStaysOff() {
+        let store = makeStore()
+        let first = store.save(draft(hour: 7, repeat: .daily))!
+        #expect(store.setEnabled(false, id: first.id))
+        let again = store.save(draft(hour: 8, repeat: .daily), id: first.id)
+        #expect(again?.enabled == false)
+    }
+
+    /// Scoped to a save as a one-time alarm on purpose: what happens when a
+    /// rang alarm is turned into a repeating one is a separate ruling (see
+    /// the M10-A report). Pinned here so the scope is explicit, not silent.
+    @Test("M10-A: a one-time alarm that rang, turned into a repeating one, keeps its switch (not in this fix)")
+    func rangAlarmTurnedRepeatingKeepsTheSwitch() {
+        let store = makeStore()
+        let id = UUID()
+        store.upsert(rangOff(id))
+        let again = store.save(draft(hour: 7, repeat: .daily), id: id)
+        #expect(again?.enabled == false, "out of scope: the switch is left as it was")
+        // Not a dead end, unlike before: a repeating alarm can be switched on by hand.
+        #expect(store.blockedReason(for: id) == nil, "rangAt was cleared, so nothing blocks the switch")
+        #expect(store.setEnabled(true, id: id))
+    }
+
     @Test("saving clears rangAt (a save is a fresh schedule)")
     func savingClearsRangAt() {
         let store = makeStore()

@@ -466,6 +466,7 @@ enum DebugSeeds {
         case "snoozeOdd": snoozeOdd
         case "alarm-states": alarmStates(now: now, calendar: calendar)
         case "blocked": blocked(now: now, calendar: calendar)
+        case "rangToday": rangToday(now: now, calendar: calendar)
         default: []
         }
     }
@@ -574,6 +575,29 @@ enum DebugSeeds {
                         hour: 6, minute: 45, label: "Work", repeat: .weekdays, enabled: false),
             AlarmRecord(id: UUID(uuidString: "55555555-5555-5555-5555-555555555555")!,
                         hour: 21, minute: 0, label: "Weekend", repeat: .daily, enabled: false),
+        ]
+    }
+
+    // MARK: - A one-time alarm that rang today (M10-A)
+
+    static let rangTodayID = UUID(uuidString: "EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE")!
+
+    /// `-mxSeed rangToday` (M10-A): the shape the user's phone held on
+    /// 2026-12-23 — a one-time alarm that rang earlier today and was switched
+    /// off by the ring (`AlarmRuntimeState.apply`: `rangAt` set, `enabled`
+    /// false), its confirmed date being today, now past. Opening its editor
+    /// and tapping Save asks "Set for tomorrow?"; confirming used to say
+    /// "saved" and leave the switch off, so nothing was scheduled (seen on
+    /// the device with a probe the same day; the alarm that did not ring the
+    /// next morning is what would have followed).
+    ///
+    /// With the UI tests' frozen clock (10:00 local), 08:00 has passed.
+    static func rangToday(now: Date, calendar: Calendar) -> [AlarmRecord] {
+        let today = CalendarDate(now, calendar: calendar)
+        return [
+            AlarmRecord(id: rangTodayID, hour: 8, minute: 0, label: "", repeat: .once,
+                        targetDate: today, enabled: false,
+                        rangAt: today.date(hour: 8, minute: 0, calendar: calendar)),
         ]
     }
 

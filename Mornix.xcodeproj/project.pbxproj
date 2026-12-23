@@ -120,6 +120,7 @@
 		801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */; };
 		A1888CD818343E368AEFB362 /* OrientationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB922929D9D908B8EC4DBABA /* OrientationUITests.swift */; };
 		62DE789651C2E7431C1E433C /* PermissionDialogUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9409E657E3E7FFA3875D69AA /* PermissionDialogUITests.swift */; };
+		728FFBC1B6A0E83B9CC047F5 /* RangAlarmEditUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B68395F9AA4E5185395AD19 /* RangAlarmEditUITests.swift */; };
 		92B75AFDC0DCB751F5B4BE0C /* RingButtonGeometryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28983D98C9B791ED9B336F7D /* RingButtonGeometryUITests.swift */; };
 		34D2307BE051ED232455601B /* ShareUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0124E5F9B216761375FB584 /* ShareUITests.swift */; };
 		B5D56C1B420E6BD66D43C9DD /* SnoozeDurationUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0438EEC7DC05FB651138DF01 /* SnoozeDurationUITests.swift */; };
@@ -281,6 +282,7 @@
 		A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixUITests.swift"; sourceTree = "<group>"; };
 		EB922929D9D908B8EC4DBABA /* OrientationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OrientationUITests.swift"; sourceTree = "<group>"; };
 		9409E657E3E7FFA3875D69AA /* PermissionDialogUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PermissionDialogUITests.swift"; sourceTree = "<group>"; };
+		9B68395F9AA4E5185395AD19 /* RangAlarmEditUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RangAlarmEditUITests.swift"; sourceTree = "<group>"; };
 		28983D98C9B791ED9B336F7D /* RingButtonGeometryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RingButtonGeometryUITests.swift"; sourceTree = "<group>"; };
 		E0124E5F9B216761375FB584 /* ShareUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareUITests.swift"; sourceTree = "<group>"; };
 		0438EEC7DC05FB651138DF01 /* SnoozeDurationUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SnoozeDurationUITests.swift"; sourceTree = "<group>"; };
@@ -665,6 +667,7 @@
 				A6A683B1841E92D16A84E0B8 /* MornixUITests.swift */,
 				EB922929D9D908B8EC4DBABA /* OrientationUITests.swift */,
 				9409E657E3E7FFA3875D69AA /* PermissionDialogUITests.swift */,
+				9B68395F9AA4E5185395AD19 /* RangAlarmEditUITests.swift */,
 				28983D98C9B791ED9B336F7D /* RingButtonGeometryUITests.swift */,
 				E0124E5F9B216761375FB584 /* ShareUITests.swift */,
 				0438EEC7DC05FB651138DF01 /* SnoozeDurationUITests.swift */,
@@ -1091,6 +1094,7 @@
 				801B0145E4CC2A2C1235B85C /* MornixUITests.swift in Sources */,
 				A1888CD818343E368AEFB362 /* OrientationUITests.swift in Sources */,
 				62DE789651C2E7431C1E433C /* PermissionDialogUITests.swift in Sources */,
+				728FFBC1B6A0E83B9CC047F5 /* RangAlarmEditUITests.swift in Sources */,
 				92B75AFDC0DCB751F5B4BE0C /* RingButtonGeometryUITests.swift in Sources */,
 				34D2307BE051ED232455601B /* ShareUITests.swift in Sources */,
 				B5D56C1B420E6BD66D43C9DD /* SnoozeDurationUITests.swift in Sources */,

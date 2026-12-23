@@ -167,6 +167,19 @@ final class AlarmStore {
     /// one (editing never rewrites the switch); `rangAt` is cleared (a save is a
     /// fresh schedule); `weekdays` is derived from the repeat type unless the
     /// repeat is `custom`.
+    ///
+    /// The one exception to "editing never rewrites the switch" (M10-A): a
+    /// one-time alarm that rang and was switched off *by that* — which is the
+    /// only way a one-time alarm with `rangAt` set can be off, since the
+    /// switch refuses to turn one on (`blockedReason` = `.rang`) — is
+    /// switched back on when it is saved as a one-time alarm again. Such a
+    /// save gives it a fresh schedule (`rangAt` cleared, a date still ahead:
+    /// today's, or tomorrow's through the "Set for tomorrow?" dialog), and a
+    /// schedule with the switch off is not scheduled at all — the user was
+    /// told "saved" and the alarm would not have rung (seen on the device
+    /// with a probe, 2026-12-23: saved, `lastFailure == nil`, the id absent
+    /// from the system's list). A switch the *user* turned off
+    /// (`rangAt == nil`) is left alone, as before.
     func save(_ draft: AlarmDraft, id: UUID = UUID()) -> AlarmRecord? {
         guard draft.repeat != .custom || !draft.weekdays.isEmpty else { return nil }
         let existing = alarm(id: id)
@@ -178,10 +191,17 @@ final class AlarmStore {
             label: draft.label.trimmingCharacters(in: .whitespacesAndNewlines),
             repeat: draft.repeat, weekdays: weekdays,
             targetDate: draft.repeat == .once ? draft.targetDate : nil,
-            enabled: existing?.enabled ?? true,
+            enabled: Self.enabledAfterSave(existing: existing, draft: draft),
             snooze: draft.snooze, snoozeMinutes: draft.snoozeMinutes, sound: draft.sound, rangAt: nil)
         upsert(record)
         return record
+    }
+
+    /// The switch an alarm has after `save` (see the rules there).
+    static func enabledAfterSave(existing: AlarmRecord?, draft: AlarmDraft) -> Bool {
+        guard let existing else { return true }
+        if !existing.enabled, existing.rangAt != nil, draft.repeat == .once { return true }
+        return existing.enabled
     }
 
     // MARK: - Persistence

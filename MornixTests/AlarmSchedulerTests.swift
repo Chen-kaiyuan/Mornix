@@ -111,6 +111,74 @@ struct AlarmSchedulerTests {
         #expect(fake.calls.isEmpty)
     }
 
+    /// M10-A, the failure as the device probe saw it (2026-12-23): a one-time
+    /// alarm that rang — switched off by the ring, `rangAt` set — edited and
+    /// saved for tomorrow through `scheduler.save`. It returned without an
+    /// error (so the editor said "saved" and closed) and never reached the
+    /// system: `store.save` kept `enabled == false`, and the `guard` on it
+    /// returned early. The alarm did not ring the next day.
+    ///
+    /// The record before the edit is the one `AlarmRuntimeState.apply` writes
+    /// when a one-time alarm rings: `enabled = false`, `rangAt = now`.
+    @Test("M10-A: a one-time alarm that rang, saved for tomorrow, is scheduled with the system again")
+    func rangAlarmSavedForTomorrowIsScheduled() async throws {
+        let id = UUID()
+        let rang = AlarmRecord(id: id, hour: 13, minute: 50, label: "", repeat: .once,
+                               targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                               enabled: false, rangAt: now)
+        let store = makeStore(alarms: [rang])
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        // What `commit(targetDate:)` builds after "Set for tomorrow?".
+        let saved = try await scheduler.save(draft(hour: 13, 50, repeat: .once,
+                                                   targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        #expect(saved?.enabled == true, "the switch came back with the fresh schedule")
+        #expect(saved?.rangAt == nil)
+        #expect(fake.methods == ["schedule"], "it must reach the system — before M10-A this was []")
+        #expect(fake.scheduled[id] != nil)
+        #expect(scheduler.lastFailure == nil)
+    }
+
+    /// The other half, untouched: a one-time alarm the *user* switched off
+    /// (`rangAt == nil`) is still saved without a system call.
+    @Test("M10-A: a one-time alarm the user switched off is still saved without touching the system")
+    func userSwitchedOffOneTimeAlarmIsNotScheduled() async throws {
+        let id = UUID()
+        let off = AlarmRecord(id: id, hour: 7, minute: 0, label: "", repeat: .once,
+                              targetDate: CalendarDate(year: 2026, month: 1, day: 6), enabled: false)
+        let store = makeStore(alarms: [off])
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        let saved = try await scheduler.save(draft(hour: 7, repeat: .once,
+                                                   targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        #expect(saved?.enabled == false)
+        #expect(fake.calls.isEmpty)
+    }
+
+    /// And if the system refuses the re-schedule, the alarm is put back
+    /// exactly as it was — rang and off — and the failure is reported, not
+    /// swallowed into a "saved".
+    @Test("M10-A: a refused re-schedule of a rang alarm restores the rang record and throws")
+    func rangAlarmRescheduleFailureRestoresTheRangRecord() async throws {
+        let id = UUID()
+        let rang = AlarmRecord(id: id, hour: 7, minute: 0, label: "", repeat: .once,
+                               targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                               enabled: false, rangAt: now)
+        let store = makeStore(alarms: [rang])
+        let fake = FakeAlarmScheduler()
+        fake.fail("schedule", id: id)
+        let scheduler = makeScheduler(store, fake)
+
+        await #expect(throws: AlarmScheduler.Failure.failed) {
+            try await scheduler.save(draft(hour: 7, repeat: .once,
+                                           targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        }
+        #expect(store.alarm(id: id) == rang, "the record must be exactly what it was: rang and off")
+        #expect(scheduler.lastFailure == .failed)
+    }
+
     @Test("the failure kinds carry their own toast keys")
     func failureKeys() {
         #expect(AlarmScheduler.Failure.failed.messageKey == "toast.scheduleFailed")
