@@ -415,8 +415,9 @@ struct LocalizationTests {
         let keys = Set(en.keys).union(hans.keys).union(hant.keys)
         // The table this milestone ships; a key count that moves is a table
         // that moved. 144 = 143 (M9-A) - settings.note + app.name (M9-B)
-        // + editor.snoozeMinutes (M9-C1); 150 = 144 + 6 sound.* (M9-C2).
-        #expect(keys.count == 150, "keys: \(keys.count)")
+        // + editor.snoozeMinutes (M9-C1); 150 = 144 + 6 sound.* (M9-C2);
+        // 149 = 150 - ring.noAds (M10-A: the "no ads" note left the page).
+        #expect(keys.count == 149, "keys: \(keys.count)")
         #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
                 "the three languages do not cover the same keys")
         let placeholder = try NSRegularExpression(pattern: "%[0-9]*(?:l|ll|h)?[d@fsuU]")

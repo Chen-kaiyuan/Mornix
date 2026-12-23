@@ -43,7 +43,7 @@ struct AlarmRowView: View {
                             .foregroundStyle(ink)
                             .accessibilityIdentifier("mx.alarm.time")
                     }
-                    Text(verbatim: alarm.label)
+                    Text(verbatim: AlarmLabel.display(alarm.label, locale: text.locale))
                         .mxScaledType("label")
                         .foregroundStyle(ink)
                         .padding(.top, 6)
@@ -74,7 +74,7 @@ struct AlarmRowView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("mx.alarm.row")
 
-            MxToggle(isOn: binding, accessibilityLabel: text.string("alarm.toggle") + " " + alarm.label)
+            MxToggle(isOn: binding, accessibilityLabel: text.string("alarm.toggle") + " " + AlarmLabel.display(alarm.label, locale: text.locale))
                 .accessibilityIdentifier("mx.alarm.toggle")
         }
         .padding(.vertical, MxSpacing.sp5)

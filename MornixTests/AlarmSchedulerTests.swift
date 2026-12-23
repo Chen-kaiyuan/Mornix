@@ -46,7 +46,7 @@ struct AlarmSchedulerTests {
 
         #expect(saved?.id == id)
         #expect(store.alarms.count == 1)
-        #expect(fake.methods == ["schedule"])
+        #expect(fake.methods == ["alarms", "schedule"])
         #expect(fake.scheduled[id] != nil)
     }
 
@@ -82,6 +82,104 @@ struct AlarmSchedulerTests {
         #expect(store.alarm(id: id) == original, "the record must be exactly what it was before the edit")
     }
 
+    // MARK: - M10-A: editing an alarm the system still holds
+
+    /// The user's report, as the device saw it (2026-12-24, probe in the
+    /// M10-A report): an alarm saved at 01:04:07, saved again at 01:04:13 —
+    /// and the second `schedule` refused with `com.apple.AlarmKit.Alarm
+    /// Code=0`, as was every tap on Save after it. The editor stayed open.
+    /// `cancel`, then `schedule`, went through.
+    ///
+    /// The fake refuses a re-schedule of a held id as the real system does
+    /// (`refusesToRescheduleHeldAlarm`), so this is red without the cancel.
+    @Test("M10-A: editing an alarm the system still holds cancels it first, then schedules")
+    func editingAHeldAlarmCancelsBeforeScheduling() async throws {
+        let id = UUID()
+        let store = makeStore(alarms: [daily(id)])
+        let fake = FakeAlarmScheduler()
+        // The system holds it: the first save put it there.
+        fake.alarmsList = [FakeSystemAlarm.make(id: id, state: .scheduled)]
+        let scheduler = makeScheduler(store, fake)
+
+        var edited = draft(hour: 8)
+        edited.label = "renamed"
+        let saved = try await scheduler.save(edited, id: id)
+
+        #expect(saved?.label == "renamed", "the edit is saved")
+        #expect(fake.methods == ["alarms", "cancel", "schedule"], "read the list, cancel, schedule — nothing else")
+        #expect(fake.scheduled[id] != nil, "the system was given the edited alarm")
+        #expect(fake.alarmsList.map(\.id) == [id], "the system holds it once, under the same id")
+        #expect(scheduler.lastFailure == nil)
+    }
+
+    /// A new alarm is not in the system's list: no cancel is attempted — the
+    /// real manager throws on `cancel` for an id it does not hold.
+    @Test("M10-A: a new alarm is scheduled without a cancel")
+    func newAlarmIsScheduledWithoutCancel() async throws {
+        let store = makeStore()
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        try await scheduler.save(draft(), id: UUID())
+
+        #expect(fake.methods == ["alarms", "schedule"])
+    }
+
+    /// A one-shot that has run is dropped by the system itself, so an edit of
+    /// it finds no such id: scheduled alone, as a new alarm is.
+    @Test("M10-A: an alarm the system no longer holds is scheduled without a cancel")
+    func alarmTheSystemDroppedIsScheduledWithoutCancel() async throws {
+        let id = UUID()
+        let store = makeStore(alarms: [daily(id)])
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        try await scheduler.save(draft(hour: 8), id: id)
+
+        #expect(fake.methods == ["alarms", "schedule"])
+    }
+
+    /// The id is held and the cancel is refused: the schedule is not tried on
+    /// top of it, the error is reported, and the local edit is rolled back —
+    /// a list that says one thing while the system holds another is what the
+    /// write-ahead order exists to prevent.
+    @Test("M10-A: a refused cancel on a held alarm fails the edit and rolls it back")
+    func refusedCancelFailsTheEdit() async throws {
+        let id = UUID()
+        let original = daily(id)
+        let store = makeStore(alarms: [original])
+        let fake = FakeAlarmScheduler()
+        fake.alarmsList = [FakeSystemAlarm.make(id: id, state: .scheduled)]
+        fake.fail("cancel", id: id)
+        let scheduler = makeScheduler(store, fake)
+
+        var edited = draft(hour: 8)
+        edited.label = "renamed"
+        await #expect(throws: AlarmScheduler.Failure.failed) {
+            try await scheduler.save(edited, id: id)
+        }
+        #expect(fake.methods == ["alarms", "cancel"], "no schedule after a refused cancel")
+        #expect(store.alarm(id: id) == original, "the edit is rolled back")
+        #expect(scheduler.lastFailure == .failed)
+    }
+
+    /// The list cannot be read: the cancel is tried anyway and its failure
+    /// ignored — it may be the "unknown id" refusal — and the schedule's own
+    /// outcome is what the caller gets.
+    @Test("M10-A: an unreadable list — the cancel is tried, its failure ignored, the schedule decides")
+    func unreadableListTriesTheCancelAndLetsTheScheduleDecide() async throws {
+        let id = UUID()
+        let store = makeStore(alarms: [daily(id)])
+        let fake = FakeAlarmScheduler()
+        fake.fail("alarms")
+        let scheduler = makeScheduler(store, fake)
+
+        let saved = try await scheduler.save(draft(hour: 8), id: id)
+
+        #expect(saved != nil, "the cancel's refusal (unknown id) did not fail the save")
+        #expect(fake.methods == ["alarms", "cancel", "schedule"])
+    }
+
     @Test("maximumLimitReached keeps the record, switches it off, and reports limitReached")
     func limitReachedKeepsRecord() async throws {
         let store = makeStore()
@@ -109,6 +207,112 @@ struct AlarmSchedulerTests {
         let saved = try await scheduler.save(draft(hour: 6), id: id)
         #expect(saved?.enabled == false)
         #expect(fake.calls.isEmpty)
+    }
+
+    /// M10-A, the failure as the device probe saw it (2026-12-23): a one-time
+    /// alarm that rang — switched off by the ring, `rangAt` set — edited and
+    /// saved for tomorrow through `scheduler.save`. It returned without an
+    /// error (so the editor said "saved" and closed) and never reached the
+    /// system: `store.save` kept `enabled == false`, and the `guard` on it
+    /// returned early. The alarm did not ring the next day.
+    ///
+    /// The record before the edit is the one `AlarmRuntimeState.apply` writes
+    /// when a one-time alarm rings: `enabled = false`, `rangAt = now`.
+    @Test("M10-A: a one-time alarm that rang, saved for tomorrow, is scheduled with the system again")
+    func rangAlarmSavedForTomorrowIsScheduled() async throws {
+        let id = UUID()
+        let rang = AlarmRecord(id: id, hour: 13, minute: 50, label: "", repeat: .once,
+                               targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                               enabled: false, rangAt: now)
+        let store = makeStore(alarms: [rang])
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        // What `commit(targetDate:)` builds after "Set for tomorrow?".
+        let saved = try await scheduler.save(draft(hour: 13, 50, repeat: .once,
+                                                   targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        #expect(saved?.enabled == true, "the switch came back with the fresh schedule")
+        #expect(saved?.rangAt == nil)
+        #expect(fake.methods == ["alarms", "schedule"], "it must reach the system — before M10-A this was []")
+        #expect(fake.scheduled[id] != nil)
+        #expect(scheduler.lastFailure == nil)
+    }
+
+    /// The other half, untouched: a one-time alarm the *user* switched off
+    /// (`rangAt == nil`) is still saved without a system call.
+    @Test("M10-A: a one-time alarm the user switched off is still saved without touching the system")
+    func userSwitchedOffOneTimeAlarmIsNotScheduled() async throws {
+        let id = UUID()
+        let off = AlarmRecord(id: id, hour: 7, minute: 0, label: "", repeat: .once,
+                              targetDate: CalendarDate(year: 2026, month: 1, day: 6), enabled: false)
+        let store = makeStore(alarms: [off])
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        let saved = try await scheduler.save(draft(hour: 7, repeat: .once,
+                                                   targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        #expect(saved?.enabled == false)
+        #expect(fake.calls.isEmpty)
+    }
+
+    /// And if the system refuses the re-schedule, the alarm is put back
+    /// exactly as it was — rang and off — and the failure is reported, not
+    /// swallowed into a "saved".
+    @Test("M10-A: a refused re-schedule of a rang alarm restores the rang record and throws")
+    func rangAlarmRescheduleFailureRestoresTheRangRecord() async throws {
+        let id = UUID()
+        let rang = AlarmRecord(id: id, hour: 7, minute: 0, label: "", repeat: .once,
+                               targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                               enabled: false, rangAt: now)
+        let store = makeStore(alarms: [rang])
+        let fake = FakeAlarmScheduler()
+        fake.fail("schedule", id: id)
+        let scheduler = makeScheduler(store, fake)
+
+        await #expect(throws: AlarmScheduler.Failure.failed) {
+            try await scheduler.save(draft(hour: 7, repeat: .once,
+                                           targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        }
+        #expect(store.alarm(id: id) == rang, "the record must be exactly what it was: rang and off")
+        #expect(scheduler.lastFailure == .failed)
+    }
+
+    /// The user's ruling of 2026-12-24: a rang one-time alarm turned into a
+    /// repeating one comes back on as well — and so reaches the system.
+    @Test("M10-A: a one-time alarm that rang, saved as a repeating one, is scheduled with the system")
+    func rangAlarmSavedAsRepeatingIsScheduled() async throws {
+        let id = UUID()
+        let rang = AlarmRecord(id: id, hour: 13, minute: 50, label: "", repeat: .once,
+                               targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                               enabled: false, rangAt: now)
+        let store = makeStore(alarms: [rang])
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        let saved = try await scheduler.save(draft(hour: 13, 50, repeat: .daily), id: id)
+        #expect(saved?.enabled == true, "the switch came back on")
+        #expect(saved?.repeat == .daily && saved?.targetDate == nil)
+        #expect(fake.methods == ["alarms", "schedule"], "it must reach the system")
+        #expect(fake.scheduled[id] != nil)
+    }
+
+    /// And an alarm that expired without ringing, saved again for tomorrow
+    /// through the scheduler, is switched on and scheduled too.
+    @Test("M10-A: a one-time alarm that expired without ringing, saved for tomorrow, is scheduled with the system")
+    func expiredAlarmSavedForTomorrowIsScheduled() async throws {
+        let id = UUID()
+        let expired = AlarmRecord(id: id, hour: 7, minute: 0, label: "", repeat: .once,
+                                  targetDate: CalendarDate(year: 2026, month: 1, day: 5),
+                                  enabled: false, rangAt: nil)
+        let store = makeStore(alarms: [expired])
+        let fake = FakeAlarmScheduler()
+        let scheduler = makeScheduler(store, fake)
+
+        let saved = try await scheduler.save(draft(hour: 7, repeat: .once,
+                                                  targetDate: CalendarDate(year: 2026, month: 1, day: 6)), id: id)
+        #expect(saved?.enabled == true, "expired + off: the switch could not be turned on by hand")
+        #expect(fake.methods == ["alarms", "schedule"], "it must reach the system")
+        #expect(fake.scheduled[id] != nil)
     }
 
     @Test("the failure kinds carry their own toast keys")
@@ -143,7 +347,7 @@ struct AlarmSchedulerTests {
         _ = try await scheduler.save(draft())
 
         #expect(requests == 1, "saving an enabled alarm is when the prompt belongs")
-        #expect(fake.methods == ["schedule"])
+        #expect(fake.methods == ["alarms", "schedule"])
         #expect(store.alarms.first?.enabled == true)
     }
 
@@ -252,7 +456,7 @@ struct AlarmSchedulerTests {
 
         try await scheduler.setEnabled(true, id: id)
         #expect(store.alarm(id: id)?.enabled == true)
-        #expect(fake.methods == ["schedule"])
+        #expect(fake.methods == ["alarms", "schedule"])
 
         // The system already holds this one; make the next schedule call fail
         // and switch it on again from the off state the rollback produced.
@@ -507,6 +711,39 @@ struct AlarmSchedulerTests {
         #expect(parts.attributes.presentation.alert.title.key == "Alarm")
     }
 
+    /// M10-A: an alarm with no label of its own is handed to the widget and
+    /// the system card under the default text of the *app's* language,
+    /// resolved at scheduling — the widget extension reads no string table of
+    /// the app's, so `""` on the wire would show as a blank name.
+    @Test("M10-A: an unnamed alarm's metadata label and card title are the default, in the app's language")
+    func unnamedAlarmCarriesTheResolvedDefault() throws {
+        for (language, expected) in [(MxAppLanguage.en, "Alarm"), (.zhHans, "闹钟"), (.zhHant, "鬧鐘")] {
+            let store = makeStore()
+            let fake = FakeAlarmScheduler()
+            let scheduler = AlarmScheduler(store: store, system: fake, strings: { AlarmSystemStrings.resolve(language: language) },
+                                           snoozeMinutes: { 9 })
+            let parts = try scheduler.configurationParts(for: AlarmRecord(hour: 7, minute: 0, label: "", repeat: .daily))
+            #expect(parts.attributes.metadata?.label == expected, "\(language): metadata.label")
+            #expect(parts.attributes.presentation.alert.title.key == expected, "\(language): the card's title")
+            #expect(parts.attributes.metadata?.label.isEmpty == false, "\(language): a blank label would reach the widget")
+        }
+    }
+
+    /// The other half of M10-A: a typed label is the user's own words and
+    /// goes over as typed, whatever the app's language.
+    @Test("M10-A: a typed label is handed over as typed, in every language")
+    func typedLabelGoesOverAsTyped() throws {
+        for language in [MxAppLanguage.en, .zhHans, .zhHant] {
+            let store = makeStore()
+            let fake = FakeAlarmScheduler()
+            let scheduler = AlarmScheduler(store: store, system: fake, strings: { AlarmSystemStrings.resolve(language: language) },
+                                           snoozeMinutes: { 9 })
+            let parts = try scheduler.configurationParts(for: AlarmRecord(hour: 7, minute: 0, label: "晨会", repeat: .daily))
+            #expect(parts.attributes.metadata?.label == "晨会", "\(language)")
+            #expect(parts.attributes.presentation.alert.title.key == "晨会", "\(language)")
+        }
+    }
+
     /// M9-C2: each of the app's six sounds maps to `AlertSound.named(file)`,
     /// named by the bare file name (`bundleFileName`). `AlertSound` is
     /// `Equatable` and has no public property to read the name back from,
@@ -539,7 +776,7 @@ struct AlarmSchedulerTests {
         let scheduler = makeScheduler(store, fake)
         let record = AlarmRecord(id: UUID(), hour: 7, minute: 30, label: "晨会", repeat: .daily)
         try await scheduler.scheduleWithSystem(record)
-        #expect(fake.methods == ["schedule"])
+        #expect(fake.methods == ["alarms", "schedule"])
         #expect(fake.scheduled[record.id] != nil)
     }
 

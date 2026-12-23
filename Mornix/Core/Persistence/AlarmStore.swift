@@ -20,8 +20,11 @@ struct AlarmDraft: Equatable, Sendable {
 /// of persistence (brief §3.2, §4.6).
 ///
 /// Storage is one JSON file (`Application Support/Mornix/alarms.json`), read on
-/// init and rewritten after every mutation. A corrupt file must not crash: the
-/// store starts empty and logs through `os_log`.
+/// init and rewritten after every mutation. Its shape is `AlarmFile`'s: a
+/// versioned object, written from the label change on; the bare array every
+/// earlier build wrote is still read, once, with its stored default texts
+/// migrated to `""`. A corrupt file must not crash: the store starts empty and
+/// logs through `os_log`.
 ///
 /// `now` is injected so the business rules that depend on "the current time"
 /// (the toggle-on guard, the one-time date resolution) are testable, and so
@@ -167,6 +170,23 @@ final class AlarmStore {
     /// one (editing never rewrites the switch); `rangAt` is cleared (a save is a
     /// fresh schedule); `weekdays` is derived from the repeat type unless the
     /// repeat is `custom`.
+    ///
+    /// The one exception to "editing never rewrites the switch" (M10-A): an
+    /// alarm the user could not have switched off by hand — a one-time
+    /// alarm that rang and was switched off *by the* ring, or one whose
+    /// date has passed — is switched back on when it is saved. The switch
+    /// refuses to turn either on (`blockedReason` = `.rang` / `.expired`),
+    /// so editing is the only way to use such an alarm again, and a save
+    /// that leaves the switch off schedules nothing — the user was told
+    /// "saved" and the alarm would not have rung (seen on the device with a
+    /// probe, 2026-12-23: saved, `lastFailure == nil`, the id absent from
+    /// the system's list). A switch the *user* turned off on an alarm whose
+    /// date has not passed is left alone, as before.
+    ///
+    /// Known and accepted (the user's ruling of 2026-12-24): an alarm the
+    /// user switched off *before* its date passed, then left alone until
+    /// the date passed, is the same shape as "expired, never rang" — so
+    /// saving an edit of it switches it on too.
     func save(_ draft: AlarmDraft, id: UUID = UUID()) -> AlarmRecord? {
         guard draft.repeat != .custom || !draft.weekdays.isEmpty else { return nil }
         let existing = alarm(id: id)
@@ -178,10 +198,36 @@ final class AlarmStore {
             label: draft.label.trimmingCharacters(in: .whitespacesAndNewlines),
             repeat: draft.repeat, weekdays: weekdays,
             targetDate: draft.repeat == .once ? draft.targetDate : nil,
-            enabled: existing?.enabled ?? true,
+            enabled: Self.enabledAfterSave(existing: existing, now: now, calendar: calendar),
             snooze: draft.snooze, snoozeMinutes: draft.snoozeMinutes, sound: draft.sound, rangAt: nil)
         upsert(record)
         return record
+    }
+
+    /// The switch an alarm has after `save` (see the rules there).
+    ///
+    /// An alarm that is on stays on. A switched-off one-time alarm comes
+    /// back on when the user could not have switched it on by hand — which
+    /// `blockedReason` also asks: it rang (the ring switched it off;
+    /// saved as one-time or as repeating, the user's ruling of 2026-12-24),
+    /// or its moment has passed without ringing. Left off: a one-time alarm
+    /// the *user* switched off whose moment has not passed (the brief's
+    /// 「编辑不改写用户未碰的字段：开关状态」), and every switched-off
+    /// repeating alarm. The draft plays no part: whether the user *could*
+    /// have left this alarm off on purpose is a fact of the record as it
+    /// stands.
+    static func enabledAfterSave(existing: AlarmRecord?, now: () -> Date, calendar: Calendar) -> Bool {
+        guard let existing else { return true }
+        if existing.enabled { return true }
+        // The same question `blockedReason` asks, on the record as it
+        // stands: would the switch be refused? For a one-time alarm it is
+        // when it has rung or its moment has passed, as `nextOccurrence`
+        // reads it; `custom` with no weekday is refused by `save` itself
+        // before this is reached, and a repeating alarm is always switchable.
+        guard existing.repeat == .once else { return false }
+        var probe = existing
+        probe.enabled = true
+        return NextOccurrenceCalculator.nextOccurrence(of: probe, now: now(), calendar: calendar) == nil
     }
 
     // MARK: - Persistence
@@ -199,7 +245,7 @@ final class AlarmStore {
     private func load() {
         guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return }
         do {
-            alarms = try decoder.decode([AlarmRecord].self, from: data).sorted(by: Self.earlier)
+            alarms = try AlarmFile.decode(data, with: decoder).sorted(by: Self.earlier)
         } catch {
             // A corrupt file must not take the app down: start empty and log.
             alarms = []
@@ -211,7 +257,7 @@ final class AlarmStore {
         guard let fileURL else { return }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try encoder.encode(alarms).write(to: fileURL, options: .atomic)
+            try AlarmFile.encode(alarms, with: encoder).write(to: fileURL, options: .atomic)
         } catch {
             logger.error("alarms.json could not be written: \(error.localizedDescription, privacy: .public)")
         }

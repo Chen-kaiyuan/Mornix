@@ -166,4 +166,89 @@ struct AlarmRecordCodingTests {
         let object = try #require(JSONSerialization.jsonObject(with: encoder.encode(first)) as? [[String: Any]])
         #expect(object.first?["snoozeMinutes"] as? Int == AppSettings.defaultSnoozeMinutes)
     }
+
+    // MARK: - T6 (M10-A): a stored default label is read as empty
+
+    /// Before the label change the editor saved the default text where an
+    /// empty label was meant, in whatever language the app was in. The user's
+    /// phone held two such alarms (both "闹钟", 2026-12-23). Which is which is
+    /// decided by the *file*: a bare array predates the change, so there the
+    /// word is the app's → `""`; a versioned object postdates it, so there the
+    /// word is the user's → kept (the user's ruling of 2026-12-24).
+    @Test("T6: in a BARE-ARRAY file a label equal to a default text ('闹钟' / '鬧鐘' / 'Alarm') decodes as empty")
+    func storedDefaultLabelDecodesAsEmpty() throws {
+        for stored in ["闹钟", "鬧鐘", "Alarm"] {
+            let data = Data(Self.oldJSON.replacingOccurrences(of: "\"label\" : \"Work\",", with: "\"label\" : \"\(stored)\",").utf8)
+            let alarms = try AlarmFile.decode(data, with: decoder)
+            #expect(alarms.first?.label == "", "\(stored) must decode as empty, got '\(alarms.first?.label ?? "nil")'")
+        }
+    }
+
+    /// The other half: a label that is not a default text is the user's and
+    /// is read as written — including one that merely looks like a default.
+    @Test("T6b: any other label decodes as written, including one that only looks like a default")
+    func otherLabelsDecodeAsWritten() throws {
+        for stored in ["Work", "晨会", "闹钟 ", "alarm", "ALARM"] {
+            let data = Data(Self.oldJSON.replacingOccurrences(of: "\"label\" : \"Work\",", with: "\"label\" : \"\(stored)\",").utf8)
+            let alarms = try AlarmFile.decode(data, with: decoder)
+            #expect(alarms.first?.label == stored)
+        }
+    }
+
+    /// T4 with an empty label — the shape the label change writes — round-trips: `""`
+    /// is coded as `""` and comes back as `""` (it is not dropped from the
+    /// file the way a `nil` optional is).
+    @Test("T7: an empty label is written as an empty string and read back empty")
+    func emptyLabelRoundTrips() throws {
+        let record = AlarmRecord(id: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!,
+                                 hour: 7, minute: 0, label: "", repeat: .daily)
+        let data = try encoder.encode(record)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["label"] as? String == "", "the key must be in the file, with an empty value")
+        #expect(try decoder.decode(AlarmRecord.self, from: data) == record)
+    }
+
+    // MARK: - T8–T10: the file's shape (2026-12-24)
+
+    /// What is written now: an object — the version, then the alarms — never
+    /// a bare array again. This is what makes T9 possible.
+    @Test("T8: the store writes { version: 2, alarms: [...] } — an object, not a bare array")
+    func fileIsWrittenVersioned() throws {
+        let record = AlarmRecord(hour: 7, minute: 0, label: "x", repeat: .daily)
+        let data = try AlarmFile.encode([record], with: encoder)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any],
+                                  "the file must be a JSON object")
+        #expect(object["version"] as? Int == AlarmFile.currentVersion)
+        #expect((object["alarms"] as? [Any])?.count == 1)
+        #expect(Set(object.keys) == ["version", "alarms"], "exactly these two keys, sorted: \(object.keys.sorted())")
+        #expect(try AlarmFile.decode(data, with: decoder) == [record])
+    }
+
+    /// The user's ruling: a typed 闹钟 is a name. In a versioned file the word
+    /// is the user's — the editor no longer fills a default in — and is read
+    /// back as typed, shown as typed in every language.
+    @Test("T9: in a VERSIONED file a label '闹钟' / '鬧鐘' / 'Alarm' is the user's and decodes as written")
+    func typedDefaultWordSurvivesInAVersionedFile() throws {
+        for typed in ["闹钟", "鬧鐘", "Alarm"] {
+            let record = AlarmRecord(id: UUID(uuidString: "44444444-4444-4444-4444-444444444444")!,
+                                     hour: 7, minute: 0, label: typed, repeat: .daily)
+            let data = try AlarmFile.encode([record], with: encoder)
+            let back = try AlarmFile.decode(data, with: decoder)
+            #expect(back == [record], "\(typed) must come back as typed, got '\(back.first?.label ?? "nil")'")
+            #expect(AlarmLabel.display(back[0].label, language: .zhHant) == typed, "and shown as typed, not resolved")
+        }
+    }
+
+    /// Neither shape — and a version from a later build — is not guessed at.
+    /// The caller starts from an empty list rather than read a file as
+    /// something it is not (a misread field would be made permanent by the
+    /// next write).
+    @Test("T10: a file that is neither shape, or has a newer version, throws rather than decodes")
+    func unknownShapeOrNewerVersionThrows() throws {
+        for junk in ["{}", "{\"alarms\": []}", "{\"version\": \"two\", \"alarms\": []}", "not json"] {
+            #expect(throws: (any Error).self, "\(junk)") { try AlarmFile.decode(Data(junk.utf8), with: decoder) }
+        }
+        let newer = "{\"version\": \(AlarmFile.currentVersion + 1), \"alarms\": []}"
+        #expect(throws: (any Error).self, "a file from a later build") { try AlarmFile.decode(Data(newer.utf8), with: decoder) }
+    }
 }

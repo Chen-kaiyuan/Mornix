@@ -7,10 +7,12 @@ import Foundation
 /// Compiled into both the app and `MornixWidgets` (see `gen-project.py`), so it
 /// may depend on Foundation and AlarmKit only — never on `AlarmRecord`,
 /// `MxAppLanguage` or any other app type. Every string is therefore already
-/// resolved: `label` is the user's own text; the rest come from the app's
+/// resolved: `label` is the user's own text, or the default text of the app's
+/// language for an alarm without one (M10-A); the rest come from the app's
 /// string table in the app's selected language, resolved before scheduling.
 struct MornixAlarmMetadata: AlarmMetadata {
-    /// The alarm's label as typed by the user ("Wake up", "晨会").
+    /// The text shown as the alarm's name ("Wake up", "晨会"), or the default
+    /// ("Alarm" / "闹钟" / "鬧鐘") when the user gave none.
     var label: String
     var hour: Int
     var minute: Int

@@ -20,6 +20,11 @@ enum FakeSystemAlarm {
 enum FakeSystemError: Error {
     case generic
     case limitReached
+    /// `schedule` for an id the system already holds; raised by the fake
+    /// itself when `refusesToRescheduleHeldAlarm` is on. The real system
+    /// throws `com.apple.AlarmKit.Alarm Code=0`, which carries no more
+    /// information than that.
+    case alreadyScheduled
 }
 
 /// The fake `AlarmScheduling` of brief §6.2. Records every call as
@@ -49,6 +54,13 @@ final class FakeAlarmScheduler: AlarmScheduling {
     /// would. Which one the real system does has not been verified on a
     /// device, so the scheduler must be right in both.
     var stopRemovesFromSystem = false
+    /// Whether `schedule` refuses an id the system already holds, as the real
+    /// system does (seen on the device 2026-12-24, probe in the M10-A report:
+    /// `com.apple.AlarmKit.Alarm Code=0` for an alarm scheduled six seconds
+    /// earlier; `cancel`, then `schedule`, went through). `false` = the
+    /// permissive behaviour the fake had before, which let every test of an
+    /// edit pass while the real app could not save one.
+    var refusesToRescheduleHeldAlarm = true
     /// Which calls should throw, per id. A key of `nil` matches every id.
     private var failures: [String: [UUID?: FakeSystemError]] = [:]
 
@@ -109,6 +121,7 @@ final class FakeAlarmScheduler: AlarmScheduling {
             switch error {
             case .generic: throw FakeSystemError.generic
             case .limitReached: throw AlarmManager.AlarmError.maximumLimitReached
+            case .alreadyScheduled: throw FakeSystemError.alreadyScheduled
             }
         }
     }
@@ -118,6 +131,9 @@ final class FakeAlarmScheduler: AlarmScheduling {
     func schedule(id: UUID, configuration: AlarmManager.AlarmConfiguration<MornixAlarmMetadata>) async throws {
         note("schedule", id: id)
         try check("schedule", id: id)
+        if refusesToRescheduleHeldAlarm, alarmsList.contains(where: { $0.id == id }) {
+            throw FakeSystemError.alreadyScheduled
+        }
         scheduled[id] = configuration
         alarmsList.removeAll { $0.id == id }
         alarmsList.append(FakeSystemAlarm.make(id: id, state: .scheduled))
@@ -162,6 +178,7 @@ final class FakeAlarmScheduler: AlarmScheduling {
 
     func alarms() throws -> [Alarm] {
         note("alarms", id: nil)
+        try check("alarms", id: nil)
         return alarmsList
     }
 

@@ -171,6 +171,15 @@ struct AlarmRecord: Codable, Hashable, Identifiable, Sendable {
     /// its alarms snoozed for the Settings default, which is what they keep
     /// doing. A value outside `snoozeRange` (hand-edited) is clamped, as
     /// `AppSettings` clamps its own.
+    ///
+    /// The label is decoded **as written**. Whether a stored "闹钟" was the
+    /// app's doing or the user's is a question about the *file*, not the
+    /// alarm — a bare array was written before the label change and holds the
+    /// default text where an empty label was meant; a file with a version
+    /// marker was written after it and holds the user's words. That is
+    /// decided once, for the whole file, in `AlarmStore.load()`
+    /// (`AlarmFile`); by the time a single record is decoded the answer is
+    /// known and `normalize` has been applied or not.
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)

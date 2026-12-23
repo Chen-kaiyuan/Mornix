@@ -28,7 +28,7 @@ struct AlarmSummaryCard: View {
                 // Built by interpolation, not `Text + Text`: `+` is deprecated
                 // from iOS 26. `Text(verbatim:)` keeps the countdown and the
                 // user's label out of the localisation table.
-                Text("\(Text(verbatim: TimeFormat.countdown(to: next.date, from: store.now(), locale: text.locale)))\(Text(verbatim: " · "))\(Text(verbatim: next.alarm.label))")
+                Text("\(Text(verbatim: TimeFormat.countdown(to: next.date, from: store.now(), locale: text.locale)))\(Text(verbatim: " · "))\(Text(verbatim: AlarmLabel.display(next.alarm.label, locale: text.locale)))")
                     .mxScaledType("caption")
                     .foregroundStyle(tint)
                     .lineLimit(2)
