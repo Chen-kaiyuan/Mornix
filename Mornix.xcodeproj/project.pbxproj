@@ -293,6 +293,7 @@
 		0F01BE06C56F2B726E510149 /* MornixWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixWidgets.swift"; sourceTree = "<group>"; };
 		2D449DCE29EB02D3FD57350E /* m0-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m0-report.md"; sourceTree = "<group>"; };
 		25C1DCA3BB06FF3CD95ACF8B /* m1-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m1-report.md"; sourceTree = "<group>"; };
+		184A9B49B54CB2708D0E2499 /* m10a-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m10a-report.md"; sourceTree = "<group>"; };
 		3033489FE54E87664A9289C3 /* m2-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m2-report.md"; sourceTree = "<group>"; };
 		FD8F0C4E9C534442C28D8F27 /* m3-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m3-report.md"; sourceTree = "<group>"; };
 		7336AE586953D838B926CC31 /* m4-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m4-report.md"; sourceTree = "<group>"; };
@@ -706,6 +707,7 @@
 			children = (
 				2D449DCE29EB02D3FD57350E /* m0-report.md */,
 				25C1DCA3BB06FF3CD95ACF8B /* m1-report.md */,
+				184A9B49B54CB2708D0E2499 /* m10a-report.md */,
 				3033489FE54E87664A9289C3 /* m2-report.md */,
 				FD8F0C4E9C534442C28D8F27 /* m3-report.md */,
 				7336AE586953D838B926CC31 /* m4-report.md */,
