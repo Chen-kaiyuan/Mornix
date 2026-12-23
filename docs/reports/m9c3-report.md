@@ -742,3 +742,192 @@ Screenshots are not registered — the pbxproj has no `.png`.
       are pixel readings of the centre (§4.2).
 - **The zh dialog shots committed in `bfef204` were from the padding-outside build** and were
   replaced in `265cf01`.
+
+## 13. Coordinator review
+
+Made by the coordinator, independently of the agent's report and after the agent had finished.
+
+### 13.1 What was re-read, and what it showed
+
+- **The repository before the report.** `git status --porcelain` empty at `c97cbb4` and at `ce8341d`; the xcscheme untouched;
+  `DEVELOPMENT_TEAM` 0 and `__pycache__` 0 in the tree; `c97cbb4..ce8341d` = this report and two pbxproj lines, nothing else.
+  `origin/feat/m9-c3-swipe-delete` = `ce8341d`; `main` still `21d71f9`.
+- **The source diff against `main`, every file.** `MxPageScaffold.swift` is the extraction and nothing else — the 49 removed
+  lines (27 of comment, the 13 of `ViewThatFits`, the padding) and the 9 of `title` are in `MxPageTitleRow.swift` word for word,
+  and the `+1` is the call. `AdBannerUITests.pageScrollView` walks one more container and its two conditions are unchanged.
+  `MornixApp.swift` changes a doc comment only. `DynamicTypeUITests.scroller(in:)` is used at the three places the brief names,
+  and the editor sheet's `ScrollView` is not touched. `AlarmListLayoutTests` and `SwipeDeleteUITests` were read in full.
+- **The report's numbers against their files, not against the report.** `/tmp/m9c3-before/mut-M{1..6}-final.out`: six runs,
+  each `SUMMARY total 9`, failures 3 / 1 / 2 / 1 / 1 / 1. The first round: `mut-M{1,5}.out` `total 7`, `mut-M6.out`
+  `total 3 passed 3` — M6 surviving, as §5.1 says. `AlarmListView.swift` at `c97cbb4` is `069a3964bd33cae4f6c0abc3fc5bc7fb`.
+  `/tmp/m9c3-se.xcresult`: 459 / 457 / 0 / 2 / 0.
+- **The generator, in an isolated copy** (`git archive ce8341d` into `/tmp/m9c3-gen`, the generator run there, not in any
+  checkout of the branch): `project.pbxproj` `71b40b2c9c7976afcfdb0d0fdf175870` before and after, `Mornix.xcscheme`
+  `1d20142590146f026a684934fb45e2a9` before and after, 1439 lines, `__pycache__` 0. Run again on `45ac9b2` (§13.2): the same.
+- **Two counts the report makes, counted again.** `"mx.alarm.row"` in `MornixUITests` on `21d71f9`: 16, in six files
+  (2 + 3 + 4 + 4 + 1 + 2), and those 16 lines are byte for byte the same on the branch; `SwipeDeleteUITests.swift` has 11
+  more. §7.1 is right and the brief's "seventeen" was wrong. `func test` in `MornixUITests`: 109 → 116; `@Test` in
+  `MornixTests`: 341 → 343. Screenshots committed: 28.
+- **Three screenshots looked at**: `m9c3-dialog-en-light.png`, `m9c3-swiped-en-light.png`,
+  `m9c3-mutation-M6-side-by-side.png`. What they show is what §6.4 and §8.2 say: the tab bar under the dialog is darker
+  than the plain page and lighter than the page around it; the swiped row has a red circle and a grey "Delete" under it;
+  in the M6 pair the mutant's cards run to both edges and the real ones keep 16pt.
+- **`testDisplayDigitsStayFixedAboveTheCap` (§3.2, §7.2) — ruled: accepted.** Its three assertions are not touched; what
+  changed is how the two measured things are found, because a `List` does not build what is off screen. It is a real
+  consequence of the ScrollView → List change and not a loosening.
+
+### 13.2 The 18 Pro found a defect in a new test — fixed in `45ac9b2`
+
+The first from-scratch full run on the 18 Pro (iPhone 18 Pro, 402 × 874 pt), on `c97cbb4`, 06:48 → 07:31, fresh DerivedData:
+
+**459 — 457 passed / 1 failed / 1 expected failure**, `xcodebuild exit=65`. `/tmp/m9c3-18pro.log`, `/tmp/m9c3-18pro.xcresult`.
+
+```
+SwipeDeleteUITests.testSwipeRevealsACentredDeleteButton: XCTAssertEqualWithAccuracy failed:
+  ("20.0") is not equal to ("16.0") +/- ("0.5") - the title starts at x 20.0, not at the page margin
+```
+
+**The test was wrong; the page was right.** U1 restated the page margin as the constant 16 — the compact margin. The rule is
+`MxPageLayout.pageMargin(forWidth:)`: 16 up to 375pt wide (`MxSpacing.pageMarginNarrow`, `compactWidthLimit`), 20 on a wider
+screen (`MxSpacing.pageMargin`). In the same run the other three pages' titles are at x **20.0** too (`M5-FRAMES` and the
+`MX-DT` lines), and so are the Alarms page's title, summary card and first card: the page matches its siblings. The test's own
+comment named the SE's 375pt as its reason — it restated one device's result, not the rule.
+
+**The other five of U1's checks had never run on that device.** The margin check is the first; the `M9C3-U1` lines, printed
+after it, are absent from that log. So the constant was not simply corrected and the test called green: it was run again.
+
+The fix is in the test only (`45ac9b2`, `MornixUITests/SwipeDeleteUITests.swift`, no product file touched):
+
+```swift
+let margin: CGFloat = screen.width <= 375 ? 16 : 20
+```
+
+— the rule of `pageMargin(forWidth:)`, with its three sources named in the comment. No assertion is loosened: the expected
+value is still one exact point, ± 0.5, on both devices. The doc comment's "x 16–359" and "x 0 to x 375" are now labelled as
+the SE's readings.
+
+| | SE (375pt, margin 16) | 18 Pro (402pt, margin 20) |
+|---|---|---|
+| title / summary card / first card, `minX` | 16.0 / 16.0 / 16.0 | 20.0 / 20.0 / 20.0 |
+| summary card, right edge from the screen's | 16 | 20 |
+| delete circle, frame | (315, 243.5, 50, 50) | (342, 285, 50, 50) |
+| circle's right edge from the screen's | 10 | 10 |
+| whole-button ink centre − card centre, row 0 (≤ 2.5) | −1.75 | **−1.50** |
+| circle centre − card centre, row 1 (−15 ± 2) | −15.00 | **−14.83** |
+
+The same geometry on both, moved by the wider screen; the 18 Pro's row-0 residual has 1.0pt to spare where the SE's has 0.75.
+
+**Mutation M7 — the margin constant again, `20`.** Killed on the SE by U1: `SwipeDeleteUITests` 7 run, 6 passed, 1 failed —
+`("16.0") is not equal to ("20.0") +/- ("0.5") - the title starts at x 16.0, not at the page margin`
+(`/tmp/m9c3-se-mut7.xcresult`). The constant `16` is the failure this section opens with, on record in the 18 Pro run. The
+expression is held from both sides. The file was restored after the mutation (md5 `8bf597ffe8ba167f3bc6d49eb105b82f`, the
+bytes the 18 Pro ran).
+
+**What this says about the review.** The coordinator read `SwipeDeleteUITests.swift` in full and had specified this very
+check — "the summary card's `minX` is `MxPageLayout.pageMargin(forWidth:)`" — and did not see that it had landed as a
+constant. When a UI test restates something from the app, what is restated has to be looked at on its own: a rule, or the
+value the rule has on one device. A test green on the SE says nothing about the second device; §13.3 is why both are run.
+
+### 13.3 Final runs — both devices, from scratch, on `45ac9b2`
+
+`45ac9b2` is the tip: `ce8341d` plus the one test file. It is the commit that ships, so it is the commit both full runs were
+made on. Each with a DerivedData directory made new and shown empty, `pgrep -x xcodebuild` empty, `git status --porcelain`
+empty, `project.pbxproj` `71b40b2c…` printed in the call that launched the run.
+
+**SE — iPhone SE (3rd generation) (`2605EAC5-D586-46F7-B730-F7172AA397E5`), 08:18:46 → 09:01:12.**
+
+````
+xcodebuild test -project Mornix.xcodeproj -scheme Mornix \
+  -destination "id=2605EAC5-D586-46F7-B730-F7172AA397E5" -derivedDataPath /tmp/m9c3-se-final-dd \
+  -resultBundlePath /tmp/m9c3-se-final.xcresult -parallel-testing-enabled NO
+````
+
+`xcodebuild exit=0`, `** TEST SUCCEEDED **`. It compiled: `SwiftCompile` 142 step lines, `SwiftDriver` 47.
+`/tmp/m9c3-se-final.log`, `/tmp/m9c3-se-final.xcresult`.
+
+````
+result: Passed
+totalTestCount: 459
+passedTests: 457
+failedTests: 0
+expectedFailures: 2
+skippedTests: 0
+````
+
+**459 = 343 unit + 116 UI, 457 passed / 0 failed / 2 expected failures.** `✔ Test run with 343 tests in 31 suites passed after
+5.350 seconds.` and `Executed 116 tests, with 0 failures (0 unexpected) in 2470.229 seconds`. The two are the brief's two gates
+and no third: `DynamicTypeUITests.testLongCityNameWrapsInsteadOfTruncating` (`:682`, the M7 city-name gate) and
+`LiveAlarmKitUITests.testGrantScheduleEditAndDeleteThroughRealAlarmKit` (`:81`). The same 457 / 0 / 2 as the agent's run on
+`c97cbb4` (§1), and it could not have been otherwise: `45ac9b2` changes U1's expected margin from the constant 16 to a rule
+that gives 16 on the SE, so on this device the expected value is what it was.
+
+On the SE, the same checks: warnings by the brief's pattern **none** (`M8C1ZHTests.swift:152` once, excluded); restarts `0`;
+`sandbox_apply` `0`; `Database is locked` `0`; `error:` `0`. U1's SE readings are those of §13.2's table, and the same to the
+digit as the agent's run on `c97cbb4` (`M9C3-U1 page margin 16.0 | … | row0 circle frame (315.0, 243.5, 50.0, 50.0) … centre
+278.5`). The bundle's test nodes: 459 — 343 unit, 116 UI; 457 `Passed`, 2 `Expected Failure`.
+
+**18 Pro — iPhone 18 Pro (`FFD01FF8-2717-4A8B-966B-54A687CC6B2B`), 07:36:57 → 08:18:17.**
+
+````
+xcodebuild test -project Mornix.xcodeproj -scheme Mornix \
+  -destination "id=FFD01FF8-2717-4A8B-966B-54A687CC6B2B" -derivedDataPath /tmp/m9c3-18pro-dd2 \
+  -resultBundlePath /tmp/m9c3-18pro-final.xcresult -parallel-testing-enabled NO
+````
+
+`xcodebuild exit=0`, `** TEST SUCCEEDED **`. This one compiled: `SwiftCompile` 142 step lines, `SwiftDriver` 47.
+`/tmp/m9c3-18pro-final.log`, `/tmp/m9c3-18pro-final.xcresult`.
+
+````
+result: Passed
+totalTestCount: 459
+passedTests: 458
+failedTests: 0
+expectedFailures: 1
+skippedTests: 0
+````
+
+**459 = 343 unit + 116 UI, 458 passed / 0 failed / 1 expected failure.** `✔ Test run with 343 tests in 31 suites passed after
+5.878 seconds.` and `Executed 116 tests, with 0 failures (0 unexpected) in 2425.260 seconds`. The one non-pass is
+`LiveAlarmKitUITests.testGrantScheduleEditAndDeleteThroughRealAlarmKit()` — the end-to-end gate, as on `main`. The SE's second
+gate, the M7 city-name test, **passes** here, as on `main`.
+
+The nine new tests, each read from the two bundles' own test nodes (`xcresulttool get test-results tests` — on both devices
+459 test cases, 343 in `MornixTests` and 116 in `MornixUITests`; on the 18 Pro 458 `Passed` and 1 `Expected Failure`, on the SE
+457 and 2):
+
+| Test | 18 Pro | SE |
+|---|---|---|
+| `AlarmListLayoutTests` — the banner reserves exactly 68pt … (T1) | Passed | Passed |
+| `AlarmListLayoutTests` — the title is the list's first row … (T2) | Passed | Passed |
+| U1 `testSwipeRevealsACentredDeleteButton` | Passed | Passed |
+| U2 `testDeleteAsksFirstAndCancelKeepsTheRow` | Passed | Passed |
+| U3 `testConfirmDeletesThatRow` | Passed | Passed |
+| U4 `testSummaryCardHasNoSwipeAction` | Passed | Passed |
+| U5 `testAFullSwipeDoesNotDelete` | Passed | Passed |
+| U6 `testLaunchArgumentOpensTheListPageDialogWithoutTheEditor` | Passed | Passed |
+| U7 `testDialogTextInThreeLanguages` | Passed | Passed |
+
+U1's readings on the 18 Pro in this run are the ones in §13.2's table, digit for digit — the same as in the single-class run
+after the fix, so not a one-off. `testDisplayDigitsStayFixedAboveTheCap` runs the branch §3.2 changed here too: at
+`.accessibilityXXXL` the time is at `(38.0, 648.0, …)` — scrolled for, on a taller screen than the SE's — and its height is
+103.67 at both sizes against 103.5 on the SE; the cap holds on both devices. `testTitleRowStaysOnScreenWhenListOverflows` and
+`testTabBarAndScrollAreaFramesOnEveryTab` pass.
+
+Warnings, by the brief's pattern, excluding `main`'s `M8C1ZHTests.swift:152`: **none**; that one occurs once, as it must in a
+run that recompiles the file. Restarts `0`; `sandbox_apply` `0`; `Database is locked` `0`; `error:` `0`.
+
+### 13.4 Two corrections to what the coordinator had passed on
+
+- **The tab bar under the dialog is dimmed.** Before the agent's correction (§8.2) the coordinator told the user it was not,
+  and asked whether it should be a fix of its own. It should not: the scrim reaches the bottom of the screen and the tab bar
+  takes about half the dimming the page does (0.82–0.85 against 0.68). Nothing to fix; the question is withdrawn.
+- **The delete button's label is grey.** What was passed on was "a red circle with a label under it"; the label is the
+  system's secondary-text grey, not red. §4.2 and §8.1 have it right.
+
+### 13.5 For the device
+
+Added to the device acceptance list, none of it visible from a simulator: the swipe's feel; the named accessibility action
+in VoiceOver's actions rotor; whether the dialog's `.contain` container is a focus stop of its own; and whether the delete
+button sitting 5pt high on every row after the first (§8.1) is acceptable to the eye — on the device, where it will be used.
+
+Released to merge on the two runs of §13.3.
