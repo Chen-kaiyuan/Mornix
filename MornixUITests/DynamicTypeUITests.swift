@@ -111,15 +111,50 @@ final class DynamicTypeUITests: XCTestCase {
         return titles.allElementsBoundByIndex.first { $0.isHittable } ?? titles.firstMatch
     }
 
+    /// The scroll container the current page scrolls with: its scroll view
+    /// or, where it has none, its collection view.
+    ///
+    /// Since M9-C3 the Alarms page is a `List`, which XCUITest reports as a
+    /// `CollectionView`, so `scrollViews.firstMatch` is not it. The scroll
+    /// view is still tried first: the pages that have one (Clock, Stopwatch,
+    /// Settings) and the editor's sheet keep being scrolled by it. What the
+    /// container is asked to do is unchanged — only which element is found.
+    private func scroller(in app: XCUIApplication) -> XCUIElement {
+        let scrollView = app.scrollViews.firstMatch
+        if scrollView.exists { return scrollView }
+        let collectionView = app.collectionViews.firstMatch
+        XCTAssertTrue(collectionView.exists, "the page has neither a scroll view nor a collection view to scroll")
+        return collectionView
+    }
+
     /// Scrolls until `e` is hittable, giving up after `tries`.
     @discardableResult
     private func reveal(_ app: XCUIApplication, _ e: XCUIElement, tries: Int = 10) -> Bool {
         for _ in 0..<tries {
             if e.isHittable { return true }
-            app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+            scroller(in: app).swipeUp(velocity: .slow)
             RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
         return e.isHittable
+    }
+
+    /// The alarm time whose text is `text`, scrolled for until it is in the
+    /// list: a `List` builds a row only once it is on screen, so at the
+    /// largest sizes the first alarm's time is not in the tree when the page
+    /// comes up. Matched by text, not by position — a swipe can bring a
+    /// later alarm in above or below the one wanted, and their times are not
+    /// the same height.
+    private func revealAlarmTime(_ app: XCUIApplication, text: String) -> XCUIElement {
+        let match = app.descendants(matching: .any)
+            .matching(identifier: "mx.alarm.time")
+            .matching(NSPredicate(format: "label == %@", text))
+        for _ in 0..<10 {
+            if match.firstMatch.exists { return match.firstMatch }
+            scroller(in: app).swipeUp(velocity: .slow)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        }
+        XCTAssertTrue(match.firstMatch.exists, "mx.alarm.time '\(text)' did not appear")
+        return match.firstMatch
     }
 
     /// The title and a control must not share a pixel.
@@ -192,13 +227,13 @@ final class DynamicTypeUITests: XCTestCase {
     /// shorter than its screen, which has no bottom to scroll to).
     @discardableResult
     private func scrollToTheBottom(_ app: XCUIApplication, tries: Int = 14) -> Int {
-        let scroller = app.scrollViews.firstMatch
+        let page = scroller(in: app)
         var swipes = 0
         for _ in 0..<tries {
-            let before = contentSignature(scroller)
-            scroller.swipeUp(velocity: .slow)
+            let before = contentSignature(page)
+            page.swipeUp(velocity: .slow)
             RunLoop.current.run(until: Date().addingTimeInterval(0.7))
-            let after = contentSignature(scroller)
+            let after = contentSignature(page)
             if before == after { break }
             swipes += 1
         }
@@ -256,8 +291,8 @@ final class DynamicTypeUITests: XCTestCase {
                                              "\(page.name): the last \(id) ends at \(frame.maxY), under the tab bar's top edge at \(tabTop)")
                 }
             }
-            let scroller = app.scrollViews.firstMatch
-            print("MX-SCROLLED \(matrixName(page)): swipes=\(swipes) scroller=\(scroller.exists ? scroller.frame : .zero) "
+            let container = scroller(in: app)
+            print("MX-SCROLLED \(matrixName(page)): swipes=\(swipes) scroller=\(container.exists ? container.frame : .zero) "
                   + "app=\(app.frame) \(described.joined(separator: " | "))")
             let name = "m6-se-\(matrixName(page))-en12-light-ax1-bottom.png"
             let shot = XCUIScreen.main.screenshot()
@@ -352,16 +387,44 @@ final class DynamicTypeUITests: XCTestCase {
     /// stays fixed. Measured on frames: the alarm row's time and the world
     /// clock's city time are no taller at `.accessibility5` than at
     /// `.accessibility1`, while the page title — rule 2, no cap — is taller.
+    ///
+    /// The alarm's time is scrolled for, not waited for: since M9-C3 the
+    /// Alarms page is a `List`, which builds only the rows that are on
+    /// screen. At `.accessibility5` on the SE the title and the summary card
+    /// fill the screen above the ad banner — no alarm row exists to be
+    /// found — whereas under the old `ScrollView` every row was built
+    /// whether it was on screen or not, so a plain wait was enough. Two
+    /// things follow for the measurement, and neither is a change to it:
+    ///   - the title is read *before* the scroll, into a value. It is the
+    ///     list's first row, and the swipe that brings the first alarm in
+    ///     scrolls it off the top, where the `List` drops it from the tree —
+    ///     an `XCUIElement` is a query, so one read afterwards finds nothing;
+    ///   - the time is identified by its text, the same one at both sizes, so
+    ///     the two heights are of the same alarm whichever rows a swipe
+    ///     brought into the list (the seed's three times are not all the
+    ///     same height: 103.5pt against 92.5pt at `.accessibility5`, 12h).
     func testDisplayDigitsStayFixedAboveTheCap() {
         var heights: [String: CGFloat] = [:]
+        var timeText: String?
         for size in [Self.sizes[4].argument, Self.beyondCap] {
             let app = launch(Self.pages[0], size: size)
-            let time = waitFor(app, "mx.alarm.time")
+            // Before the scroll, and into values: an `XCUIElement` is a
+            // query, and one evaluated after the swipe would find the title
+            // gone — the first run of this failed on exactly that, the
+            // print below asking for the title's frame once more.
             let title = onScreenTitle(app, "mx.pageTitle")
             XCTAssertTrue(title.exists, "title")
+            let titleFrame = title.frame
+            heights["title-\(size)"] = titleFrame.height
+            let time: XCUIElement
+            if let timeText {
+                time = revealAlarmTime(app, text: timeText)
+            } else {
+                time = waitFor(app, "mx.alarm.time")
+                timeText = time.label
+            }
             heights["time-\(size)"] = time.frame.height
-            heights["title-\(size)"] = title.frame.height
-            print("MX-DTCAP \(size): alarm time \(time.frame), title \(title.frame)")
+            print("MX-DTCAP \(size): alarm time \(time.frame) '\(timeText ?? "")' title \(titleFrame)")
             app.terminate()
         }
         let capped = heights["time-\(Self.sizes[4].argument)"]!

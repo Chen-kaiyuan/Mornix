@@ -258,7 +258,8 @@ enum DebugLaunchOptions {
     }
 
     /// The editor state to open on launch: new | edit | custom |
-    /// confirmTomorrow | confirmDelete.
+    /// confirmTomorrow | confirmDelete. `listConfirmDelete` (M9-C3) is the
+    /// Alarms page's own delete confirmation, over the list — no editor.
     static var editor: String? {
         ProcessInfo.processInfo.arguments["-mxEditor"]
     }

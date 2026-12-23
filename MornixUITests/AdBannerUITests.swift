@@ -83,9 +83,14 @@ final class AdBannerUITests: XCTestCase {
     /// The page's own scroll view: the one that is on screen and holds the
     /// page title. (`Picker`s and the time wheel have scroll views of their
     /// own; those are small and do not contain the title.)
+    ///
+    /// The Alarms page is a `List` since M9-C3, which XCUITest reports as a
+    /// `CollectionView`, so both container kinds are looked through. The
+    /// condition is the same for either: on screen, and containing the title.
     private func pageScrollView(in app: XCUIApplication) -> XCUIElement? {
         let title = visibleTitle(in: app)
-        for scroll in app.scrollViews.allElementsBoundByIndex where scroll.isHittable {
+        let containers = app.scrollViews.allElementsBoundByIndex + app.collectionViews.allElementsBoundByIndex
+        for scroll in containers where scroll.isHittable {
             if scroll.frame.contains(title.frame) { return scroll }
         }
         return nil
