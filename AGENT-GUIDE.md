@@ -50,9 +50,11 @@ Mornix（中文名「简醒」）是一款 iOS 闹钟 App。原生 SwiftUI，无
 
 **编辑不改写用户未碰的字段**：开关状态、已确认的日期。新建默认开启。重新保存一次性闹钟时 `rangAt` 归零（重新调度）。
 
-**唯一的例外（M10-A，待用户最终确认）**：一次性闹钟**响过而被自动关闭**（`rangAt != nil` 且 `enabled == false`——这个形状只能来自响铃，因为「不能开启的闹钟」规则不让用户手动打开它）后，被编辑并再次保存为一次性闹钟时，**开关随之打开**。原因：保存是一次重新调度（`rangAt` 归零 + 一个仍在未来的日期），而关着的闹钟不会被排程——此前这条路径是「toast 说已保存、编辑页关闭、但没有排程」的静默失败（真机探针 2026-12-23 坐实）。原型 `saveAlarm` 有同样的缺陷（`enabled: existing.enabled`）。用户**手动**关掉的闹钟（`rangAt == nil`）照旧不动。**待确认的两点**：这条路径上保存是*成功*的（不抛错、页面关闭），与用户原话「保存不了」不是同一现象——用户走的是哪条路尚未确认；已响闹钟**改成重复**后保存、以及**过期未响 + 关着**的闹钟确认「设为明天」后，开关仍保持关，这两个形状是否也要打开，待裁定。
+**唯一的例外（M10-A，用户 2026-12-24 裁定）**：**用户亲手打不开的关着的闹钟**，被编辑并再次保存时，**开关随之打开**。共两种形状：① 一次性闹钟**响过而被自动关闭**（`rangAt != nil`——这个形状只能来自响铃），不论再存成一次性还是**改成重复**；② 一次性闹钟**过期未响**（那一刻已过、`rangAt == nil`），确认「设为明天」后。原因：「不能开启的闹钟」规则不让用户手动打开这两种，编辑是唯一的出路；而关着的闹钟不会被排程——此前这条路径是「toast 说已保存、编辑页关闭、但没有排程」的静默失败（真机探针 2026-12-23 坐实）。原型 `saveAlarm` 有同样的缺陷（`enabled: existing.enabled`）。实现：`AlarmStore.enabledAfterSave(existing:now:calendar:)`，整个判断只看**记录现状**、不看草稿——问的是和 `blockedReason`、`setEnabled(true)` 同一个问题（把开关打开后还有没有下一次响铃），保证三处说的是同一批闹钟。**仍然保持关的**：用户手动关掉、且那一刻还没到的一次性闹钟（`rangAt == nil`），以及所有关着的重复闹钟。**已知并接受的代价**：用户手动关掉的一次性闹钟，放着不管直到那一刻过了，再去编辑保存——它也会自动打开（和形状②分不开）。
 
 **新建闹钟默认值**：时间为**下一个整点**（不是固定的 07:00——下午保存会撞确认弹层）；标签**留空**（显示时取当前语言的「闹钟 / Alarm」，M10-A；此前是预填默认译文并存成那几个字，闹钟名从此固定在一种语言里）；重复「仅一次」；铃声与贪睡取设置页的默认值。
+
+**闹钟名文件格式（`AlarmFile`，M10-A，用户 2026-12-24 裁定「闹钟也需要当做起名了」）**：`alarms.json` 写成带版本号的对象 `{"version": 2, "alarms": […]}`。**用户亲手打的「闹钟 / 鬧鐘 / Alarm」是名字，照原样存、照原样显示、不跟界面语言变**。只有此前的纯数组 `[…]` 是旧文件：里面的默认译文是 App 预填的，读的时候一次性当成没起名（`""`）。版本号比当前构建新的文件直接拒读（不猜，免得丢字段后被下一次写盘固化）。
 
 **空列表**：不预置任何闹钟。空列表显示引导，此时「下一次响铃」摘要卡**隐藏**。
 
@@ -337,8 +339,8 @@ M0 已做占位条。本里程碑把它做完整。
 - Xcode 27.3（27C47）已登录一个**付费的个人开发者账号**（`teamType = Individual`，`isFreeProvisioningTeam = false`）
 - **Team 已在 Xcode 的 Signing & Capabilities 里选好**（Mornix target，Debug 与 Release 都是）。选 Team 的同时 Xcode **已自动生成开发证书**：钥匙串里有 1 个有效签名身份 `Apple Development`。团队 ID 另写在 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` 的 `DEVELOPMENT_TEAM`（被 `.gitignore` 排除、永不提交；只对 Debug 生效）
 - **`project.pbxproj` 里不许出现 `DEVELOPMENT_TEAM`**。Xcode 一打开工程就会把 `project.pbxproj` 与 `xcshareddata/xcschemes/Mornix.xcscheme` 整体重写（对象按字母序重排、`LastUpgradeCheck` 改成 2730，并把团队 ID 写进 pbxproj）。**这是 Xcode 的行为，不是谁改的；提交前一律 `git checkout -- Mornix.xcodeproj/project.pbxproj Mornix.xcodeproj/xcshareddata/xcschemes/Mornix.xcscheme`**。仓库里的 `project.pbxproj` 只能由 `scripts/gen-project.py` 产出
-- **命令行签名在这台机器上行不通**：`xcodebuild -allowProvisioningUpdates` 报 `No Accounts`，根因是 Xcode 的账号凭据存在 Xcode 自己的钥匙串服务里（`com.apple.dt.Xcode.KeychainService`），命令行进程拿不到。**签名、Archive、上传都必须在 Xcode 图形界面里做**；agent 负责把工程和脚本准备到「点一下就能过」的程度
-- **没有连接过任何物理 iPhone**（`devicectl list devices` 全是 `simulated`；`~/Library/Developer/Xcode/iOS DeviceSupport` 为空）。因此 Xcode 签名页目前有**两条黄色警告**（不是错误）：`Communication with Apple failed. Your team has no devices from which to generate a provisioning profile.` 与 `No profiles for 'com.mornix.app' were found`。点 Try Again 不会变——**根因就是没有登记过真机**，要用户用线连上 iPhone 并在手机上点「信任」之后才能生成描述文件。**这是 M8 唯一的硬阻塞**
+- **命令行签名（2026-12-24 更正）**：12-21 的首查记录说 `xcodebuild -allowProvisioningUpdates` 报 `No Accounts`——**现已不成立**。真机连上并信任后，同一个命令可以签名并装机（12-23 至 12-24 的 `main@509fea5` 打包、`feat/m10-fixes` 的真机 UI 测试都是命令行做的）。Archive / 上传 App Store Connect **没有试过**，仍按「在 Xcode 图形界面里做」准备。注意：新 worktree 里必须拷 `Mornix.xcodeproj/xcuserdata/Local.xcconfig`（团队 ID，未跟踪），否则签名报 `requires a development team`
+- **已连接过真机**（2026-12-24 更正）：iPhone 15 Pro `00008130-0011386A36F0001C`，iOS 26.6.1，12-23 起多次连接。真机 UI 测试用 `-destination 'platform=iOS,id=<UDID>' -allowProvisioningUpdates`。**取证模板**：`/usr/bin/log` 在沙箱被封，让 App 自己把过程写进 `NSTemporaryDirectory()/<name>.txt`（`MXProbe`，仅隔离副本，不入 PR），再 `devicectl device copy from --domain-type appDataContainer --domain-identifier com.mornix.app` 拉出；`copy to` 可写回（还原用户数据用）。**用户的 `alarms.json` 改动前必备份、改后必还原并核 sha256**
 
 **任务**
 
