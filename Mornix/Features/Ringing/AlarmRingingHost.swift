@@ -17,7 +17,8 @@ enum AlarmRinging {
         guard let id = runtime.alertingIDs.first else { return nil }
         if let record = store.alarm(id: id) {
             return AlarmRingingView.Model(
-                id: id, hour: record.hour, minute: record.minute, label: record.label,
+                id: id, hour: record.hour, minute: record.minute,
+                label: AlarmLabel.display(record.label, locale: locale),
                 note: AlarmPresentation.repeatText(for: record, now: store.now(), calendar: store.calendar, locale: locale),
                 canSnooze: record.snooze, snoozeMinutes: record.snoozeMinutes)
         }

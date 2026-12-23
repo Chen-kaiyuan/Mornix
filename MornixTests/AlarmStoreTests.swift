@@ -74,6 +74,19 @@ struct AlarmStoreTests {
         #expect(store.alarms.isEmpty)
     }
 
+    /// M10-A: an unnamed alarm is stored as `""`, not as the default word.
+    /// The editor hands over whatever the field holds; whitespace alone is
+    /// the trim's `""`. (Before M10-A the editor filled in the default text
+    /// of the moment, which froze an unnamed alarm in one language.)
+    @Test("M10-A: an empty or whitespace label is saved as an empty string, never as the default word")
+    func emptyLabelIsSavedEmpty() {
+        let store = makeStore()
+        #expect(store.save(draft(hour: 7, label: ""))?.label == "")
+        #expect(store.save(draft(hour: 8, label: "   \n"))?.label == "")
+        #expect(store.save(draft(hour: 9, label: "闹钟"))?.label == "闹钟", "a typed default word is still the user's text")
+        #expect(store.alarms.map(\.label) == ["", "", "闹钟"])
+    }
+
     @Test("a 'weekdays' repeat derives Monday–Friday; 'weekends' derives Sat+Sun; 'once'/'daily' derive none")
     func weekdaysDerivedFromRepeatType() {
         let store = makeStore()

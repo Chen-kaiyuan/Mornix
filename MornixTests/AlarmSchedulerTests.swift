@@ -507,6 +507,39 @@ struct AlarmSchedulerTests {
         #expect(parts.attributes.presentation.alert.title.key == "Alarm")
     }
 
+    /// M10-A: an alarm with no label of its own is handed to the widget and
+    /// the system card under the default text of the *app's* language,
+    /// resolved at scheduling — the widget extension reads no string table of
+    /// the app's, so `""` on the wire would show as a blank name.
+    @Test("M10-A: an unnamed alarm's metadata label and card title are the default, in the app's language")
+    func unnamedAlarmCarriesTheResolvedDefault() throws {
+        for (language, expected) in [(MxAppLanguage.en, "Alarm"), (.zhHans, "闹钟"), (.zhHant, "鬧鐘")] {
+            let store = makeStore()
+            let fake = FakeAlarmScheduler()
+            let scheduler = AlarmScheduler(store: store, system: fake, strings: { AlarmSystemStrings.resolve(language: language) },
+                                           snoozeMinutes: { 9 })
+            let parts = try scheduler.configurationParts(for: AlarmRecord(hour: 7, minute: 0, label: "", repeat: .daily))
+            #expect(parts.attributes.metadata?.label == expected, "\(language): metadata.label")
+            #expect(parts.attributes.presentation.alert.title.key == expected, "\(language): the card's title")
+            #expect(parts.attributes.metadata?.label.isEmpty == false, "\(language): a blank label would reach the widget")
+        }
+    }
+
+    /// The other half of M10-A: a typed label is the user's own words and
+    /// goes over as typed, whatever the app's language.
+    @Test("M10-A: a typed label is handed over as typed, in every language")
+    func typedLabelGoesOverAsTyped() throws {
+        for language in [MxAppLanguage.en, .zhHans, .zhHant] {
+            let store = makeStore()
+            let fake = FakeAlarmScheduler()
+            let scheduler = AlarmScheduler(store: store, system: fake, strings: { AlarmSystemStrings.resolve(language: language) },
+                                           snoozeMinutes: { 9 })
+            let parts = try scheduler.configurationParts(for: AlarmRecord(hour: 7, minute: 0, label: "晨会", repeat: .daily))
+            #expect(parts.attributes.metadata?.label == "晨会", "\(language)")
+            #expect(parts.attributes.presentation.alert.title.key == "晨会", "\(language)")
+        }
+    }
+
     /// M9-C2: each of the app's six sounds maps to `AlertSound.named(file)`,
     /// named by the bare file name (`bundleFileName`). `AlertSound` is
     /// `Equatable` and has no public property to read the name back from,

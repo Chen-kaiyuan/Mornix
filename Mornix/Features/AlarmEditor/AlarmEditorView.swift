@@ -100,16 +100,23 @@ struct AlarmEditorView: View {
 
     // MARK: - Seeding
 
-    /// New alarms start at the next whole hour with the default label, repeat
-    /// `.once`, and snooze / snooze length / sound from Settings (brief §3.10,
-    /// M9-C1); an edited alarm starts from its own values.
+    /// New alarms start at the next whole hour with an empty label (shown as
+    /// the default, in the current language), repeat `.once`, and snooze /
+    /// snooze length / sound from Settings (brief §3.10, M9-C1); an edited
+    /// alarm starts from its own values.
     private func seed() {
         switch mode {
         case .new:
             let next = NewAlarmTime.nextWholeHour(after: store.now(), calendar: store.calendar)
             hour = next.hour
             minute = next.minute
-            label = text.string("alarm.defaultLabel")
+            // Empty: an unnamed alarm is stored as "" and shown as the default
+            // word in whichever language is current (M10-A). The field shows
+            // its placeholder ("Label" / "标签" — the field's name, not the
+            // default word), so the user sees that nothing is typed. It used
+            // to be seeded with the default text, which was then saved as
+            // that text — a word, frozen in one language.
+            label = ""
             `repeat` = .once
             weekdays = []
             let defaults = settings.alarmDefaults
@@ -491,7 +498,7 @@ struct AlarmEditorView: View {
             }
         }
 
-        let draft = AlarmDraft(hour: hour, minute: minute, label: label.isEmpty ? text.string("alarm.defaultLabel") : label,
+        let draft = AlarmDraft(hour: hour, minute: minute, label: label,
                                repeat: `repeat`, weekdays: weekdays, snooze: snooze, snoozeMinutes: snoozeMinutes, sound: sound,
                                targetDate: targetDate)
         persist(draft, id: existing?.id ?? UUID())
@@ -558,8 +565,7 @@ struct AlarmEditorView: View {
     private func commit(targetDate: CalendarDate?) {
         let existing: AlarmRecord?
         if case .edit(let alarm) = mode { existing = store.alarm(id: alarm.id) ?? alarm } else { existing = nil }
-        let draft = AlarmDraft(hour: hour, minute: minute,
-                               label: label.isEmpty ? text.string("alarm.defaultLabel") : label,
+        let draft = AlarmDraft(hour: hour, minute: minute, label: label,
                                repeat: `repeat`, weekdays: weekdays, snooze: snooze, snoozeMinutes: snoozeMinutes, sound: sound,
                                targetDate: targetDate)
         persist(draft, id: existing?.id ?? UUID())

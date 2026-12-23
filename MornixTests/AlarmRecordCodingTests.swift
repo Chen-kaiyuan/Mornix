@@ -166,4 +166,41 @@ struct AlarmRecordCodingTests {
         let object = try #require(JSONSerialization.jsonObject(with: encoder.encode(first)) as? [[String: Any]])
         #expect(object.first?["snoozeMinutes"] as? Int == AppSettings.defaultSnoozeMinutes)
     }
+
+    // MARK: - T6 (M10-A): a stored default label is read as empty
+
+    /// Before M10-A the editor saved the default text where an empty label
+    /// was meant, in whatever language the app was in. The user's phone held
+    /// two such alarms (both "闹钟", 2026-12-23). Each language's default is
+    /// read back as `""`; the word is looked up when shown.
+    @Test("T6: a label equal to a default text ('闹钟' / '鬧鐘' / 'Alarm') decodes as empty")
+    func storedDefaultLabelDecodesAsEmpty() throws {
+        for stored in ["闹钟", "鬧鐘", "Alarm"] {
+            let alarms = try decode(Self.oldJSON.replacingOccurrences(of: "\"label\" : \"Work\",", with: "\"label\" : \"\(stored)\","))
+            #expect(alarms.first?.label == "", "\(stored) must decode as empty, got '\(alarms.first?.label ?? "nil")'")
+        }
+    }
+
+    /// The other half: a label that is not a default text is the user's and
+    /// is read as written — including one that merely looks like a default.
+    @Test("T6b: any other label decodes as written, including one that only looks like a default")
+    func otherLabelsDecodeAsWritten() throws {
+        for stored in ["Work", "晨会", "闹钟 ", "alarm", "ALARM"] {
+            let alarms = try decode(Self.oldJSON.replacingOccurrences(of: "\"label\" : \"Work\",", with: "\"label\" : \"\(stored)\","))
+            #expect(alarms.first?.label == stored)
+        }
+    }
+
+    /// T4 with an empty label — the shape M10-A writes — round-trips: `""`
+    /// is coded as `""` and comes back as `""` (it is not dropped from the
+    /// file the way a `nil` optional is).
+    @Test("T7: an empty label is written as an empty string and read back empty")
+    func emptyLabelRoundTrips() throws {
+        let record = AlarmRecord(id: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!,
+                                 hour: 7, minute: 0, label: "", repeat: .daily)
+        let data = try encoder.encode(record)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(object["label"] as? String == "", "the key must be in the file, with an empty value")
+        #expect(try decoder.decode(AlarmRecord.self, from: data) == record)
+    }
 }

@@ -60,9 +60,10 @@ enum MornixAlarmText {
         LocalizedStringResource(stringLiteral: s)
     }
 
-    /// The system card's title: the alarm's label, or "Alarm".
+    /// The system card's title: the alarm's label, or the default text of the
+    /// app's language (`AlarmLabel.display`).
     static func title(_ record: AlarmRecord, strings s: AlarmSystemStrings) -> LocalizedStringResource {
-        literal(record.label.isEmpty ? s.activityTitle : record.label)
+        literal(AlarmLabel.display(record.label, language: s.language))
     }
 
     static func snoozeButton(_ s: AlarmSystemStrings) -> LocalizedStringResource { literal(s.snoozeButton) }
@@ -422,7 +423,8 @@ final class AlarmScheduler {
         }
         let s = strings()
         let metadata = MornixAlarmMetadata(
-            label: record.label, hour: record.hour, minute: record.minute,
+            label: AlarmLabel.display(record.label, language: s.language),
+            hour: record.hour, minute: record.minute,
             activityTitle: s.activityTitle, snoozeTitle: s.snoozeTitle, pausedTitle: s.pausedTitle,
             pauseTitle: s.pauseTitle, resumeTitle: s.resumeTitle)
         let title = MornixAlarmText.title(record, strings: s)
