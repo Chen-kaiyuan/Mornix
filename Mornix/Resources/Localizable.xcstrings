@@ -992,6 +992,50 @@
         }
       }
     },
+    "editor.previewVolume": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview volume"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试听音量"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試聽音量"
+          }
+        }
+      }
+    },
+    "editor.previewVolumeNote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview volume only. The alarm itself rings at the system volume."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅用于试听。闹钟响起时的音量由系统决定。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只用於試聽。鬧鐘響鬧時的音量由系統決定。"
+          }
+        }
+      }
+    },
     "editor.repeat": {
       "localizations": {
         "en": {
@@ -1120,6 +1164,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "鈴聲"
+          }
+        }
+      }
+    },
+    "editor.soundPlaying": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在播放"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在播放"
           }
         }
       }

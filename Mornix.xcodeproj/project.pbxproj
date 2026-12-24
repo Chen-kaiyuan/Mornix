@@ -51,6 +51,7 @@
 		E4E3E2FF7C2186695AD5D8A8 /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBEE898DD2893E218E341254 /* Toast.swift */; };
 		DC0A197C4791907B867249AD /* AlarmEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796C37345A59354DFF1E447D /* AlarmEditorView.swift */; };
 		A62D518E0DA1B43AB4BE6EB9 /* MxTimeWheel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95637CAF100F06149742F05F /* MxTimeWheel.swift */; };
+		597592CA4C071E2CE6313408 /* SoundPreviewPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46BC1B01CBB73A2B988007CD /* SoundPreviewPlayer.swift */; };
 		FFF9DA69FE55A76F23EC3A7C /* AlarmEmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F21E779D828C08DA5007974D /* AlarmEmptyStateView.swift */; };
 		99F3341BBA77E70AEBA82A11 /* AlarmListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4632A333EA98D0CE8762151 /* AlarmListView.swift */; };
 		73B053645EBABE4CF1313DE9 /* AlarmRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 095B44E10C9713DC4C78D1FF /* AlarmRowView.swift */; };
@@ -105,6 +106,7 @@
 		2E60A796DEF5CA09CAD2AAD8 /* ReduceMotionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9D2555A806206DB5CE67D2F /* ReduceMotionTests.swift */; };
 		BD37B19F88B1C5218687F4A6 /* RingingColorTokenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10F93A9501BB0A6B1E3AE137 /* RingingColorTokenTests.swift */; };
 		D81F9A84A24D386C7DF70052 /* ShareTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8F68557FFEEE75D38531A6 /* ShareTests.swift */; };
+		397FF3E64C8C4CBEA4F08A9D /* SoundPreviewPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCC88FB17C94D96DC1F573A7 /* SoundPreviewPlayerTests.swift */; };
 		62A107C175A913162A4F5E79 /* StopwatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C83BC7C58E7A4B045D3CCE /* StopwatchTests.swift */; };
 		10EEED0D6CC9587DD030AB55 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02F652D8E688162FF3860243 /* TestSupport.swift */; };
 		B36A596AA6CC7512A8364481 /* TimeFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E95683A66B565DF64E4168F /* TimeFormatTests.swift */; };
@@ -216,6 +218,7 @@
 		BBEE898DD2893E218E341254 /* Toast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Toast.swift"; sourceTree = "<group>"; };
 		796C37345A59354DFF1E447D /* AlarmEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmEditorView.swift"; sourceTree = "<group>"; };
 		95637CAF100F06149742F05F /* MxTimeWheel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxTimeWheel.swift"; sourceTree = "<group>"; };
+		46BC1B01CBB73A2B988007CD /* SoundPreviewPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SoundPreviewPlayer.swift"; sourceTree = "<group>"; };
 		F21E779D828C08DA5007974D /* AlarmEmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmEmptyStateView.swift"; sourceTree = "<group>"; };
 		A4632A333EA98D0CE8762151 /* AlarmListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmListView.swift"; sourceTree = "<group>"; };
 		095B44E10C9713DC4C78D1FF /* AlarmRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AlarmRowView.swift"; sourceTree = "<group>"; };
@@ -268,6 +271,7 @@
 		F9D2555A806206DB5CE67D2F /* ReduceMotionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ReduceMotionTests.swift"; sourceTree = "<group>"; };
 		10F93A9501BB0A6B1E3AE137 /* RingingColorTokenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RingingColorTokenTests.swift"; sourceTree = "<group>"; };
 		4F8F68557FFEEE75D38531A6 /* ShareTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShareTests.swift"; sourceTree = "<group>"; };
+		DCC88FB17C94D96DC1F573A7 /* SoundPreviewPlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SoundPreviewPlayerTests.swift"; sourceTree = "<group>"; };
 		37C83BC7C58E7A4B045D3CCE /* StopwatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StopwatchTests.swift"; sourceTree = "<group>"; };
 		02F652D8E688162FF3860243 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TestSupport.swift"; sourceTree = "<group>"; };
 		6E95683A66B565DF64E4168F /* TimeFormatTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TimeFormatTests.swift"; sourceTree = "<group>"; };
@@ -512,6 +516,7 @@
 			children = (
 				796C37345A59354DFF1E447D /* AlarmEditorView.swift */,
 				95637CAF100F06149742F05F /* MxTimeWheel.swift */,
+				46BC1B01CBB73A2B988007CD /* SoundPreviewPlayer.swift */,
 
 			);
 			name = "AlarmEditor";
@@ -646,6 +651,7 @@
 				F9D2555A806206DB5CE67D2F /* ReduceMotionTests.swift */,
 				10F93A9501BB0A6B1E3AE137 /* RingingColorTokenTests.swift */,
 				4F8F68557FFEEE75D38531A6 /* ShareTests.swift */,
+				DCC88FB17C94D96DC1F573A7 /* SoundPreviewPlayerTests.swift */,
 				37C83BC7C58E7A4B045D3CCE /* StopwatchTests.swift */,
 				02F652D8E688162FF3860243 /* TestSupport.swift */,
 				6E95683A66B565DF64E4168F /* TimeFormatTests.swift */,
@@ -1013,6 +1019,7 @@
 				E4E3E2FF7C2186695AD5D8A8 /* Toast.swift in Sources */,
 				DC0A197C4791907B867249AD /* AlarmEditorView.swift in Sources */,
 				A62D518E0DA1B43AB4BE6EB9 /* MxTimeWheel.swift in Sources */,
+				597592CA4C071E2CE6313408 /* SoundPreviewPlayer.swift in Sources */,
 				FFF9DA69FE55A76F23EC3A7C /* AlarmEmptyStateView.swift in Sources */,
 				99F3341BBA77E70AEBA82A11 /* AlarmListView.swift in Sources */,
 				73B053645EBABE4CF1313DE9 /* AlarmRowView.swift in Sources */,
@@ -1076,6 +1083,7 @@
 				2E60A796DEF5CA09CAD2AAD8 /* ReduceMotionTests.swift in Sources */,
 				BD37B19F88B1C5218687F4A6 /* RingingColorTokenTests.swift in Sources */,
 				D81F9A84A24D386C7DF70052 /* ShareTests.swift in Sources */,
+				397FF3E64C8C4CBEA4F08A9D /* SoundPreviewPlayerTests.swift in Sources */,
 				62A107C175A913162A4F5E79 /* StopwatchTests.swift in Sources */,
 				10EEED0D6CC9587DD030AB55 /* TestSupport.swift in Sources */,
 				B36A596AA6CC7512A8364481 /* TimeFormatTests.swift in Sources */,
