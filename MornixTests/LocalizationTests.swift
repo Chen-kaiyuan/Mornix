@@ -416,8 +416,11 @@ struct LocalizationTests {
         // The table this milestone ships; a key count that moves is a table
         // that moved. 144 = 143 (M9-A) - settings.note + app.name (M9-B)
         // + editor.snoozeMinutes (M9-C1); 150 = 144 + 6 sound.* (M9-C2);
-        // 149 = 150 - ring.noAds (M10-A: the "no ads" note left the page).
-        #expect(keys.count == 149, "keys: \(keys.count)")
+        // 149 = 150 - ring.noAds (M10-A: the "no ads" note left the page);
+        // 152 = 149 + editor.previewVolumeNote + editor.soundPlaying +
+        // editor.previewVolume (M10-B: the preview volume slider's caption,
+        // "Playing" on the row, and the slider's own name).
+        #expect(keys.count == 152, "keys: \(keys.count)")
         #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
                 "the three languages do not cover the same keys")
         let placeholder = try NSRegularExpression(pattern: "%[0-9]*(?:l|ll|h)?[d@fsuU]")
@@ -512,6 +515,33 @@ struct LocalizationTests {
             #expect(hans[nameKey]?.isEmpty == false, "\(nameKey) zh-Hans")
             #expect(hant[nameKey]?.isEmpty == false, "\(nameKey) zh-Hant")
         }
+    }
+
+    /// M10-B: the caption under the preview volume slider, verbatim in all
+    /// three languages. It is the one thing that says the slider is **not**
+    /// the alarm's volume — the user took it for one (12-24) — so its
+    /// wording is pinned, not just its presence.
+    @Test("the preview volume caption says it is the preview's, not the alarm's")
+    func previewVolumeCaptionInThreeLanguages() throws {
+        let en = try table("en", "Localizable")
+        let hans = try table("zh-Hans", "Localizable")
+        let hant = try table("zh-Hant", "Localizable")
+        #expect(en["editor.previewVolumeNote"] == "Preview volume only. The alarm itself rings at the system volume.")
+        #expect(hans["editor.previewVolumeNote"] == "仅用于试听。闹钟响起时的音量由系统决定。")
+        #expect(hant["editor.previewVolumeNote"] == "只用於試聽。鬧鐘響鬧時的音量由系統決定。")
+        // No format placeholder: the caption has no number in it.
+        for value in [en["editor.previewVolumeNote"], hans["editor.previewVolumeNote"], hant["editor.previewVolumeNote"]] {
+            #expect(value?.contains("%") == false)
+        }
+        // "Playing", on the row whose sound is playing — same wording in
+        // both Chinese scripts (no HK variant of the word).
+        #expect(en["editor.soundPlaying"] == "Playing")
+        #expect(hans["editor.soundPlaying"] == "正在播放")
+        #expect(hant["editor.soundPlaying"] == "正在播放")
+        // The slider's own name, for VoiceOver.
+        #expect(en["editor.previewVolume"] == "Preview volume")
+        #expect(hans["editor.previewVolume"] == "试听音量")
+        #expect(hant["editor.previewVolume"] == "試聽音量")
     }
 
     /// User ruling 4: the snooze button on the system ringing card, the

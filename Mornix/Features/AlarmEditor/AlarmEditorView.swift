@@ -21,6 +21,7 @@ struct AlarmEditorView: View {
     @Environment(ToastCenter.self) private var toast
     @Environment(\.mx) private var env
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var hour: Int
     @State private var minute: Int
@@ -31,6 +32,10 @@ struct AlarmEditorView: View {
     @State private var snoozeMinutes: Int
     @State private var sound: AlarmSound
     @State private var confirm: Confirm?
+    /// The sound preview (M10-B). Created with the editor, so the player
+    /// lives only while the editor is up (the audio session is the app's,
+    /// never configured by us — see `SoundPreviewPlayer`).
+    @State private var preview = SoundPreviewPlayer()
 
     private var text: MxText { MxText(env) }
 
@@ -74,6 +79,12 @@ struct AlarmEditorView: View {
         }
         .onAppear(perform: seed)
         .onAppear(perform: applyDebugState)
+        // The preview must not outlive the editor or the foreground: closing
+        // the sheet, or leaving the app, stops it.
+        .onDisappear { preview.stop() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { preview.stop() }
+        }
     }
 
     /// Debug only: `-mxEditor custom` selects the custom repeat (weekday
@@ -316,30 +327,113 @@ struct AlarmEditorView: View {
         }
     }
 
-    /// Sound: the system default + the app's six (M9-C2).
+    /// Sound: the system default + the app's six (M9-C2), as a list in the
+    /// field — not a `Menu` — with the preview volume under it (M10-B; user
+    /// ruling 2026-12-24: in place, no new page). A tap on a row chooses the
+    /// sound **and** previews it; the chosen row shows a checkmark, the row
+    /// whose sound is playing a speaker. "Default" has no file of the app's
+    /// own, so choosing it plays nothing.
+    ///
+    /// The identifier `mx.editor.sound` sits on the list's **container**
+    /// and each row keeps its own `mx.editor.sound.<rawValue>`. The order
+    /// of the two modifiers is what makes that true, and was measured
+    /// (12-24, SE simulator, XCUITest tree): `.accessibilityElement(children:
+    /// .contain)` **before** `.accessibilityIdentifier` gives a container
+    /// (`other`, 311×311) with seven distinct row buttons under it; in the
+    /// other order the container's identifier lands on every row and the
+    /// rows' own are gone. `AlarmFlowUITests` measures the container for
+    /// the 44pt minimum; `AlarmSoundUITests` reads the rows.
     private var soundField: some View {
         field {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MxSpacing.sp2) {
                 fieldLabel("editor.sound")
-                Menu {
+                VStack(spacing: 0) {
                     ForEach(AlarmSound.allCases, id: \.self) { option in
-                        Button(text.string(option.nameKey)) { sound = option }
+                        soundRow(option)
+                        // No rule under the last row: the list ends on the
+                        // slider's own spacing.
+                        if option != .breeze {
+                            Rectangle()
+                                .fill(Color.mxLine)
+                                .frame(height: 0.5)
+                                .padding(.leading, MxSpacing.sp2)
+                        }
                     }
-                } label: {
-                    HStack(spacing: MxSpacing.sp2) {
-                        Text(verbatim: text.string(sound.nameKey))
-                            .mxScaledType("body")
-                            .foregroundStyle(Color.mxInk)
-                        Spacer()
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(Color.mxInk3)
-                    }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
                 }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("mx.editor.sound")
+                previewVolumeSlider
             }
+        }
+    }
+
+    private func soundRow(_ option: AlarmSound) -> some View {
+        let picked = sound == option
+        let audible = preview.playing == option
+        return Button {
+            sound = option
+            preview.play(option)
+        } label: {
+            HStack(spacing: MxSpacing.sp2) {
+                Text(verbatim: text.string(option.nameKey))
+                    .mxScaledType("body")
+                    .foregroundStyle(picked ? Color.mxAccentInk : Color.mxInk)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                if audible {
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.mxAccentInk)
+                        .accessibilityHidden(true)
+                }
+                if picked {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Color.mxAccentInk)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityLabel(text.string(option.nameKey))
+        // "Playing" while this row's sound is: the speaker icon is hidden
+        // from the accessibility tree (decorative), so the state is told
+        // here instead — VoiceOver reads it, and so does the UI test.
+        .accessibilityValue(audible ? text.string("editor.soundPlaying") : "")
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .accessibilityIdentifier("mx.editor.sound.\(option.rawValue)")
+    }
+
+    /// The preview's volume: a speaker at each end, the system `Slider`
+    /// between them. This is how loud the **preview** plays — not the alarm,
+    /// whose loudness is the system's (see `SoundPreviewPlayer`). The
+    /// slider's caption says so, for the user.
+    private var previewVolumeSlider: some View {
+        VStack(alignment: .leading, spacing: MxSpacing.sp2) {
+            HStack(spacing: MxSpacing.sp3) {
+                Image(systemName: "speaker.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.mxInk2)
+                    .accessibilityHidden(true)
+                Slider(value: Binding(
+                    get: { preview.volume },
+                    set: { preview.volume = $0 }
+                ))
+                // Named for VoiceOver: without a label it would read only
+                // "80%" — eighty percent of what. The caption under the
+                // slider is the explanation; this is the control's name.
+                .accessibilityLabel(text.string("editor.previewVolume"))
+                .accessibilityIdentifier("mx.editor.previewVolume")
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.mxInk2)
+                    .accessibilityHidden(true)
+            }
+            MxLocalizedText(key: "editor.previewVolumeNote")
+                .mxScaledType("caption")
+                .foregroundStyle(Color.mxInk2)
         }
     }
 
@@ -400,7 +494,8 @@ struct AlarmEditorView: View {
         }
     }
 
-    /// The alarm's own snooze length, as a `Menu` styled like `soundField`:
+    /// The alarm's own snooze length, as a `Menu` styled like `repeatField`
+    /// (the sound field was this shape too, before M10-B made it a list):
     /// "N min" and a chevron on a 44pt-tall hit area. The eight choices of
     /// `AppSettings.snoozeChoices`, and — when the alarm's length is not one
     /// of them (an older or hand-edited record) — that length as a ninth

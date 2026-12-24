@@ -95,6 +95,15 @@ STRINGS = [
     ("editor.snoozeMinutes", "Snooze length", "贪睡时长", "延遲響鬧時長"),
     ("editor.delete", "Delete Alarm", "删除闹钟", "刪除鬧鐘"),
     ("editor.labelPlaceholder", "Label", "标签", "標籤"),
+    # M10-B: the preview volume slider under the sound list. The caption is
+    # the one thing that keeps the slider from reading as "alarm volume" —
+    # the alarm's loudness is the system's, and no app can set it.
+    ("editor.previewVolumeNote", "Preview volume only. The alarm itself rings at the system volume.", "仅用于试听。闹钟响起时的音量由系统决定。", "只用於試聽。鬧鐘響鬧時的音量由系統決定。"),
+    # The slider's VoiceOver name (without it the slider reads "80%" alone).
+    ("editor.previewVolume", "Preview volume", "试听音量", "試聽音量"),
+    # Read by VoiceOver on the sound row whose sound is playing (the speaker
+    # icon is decorative); read by the UI test as the "is playing" signal.
+    ("editor.soundPlaying", "Playing", "正在播放", "正在播放"),
 
     # ---- confirm dialogs ----
     ("confirm.tomorrow.title", "Set for tomorrow?", "设为明天？", "設為明天？"),

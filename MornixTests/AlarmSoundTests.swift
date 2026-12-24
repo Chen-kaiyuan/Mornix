@@ -19,9 +19,10 @@ struct AlarmSoundTests {
         return AlarmScheduler(store: store, system: FakeAlarmScheduler(), strings: { .english }, snoozeMinutes: { 9 })
     }
 
-    /// T1: `allCases` is the editor Menu's order — default first, then the
-    /// six in the brief's order — and it is exactly these seven.
-    @Test("allCases is the Menu order: the default, then the six")
+    /// T1: `allCases` is the editor's order — the sound list's rows (a
+    /// `Menu` before M10-B) — default first, then the six in the brief's
+    /// order — and it is exactly these seven.
+    @Test("allCases is the editor's order: the default, then the six")
     func allCasesOrder() {
         #expect(AlarmSound.allCases == Self.ordered)
         #expect(AlarmSound.allCases.count == 7)
