@@ -21,7 +21,7 @@ Mornix（中文名「简醒」）是一款 iOS 闹钟 App。原生 SwiftUI，无
 | 2 | 贪睡 | 要贪睡。实现方式是 `Alarm.CountdownDuration.postAlert`，**必须**附带一个 Widget Extension 提供 Live Activity（苹果文档：没有它系统可能丢弃闹铃） |
 | 3 | 铃声 | 首版用系统默认铃声（`AlertSound.default`）。自定义铃声放二期。**二期已做（M9-C2）**：自带 6 段合成铃声（`Resources/Sounds/*.caf`，见 `SOUNDS-LICENSE.md`），`AlarmSound.named(_:)` 交给系统播。**闹钟响时的音量 / 震动 / 渐强 App 一律控制不了**（2026-12-24 核实：`AlertConfiguration` 只有 `title / body / sound`，`AlertSound` 只有 `.default` / `.named`，无 volume / haptic / fade；`AVAudioSession.outputVolume` 只读；响铃那一刻 App 代码不执行）。渐强唯一可行路径是做进音频文件，前置条件是真机验「系统循环不循环」，**用户暂不装机，搁置**。触感**用户裁定先忽略**。编辑页的**试听**见 §2.1「铃声选择与试听」 |
 | 4 | 最低系统 | iOS 26.0 |
-| 5 | 广告 | 首版不接 AdMob。只做广告位占位 + 编译开关 `ENABLE_ADS` |
+| 5 | 广告 | ~~首版不接 AdMob。只做广告位占位 + 编译开关 `ENABLE_ADS`~~ **2026-12-24 用户裁定改掉，M11 接入 Google Mobile Ads SDK**（见 §5 M11）。仍保留：只做底部横幅、只在闹钟 / 世界时钟 / 秒表三页、编译开关 `ENABLE_ADS`（`MX_ADS=0` 时 SDK 类型完全不编译）。M11 新增三条：**没有广告时横幅不占空间**（加载前 / 失败后都隐藏，不留洞）；**没有用户同意不请求广告**（UMP，设置页按 Google 要求显示「隐私选项」）；**广告单元 ID 只放一张表** `MxAdUnit` |
 | 6 | 原型 | 不再修改 HTML 原型。原型第五轮评审的 8 个遗留问题在 SwiftUI 实现里解决（见 §2.2） |
 | 7 | 城市目录 | 从原型的 8 个扩充到约 40 个常用城市，清单由开发方决定 |
 | 8 | 真机验证 | 开发者账号尚在注册。M2 的真机验收**不阻塞开发**，代码照常写、PR 照常合并，但 PR 必须标注「真机验收未做」 |
@@ -148,15 +148,15 @@ Mornix（中文名「简醒」）是一款 iOS 闹钟 App。原生 SwiftUI，无
 
 设计稿里的函数名与行号（`Mornix-Design-v1.html`）：`nextOccurrence` 450、`newOneTimeTargetDate` 470、`markAlarmRung` 486、`renderRing` 499、`repeatText` 525、`renderNextAlarmSummary` 550、`toggleAlarm` 572、`saveAlarm` 603、`offsetLabel` 646、`alarmMetaText` 816、`alarmPill` 822、`stopwatchHTML` 832。城市目录 `catalog` 在 402 行。
 
-## 5. 里程碑：M0 ～ M6
+## 5. 里程碑：M0 ～ M11
 
-每个里程碑的「验收标准」就是 PR 描述里要逐条回答的清单。
+每个里程碑的「验收标准」就是 PR 描述里要逐条回答的清单。M9、M10 没有独立小节：它们的规则写在了别处——**M10** 在 §2.1（搜 `M10-A` / `M10-B`），**M9** 在 §2 的决策表里（搜 `M9-`）；取舍经过写在各自合并的 PR 里。
 
 ### M0 — 工程骨架与设计令牌（分支 `feat/m0-skeleton`）
 
 **任务**
 1. 在仓库根目录创建 `Mornix.xcodeproj`，含两个 target：`Mornix`（App）和 `MornixWidgets`（Widget Extension，先放最小实现）
-2. 部署目标 iOS 26.0；App 的 `Info.plist` 含 `NSAlarmKitUsageDescription`（中英文案）；Bundle ID 用 `com.mornix.app` 与 `com.mornix.app.widgets`（占位，可改）
+2. 部署目标 iOS 26.0；App 的 `Info.plist` 含 `NSAlarmKitUsageDescription`（中英文案）；Bundle ID 是 `xyz.mornix.app` 与 `xyz.mornix.app.widgets`（2026-12-25 定，不再是占位；来自开发者自己的域名 `mornix.xyz` 的反写，末段 `app` 留给同域名下的其它产品；App Store Connect 的记录按它建，事后改不了）
 3. 新建 `Mornix/DesignSystem/`：把 `DESIGN.md` §2 的每个 `--mx-*` 令牌做成 Asset Catalog 里的 color set（浅色 + 深色），把 §3 的字阶做成 `MxFont`（SwiftUI `Font` 扩展），把 §5 的间距做成 `MxSpacing`
 4. App 入口 + 四个 Tab（闹钟 / 世界时钟 / 秒表 / 设置），每页只有页面标题和空内容
 5. 底部广告位占位条（高 60，左右 16，距标签栏 8），受编译开关 `ENABLE_ADS` 控制；设置页不放
@@ -345,7 +345,7 @@ M0 已做占位条。本里程碑把它做完整。
 - **Team 已在 Xcode 的 Signing & Capabilities 里选好**（Mornix target，Debug 与 Release 都是）。选 Team 的同时 Xcode **已自动生成开发证书**：钥匙串里有 1 个有效签名身份 `Apple Development`。团队 ID 另写在 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` 的 `DEVELOPMENT_TEAM`（被 `.gitignore` 排除、永不提交；只对 Debug 生效）
 - **`project.pbxproj` 里不许出现 `DEVELOPMENT_TEAM`**。Xcode 一打开工程就会把 `project.pbxproj` 与 `xcshareddata/xcschemes/Mornix.xcscheme` 整体重写（对象按字母序重排、`LastUpgradeCheck` 改成 2730，并把团队 ID 写进 pbxproj）。**这是 Xcode 的行为，不是谁改的；提交前一律 `git checkout -- Mornix.xcodeproj/project.pbxproj Mornix.xcodeproj/xcshareddata/xcschemes/Mornix.xcscheme`**。仓库里的 `project.pbxproj` 只能由 `scripts/gen-project.py` 产出
 - **命令行签名（2026-12-24 更正）**：12-21 的首查记录说 `xcodebuild -allowProvisioningUpdates` 报 `No Accounts`——**现已不成立**。真机连上并信任后，同一个命令可以签名并装机（12-23 至 12-24 的 `main@509fea5` 打包、`feat/m10-fixes` 的真机 UI 测试都是命令行做的）。Archive / 上传 App Store Connect **没有试过**，仍按「在 Xcode 图形界面里做」准备。注意：新 worktree 里必须拷 `Mornix.xcodeproj/xcuserdata/Local.xcconfig`（团队 ID，未跟踪），否则签名报 `requires a development team`
-- **已连接过真机**（2026-12-24 更正）：iPhone 15 Pro `00008130-0011386A36F0001C`，iOS 26.6.1，12-23 起多次连接。真机 UI 测试用 `-destination 'platform=iOS,id=<UDID>' -allowProvisioningUpdates`。**取证模板**：`/usr/bin/log` 在沙箱被封，让 App 自己把过程写进 `NSTemporaryDirectory()/<name>.txt`（`MXProbe`，仅隔离副本，不入 PR），再 `devicectl device copy from --domain-type appDataContainer --domain-identifier com.mornix.app` 拉出；`copy to` 可写回（还原用户数据用）。**用户的 `alarms.json` 改动前必备份、改后必还原并核 sha256**
+- **已连接过真机**（2026-12-24 更正）：iPhone 15 Pro `00008130-0011386A36F0001C`，iOS 26.6.1，12-23 起多次连接。真机 UI 测试用 `-destination 'platform=iOS,id=<UDID>' -allowProvisioningUpdates`。**取证模板**：`/usr/bin/log` 在沙箱被封，让 App 自己把过程写进 `NSTemporaryDirectory()/<name>.txt`（`MXProbe`，仅隔离副本，不入 PR），再 `devicectl device copy from --domain-type appDataContainer --domain-identifier xyz.mornix.app` 拉出；`copy to` 可写回（还原用户数据用）。**用户的 `alarms.json` 改动前必备份、改后必还原并核 sha256**
 
 **任务**
 
@@ -353,7 +353,7 @@ M0 已做占位条。本里程碑把它做完整。
 1. 修 `gen-project.py`：`scan_files` 跳过 `__pycache__` 与 `.pyc`（M7 遗留；跑生成器时加 `PYTHONDONTWRITEBYTECODE=1`）
 2. `Config/Local.xcconfig.example` 的说法对齐实测：注释里写明「Xcode 里选 Team 会重写 pbxproj，提交前要还原」；若要 Release 也有团队 ID，评估 `Config/Release.xcconfig` + 同一个本地 include 是否可行，**结论写进报告，可行才做**
 3. App 内「设置 → 隐私政策」链接与备案编号展示位（App Store 审核要求 App 内可访问隐私政策；备案编号为大陆上架用，先留空字符串 + 本地化键，空则不显示该行）。位置：`SettingsView.swift` 权限组里「分享简醒」行之后，样式沿用现有行（`MxSettingsDivider` 分隔，accessibility identifier `mx.settings.privacy`）。URL 指向 `https://chen-kaiyuan.github.io/mornix-privacy/`，用 `MxLinks` 统一管理
-4. 替换 `ShareCard.swift:9` 的 App Store 占位链接 `id000000000` —— 需要先有 App Store Connect 的 App 记录（见阶段 D），**阶段 A 只把它收进 `MxLinks.appStore` 一处，不填真实值**
+4. ~~替换 `ShareCard.swift:9` 的 App Store 占位链接 `id000000000`~~ **已完成（2026-12-25）**：App Store Connect 记录已建（初始名称 `Mornix`、主要语言英语（美国）、SKU `xyz.mornix.app`、**Apple ID `6852063388`**），`MxLinks.appStore` = `https://apps.apple.com/app/id6852063388`；链接要等 App 上架后才能打开。阶段 A 时只把它收进 `MxLinks.appStore` 一处
 5. 写一个 `scripts/capture-store-shots.sh`，只拍商店需要的组合（复用各矩阵脚本的启动参数）
 6. **App 图标落到 `AppIcon.appiconset`**：**方案 ④「表盘 + 太阳」（用户 2026-12-21 改选，替换原方案 ⑤「珊瑚底 6:30」）**。深夜蓝底、白色表盘环、两根带橙色端头的指针、轴心白点、压在环底的橙色半圆太阳、盘内橙色光晕。**用户裁定「照概念图原样做」：图标像素 = 概念图像素，不重绘、不用 `DESIGN.md` 令牌色替代、不改底色。** 单尺寸 1024×1024 RGB PNG（无 alpha、无元数据；Xcode 27 自动生成其余尺寸）；按 `Contents.json` 现有格式登记。`scripts/gen-app-icon.py --source <concept-4.png>` 做的是「校验 + 剥离元数据 + 落盘」，并核对环 / 太阳 / 指针端头 / 轴心的位置与概念图测量值一致（容差 1%），拦错图、拦缩放图；产物逐字节可复现（md5 `9ce3a4e6e9ebde52b6f8d5bd1fc47c47`）
 
@@ -388,10 +388,44 @@ M0 已做占位条。本里程碑把它做完整。
 - [ ] `docs/reports/m8-report.md`，**必须写明「提审结果：已提交 / 被拒（原因）/ 未提交」**
 
 **明确不在 M8 里**
-- AdMob 接入（首版不接，M5 的占位条保留）
+- AdMob 接入（首版不接，M5 的占位条保留）——**2026-12-24 用户裁定改掉，已由 M11 做掉，见下面的 M11**
 - 中国大陆上架（等备案号，另开里程碑）
 - 自定义铃声、睡眠监测（二期）
 - 修已知问题 Defect 1（用户裁定记录不修；若要修，另开分支）
+
+### M11 — 接入 Google Mobile Ads SDK（分支 `feat/m11-admob`）
+
+M5 留下的占位条换成真的横幅。用户 2026-12-24 裁定「本期接入广告」（§2 决策 5）。**只做底部横幅、只在闹钟 / 世界时钟 / 秒表三页**，这一点和 M5 一样，没变。
+
+**任务（做成了什么）**
+1. **依赖**：Swift Package，`gen-project.py` 里的 `PACKAGE_REFERENCES` / `RESOLVED_PINS` 产出包引用和 `Package.resolved`（不入仓的 `project.xcworkspace/` 下）。两个包：`swift-package-manager-google-mobile-ads` **13.13.0**（GMA）、`swift-package-manager-google-user-messaging-platform` **3.1.0**（UMP）。**Swift 的 import 不传递**：测试里用到 SDK 类型（`BannerView`）的文件要自己 `import GoogleMobileAds`，`@testable import Mornix` 拿不到。
+2. **`Info.plist`**：`GADApplicationIdentifier`（没有它 SDK 启动即报错、不出广告）+ `SKAdNetworkItems` **50 条**（来源 `developers.google.com/admob/ios/3p-skadnetworks`，2026-01-30 更新版；手抄时 Smadex 那条抄错过一个字母——正确是 `pppxm28t8ap`，三个 p——改的时候**按官方顺序整表重写并逐条比对**）。App 自己的 `PrivacyInfo.xcprivacy` 没动：不跟踪、收集 0 类、只用 UserDefaults。
+3. **`MxAdClient`**（`DesignSystem/MxAdClient.swift`）：`@MainActor` 单例。按 UMP 的顺序走：`MobileAds.shared.start()` → `requestConsentInfoUpdate`（每次启动都要，状态会在 App 不在前台时变）→ 读 `canRequestAds` → `loadAndPresentIfRequired`（需要表单才弹，否则什么都不做）→ 再读 `canRequestAds`；`privacyOptionsRequirementStatus == .required` 决定设置页有没有「隐私选项」行（`presentPrivacyOptionsForm`，可撤回同意）。UMP 出错（比如离线）时 `canRequestAds` 保持原值。
+4. **`MxAdUnit`**：三页各一个正式广告单元（AdMob 2026-12-24 建，「方案 A」）。**`useLive = false`**——Debug 和 Release 现在都请求 Google 的**样例**单元；等 App 上架、AdMob 关联商店并审核通过后，改成 `true` 才切到正式单元（改一张表，不碰调用点）。
+5. **`AdBannerView`**：真 `BannerView`；**没广告 / 还不能请求 = 高度 0，不留洞**（产品规则：横幅来之前页面不预留空白）。加载状态是每个视图自己的 `@State`。`MxPageScaffold` 的 `showsAd: Bool` 换成 `adPage: MxAdUnit.Page?`（设置页传 `nil`）。
+6. **编译开关** `MX_ADS`（1 = 开，默认；0 = 关）映射到 `SWIFT_ACTIVE_COMPILATION_CONDITIONS` 里的 `ENABLE_ADS`。关广告构建里**测试同名同数**：用到 SDK 类型的辅助函数整段进 `#if ENABLE_ADS`，广告用例显示 skip 而不是空跑通过。
+7. **测试 / 截图不弹同意表单**：Debug 构建里带**任一** `-mx*` 启动参数就不启动广告 SDK（`MornixApp.noAds(in:)`：`-mx` + **大写字母**；`-AppleLanguages` / `-mxtab` / `-MXTab` 都不算）。纯函数、`nonisolated`，有单元测试。`-mxNoAds` 显式开关保留，已被这条规则覆盖。
+8. **本地化**：`settings.privacyOptions`（三语），键数 152 → **153**。
+9. **上架身份（同一天定，已登记，改不了）**：Bundle ID `xyz.mornix.app`（§3.5 第 2 条）；App Store Connect 记录 Apple ID `6852063388`，`MxLinks.appStore` 已换成真值（见上面 M8 的第 4 条）。
+
+**验收**（2026-12-25，全部通过；数字与日志路径见 `docs/reports/m11-report.md`）
+- [x] 开广告构建，两台从零全量通过 —— **2026-12-26 补突变 D 测试缝后重跑**：18 Pro **523 = 522 过 / 0 败 / 1 预期失败**；SE **523 = 521 过 / 0 败 / 2 预期失败**（比 12-25 各多 1 条 = 新测试 `AdBannerTests.consentGate`）。预期失败都是 `main` 自带的已知问题（SE 多的一条是 375pt 上的 M7 缺陷 1）。编译诊断：1 警告（`AdBannerView.swift:206` 弃用，用户知情）/ 0 错误；崩溃 / 重启 / `.ips` / `sandbox_apply` 全 0。日志 `/tmp/mutD-{18pro,se,noads}.{log,xcresult}`，指纹跑前跑后 **1033 / 1033 相同**。
+  - 运行时日志里有 **2 条 ` error: `**（带广告的两轮各有、关广告那轮 0）：`Synchronous remote object proxy returned error … com.apple.commcenter.coretelephony.xpc … No such process` —— **Google SDK 在模拟器上找电话服务**，模拟器没有这个进程；12-25 那轮同样 2 条。不是编译错误，不是 App 的错。
+- [x] 关广告构建（`MX_ADS=0`）从零全量通过 —— SE **521 = 516 过 / 0 败 / 3 跳过 / 2 预期失败**，编译诊断 **0 / 0**。跳过的 3 条是 `AdBannerTests` 里 `#if !ENABLE_ADS` 的 `.disabled`（`constants` / `bannerGeometry` / `consentGate`）；UI 是 123 条而不是 125，`AdBannerUITests` 整个文件在 `#if ENABLE_ADS` 里（不编译，不是漏跑）。
+- [x] 三页有横幅时：横幅在标签栏**上方**，底部内容不被盖住、不留洞；没广告 / 不能请求时高度 0 —— `AdBannerTests` 8 + `AlarmListLayoutTests` 2 + `AdBannerUITests` 4。**四个突变全杀**（2026-12-26 在最终代码上重跑，数字与 12-25 一致）：A：8pt 加回横幅外面 → 4 条败；B：无广告也留 60pt → 4 条败，含 `bannerIsShowing`；C：横幅无视调试高度 → 6 条败「not hittable」；**D：删掉同意闸门 → `consentGate` 败**（见下）。A / B / C 各 13 跑 / 9 / 4、9 / 4、7 / 6，还原后 md5 回到最终版，0 标记残留。
+- [x] 设置页、编辑器、权限引导、响铃流程任何状态下都没有广告位 —— `testBannerIsOnThreeTabsAndNowhereElse`（`AdBannerUITests.swift:346`，**带着广告启动**）：编辑器全树恰 1 个 `mx.adBanner` 且不可点；权限引导 `notDetermined` / `denied` 两态 `banner.exists == false`；响铃页所有 `mx.adBanner` **不可点**。**响铃页这条是「不可点」不是「不存在」**——XCUITest 看得穿 cover，树不是证据，盖住本身由 M2 的像素检查证明。设置页：`testAdBannerBlockOnAdPagesAndNoneOnSettings`（`:254`）+ `MornixUITests.swift:96`。
+- [x] `MX_ADS=0` 的产物里 SDK 代码 0 引用 —— **证据是字符串，不是符号**。`nm` / `otool -L` 对两个产物查 SDK 名字**都是 0**（带广告的产物也是），所以「符号 0 个」不能当证据。做法：从 SDK 二进制提取 **400 条 SDK 独有字符串**，带广告产物命中 **395 / 400**，关广告产物 **0 / 400**；`Mornix.debug.dylib` 10.3 MB → 6.3 MB。**只验了 GMA，UMP 没单独验。**
+- [x] `docs/reports/m11-report.md`
+
+**已知未做 / 待办**
+- **「没同意就不请求」有测试守着了**（2026-12-26 补，用户裁定；12-25 突变 D 曾存活）。闸门是 `AdBannerView.swift:192` 一行 `guard width > 0, canRequestAds else { return }`。测试缝三处，全在 `#if DEBUG` / `#if ENABLE_ADS` 里，Release 产物不变：① `MxAdClient.debugSetCanRequestAds(_:)`（`MxAdClient.swift:170`）让测试能开关闸门——共享单例在测试宿主里的闸门是 SDK 说了算的，**模拟器上它会开**（12-26 实测：同意流程报「no form(s) configured」后横幅照样加载了样例广告）；② `MxBannerRepresentable` 从 `private` 改模块内可见（`:164`）；③ `Coordinator.hasRequested`（`:227`，= `requestedEpoch >= 0`）。测试 `AdBannerTests.consentGate`（`AdBannerTests.swift:317`）：闸门关 → 320 / 375 / 440 三个宽度都不请求；闸门开 → 三个宽度都请求且 `requestedEpoch == 0`（第一个前台期、恰一次）。**突变 D（删 `canRequestAds`）→ 1 跑 / 0 过 / 1 败，3 个 issue**（`AdBannerTests.swift:323`）。读的是「发没发请求」而不是布局：闸门关着时横幅都是 0pt，布局分不出「没请求」和「请求失败」。
+  - **没覆盖、也没假装覆盖**：`updateUIView` 的另外两个守卫——「宽度 0 不请求」「同一前台期不叠加请求」。宿主视图总有宽度、`scenePhase` 在宿主里不变，单测够不着；要守得另造系统行为，没做。
+  - **定向跑测试的写法**（这次踩的坑，比 12-25 记的更严）：**函数名要带括号**——`'-only-testing:MornixTests/AdBannerTests/consentGate()'`；不带括号、或只给到 suite（`-only-testing:MornixTests/AdBannerTests`）在 `build-for-testing` 出来的目录里**一条都不跑**，日志写 `Test run with 0 tests in 1 suite`、xcodebuild 却报 `** TEST SUCCEEDED **` + exit 0。每次都要看 xcresult 的 `totalTestCount`。名字用 `-enumerate-tests -test-enumeration-style flat -test-enumeration-format text` 查。
+- **正式广告还没开**（`useLive = false`）。顺序：App Store 上架 → AdMob「添加商店」（**它是在 App Store 里搜并关联应用，没上架搜不到**，2026-12-25 实测「找不到您的应用」）→ AdMob 审核（解除「广告投放量受限」）→ `useLive = true` → 发下一版。**所以首版提审时 App 里是测试广告。**
+- **首版带测试广告提审，苹果审核怎么看——没核实**，提审前要查苹果审核条款原文。
+- `MX_ADS=0` 名不副实（已记，未修）：SDK **代码**确实没了（见上面验收第 5 条的字符串证据），但两个框架文件照样被 embed 进 `Mornix.app/Frameworks/`（实测各 33 KB，是包的包装层；pbxproj 的 Frameworks / Embed 条目没按 `MX_ADS` 区分）。默认构建不受影响。
+- AdMob 欧洲法规同意消息（EEA / UK / 瑞士）用户说「先不做」；美国州级法规、IDFA 铺垫不做。App Store「App 隐私」标签未填。
+- `AdBannerView.swift:201` 的 `currentOrientationAnchoredAdaptiveBanner` 弃用警告：**用户知情**。替代 API `largeAnchoredAdaptiveBanner` 允许横幅占到屏幕 20%，比现在高。
 
 ## 6. 完成一个里程碑后的步骤
 
