@@ -78,6 +78,34 @@ Release (store) build compile with `-disable-sandbox` too. Verified with
 `xcodebuild -configuration Release -showBuildSettings -xcconfig <probe>`: both
 settings appear in Release. If Release ever needs the team id, use a SEPARATE
 local file that contains only DEVELOPMENT_TEAM.
+
+Swift packages (M11)
+--------------------
+The app target links `GoogleMobileAds` and `GoogleUserMessagingPlatform`, the
+two products of the Google Mobile Ads Swift package (`PACKAGE_REFERENCES`).
+That package depends on the UMP package itself, so UMP is not declared here
+as a second remote: it arrives transitively, and the app links its product.
+
+The object layout is the one Xcode writes for a package dependency:
+
+  XCRemoteSwiftPackageReference   one per remote, listed in the project's
+                                 `packageReferences`
+  XCSwiftPackageProductDependency one per linked product, listed in the
+                                 target's `packageProductDependencies`
+  PBXBuildFile (productRef)       one per linked product, in the target's
+                                 Frameworks phase
+
+This generator cannot resolve the packages (see RESOLVED_PINS): it writes
+`project.xcworkspace/xcshareddata/swiftpm/Package.resolved` from the pinned
+table, so that a fresh checkout resolves without a network round trip on the
+machine that ran the generator.
+
+That file is NOT committed (project owner, 2026-12-26; `project.xcworkspace/`
+is untracked and only its `xcuserdata` is ignored). The consequence is
+deliberate: a clone that has not run this generator resolves the packages from
+the `minimumVersion` in PACKAGE_REFERENCES and may pick up a newer release
+than RESOLVED_PINS names. Run the generator after cloning to get the pinned
+versions; the pinned table, not the file, is what travels with the repository.
 """
 
 import hashlib
@@ -109,14 +137,30 @@ SHARED_WITH_WIDGET_FILES = {
 }
 
 # key -> (product name, product type, bundle id)
+#
+# The bundle ids are the app's real ones (2026-12-25, release prep): the
+# developer's domain `mornix.xyz` reversed, with `app` as the last part so that
+# a second product on the same domain gets its own last part. Not a placeholder.
+# The App Store Connect record is created under the app's id and cannot be
+# changed afterwards, so the extension and the two test bundles keep their
+# suffixes under it.
+# Changing the app's id here is not enough on its own. Outside this file and
+# the generated `project.pbxproj` it was quoted in 26 more places (2026-12-25):
+# the `Logger` subsystems in 6 app source files (7 places), 3 comments in 2 UI
+# test files, AGENT-GUIDE (2), and 11 scripts under `scripts/` (14) — the 10
+# capture scripts' `BUNDLE_ID=` and `whose-app.sh`'s default argument. Find
+# them with `git grep --untracked -n 'xyz\.mornix\.app' -- . ':!docs'` before
+# changing it (`--untracked` because a new source file is invisible to plain
+# `git grep` until it is added). Leave `docs/reports/` alone: those lines
+# record what the id was at the time.
 TARGETS = [
-    ("Mornix", "Mornix.app", "com.apple.product-type.application", "com.mornix.app"),
+    ("Mornix", "Mornix.app", "com.apple.product-type.application", "xyz.mornix.app"),
     ("MornixWidgets", "MornixWidgets.appex", "com.apple.product-type.app-extension",
-     "com.mornix.app.widgets"),
+     "xyz.mornix.app.widgets"),
     ("MornixTests", "MornixTests.xctest", "com.apple.product-type.bundle.unit-test",
-     "com.mornix.app.tests"),
+     "xyz.mornix.app.tests"),
     ("MornixUITests", "MornixUITests.xctest", "com.apple.product-type.bundle.ui-testing",
-     "com.mornix.app.uitests"),
+     "xyz.mornix.app.uitests"),
 ]
 
 PRODUCT_FILE_TYPES = {
@@ -144,6 +188,42 @@ FILE_TYPES = {
 BASE_CONFIG_DIR = "Config"
 BASE_CONFIG_FILE = "Config/Debug.xcconfig"
 LOCAL_CONFIG_PATH = "Mornix.xcodeproj/xcuserdata/Local.xcconfig"
+
+# ---- Swift packages (M11) -------------------------------------------------
+# The Google Mobile Ads SDK, by Swift Package Manager (Google's recommended
+# route for iOS). Products are linked by the app target ONLY: the ad SDK is
+# never linked into the widget extension (which shows no ads and must stay
+# small), nor into the test targets — they run inside the host app, which
+# links them. A test that names an SDK type needs its own `import
+# GoogleMobileAds` under `#if ENABLE_ADS`: imports are not transitive, so
+# `@testable import Mornix` does not reach a module Mornix merely imports.
+PACKAGE_REFERENCES = [
+    # (repository URL, minimum version, [product names linked by the app])
+    ("https://github.com/googleads/swift-package-manager-google-mobile-ads.git",
+     "13.13.0",
+     ["GoogleMobileAds", "GoogleUserMessagingPlatform"]),
+]
+
+# What `swift package resolve` pinned for the packages above on 2026-12-24.
+# Xcode needs this file to resolve without a network round trip; the
+# generator writes it (see the header). Re-pin after bumping a minimum
+# version: run `swift package --disable-sandbox resolve` on a scratch
+# `Package.swift` that declares the same dependency and copy the result here.
+# The UMP package is listed because the ads package depends on it.
+RESOLVED_PINS = [
+    # (identity, location, revision, version)
+    ("swift-package-manager-google-mobile-ads",
+     "https://github.com/googleads/swift-package-manager-google-mobile-ads.git",
+     "1e305d74a0edcc8d74f7f2cae7a267e36d722ca2", "13.13.0"),
+    ("swift-package-manager-google-user-messaging-platform",
+     "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git",
+     "13b248eaa73b7826f0efb1bcf455e251d65ecb1b", "3.1.0"),
+]
+PACKAGE_RESOLVED_PATH = os.path.join(
+    PROJECT_DIR, "project.xcworkspace", "xcshareddata", "swiftpm", "Package.resolved")
+
+# The one target that links the packages.
+PACKAGE_TARGET = "Mornix"
 
 
 # ---------------------------------------------------------------------------
@@ -297,6 +377,22 @@ def generate():
     build_files.append((embed_build, "MornixWidgets.appex in Embed Foundation Extensions",
                         widget_product, "MornixWidgets.appex", ["CodeSignOnCopy"]))
 
+    # ---- Swift packages (see PACKAGE_REFERENCES) ---------------------------
+    # product dependency ids, in PACKAGE_REFERENCES order, for the target.
+    package_products = []
+    for repo_url, _min, products in PACKAGE_REFERENCES:
+        ref_id = oid(f"package:{repo_url}")
+        for product in products:
+            prod_id = oid(f"package-product:{PACKAGE_TARGET}:{repo_url}:{product}")
+            package_products.append((ref_id, repo_url, product, prod_id))
+    # One PBXBuildFile per linked product, in the target's Frameworks phase.
+    # The "file" it references is the product dependency, not a file ref, so
+    # it is kept apart from `build_files` (whose entries all carry a fileRef).
+    package_builds = []
+    for _ref_id, repo_url, product, prod_id in package_products:
+        package_builds.append((oid(f"package-build:{PACKAGE_TARGET}:{repo_url}:{product}"),
+                               f"{product} in Frameworks", prod_id, product))
+
     # ---- phases, targets, configurations ---------------------------------
     out = []  # (section, id, text)
 
@@ -345,6 +441,25 @@ def generate():
     for bid, comment, fid, _, attrs in build_files:
         settings = f" settings = {{ATTRIBUTES = ({', '.join(attrs)}, ); }};" if attrs else ""
         emit("PBXBuildFile", bid, f"{ref(bid, comment)} = {{isa = PBXBuildFile; fileRef = {ref(fid, comment.split(' in ')[0])};{settings} }};")
+
+    # Swift package references, product dependencies and their build files
+    seen_refs = []
+    for ref_id, repo_url, _product, _prod_id in package_products:
+        if ref_id in seen_refs:
+            continue
+        seen_refs.append(ref_id)
+        minimum = next(m for url, m, _ in PACKAGE_REFERENCES if url == repo_url)
+        emit("XCRemoteSwiftPackageReference", ref_id,
+             f"{ref(ref_id, 'XCRemoteSwiftPackageReference')} = {{isa = XCRemoteSwiftPackageReference; "
+             f"repositoryURL = {q(repo_url)}; requirement = {{kind = upToNextMajorVersion; "
+             f"minimumVersion = {q(minimum)}; }}; }};")
+    for ref_id, _repo_url, product, prod_id in package_products:
+        emit("XCSwiftPackageProductDependency", prod_id,
+             f"{ref(prod_id, product)} = {{isa = XCSwiftPackageProductDependency; "
+             f"package = {ref(ref_id, 'XCRemoteSwiftPackageReference')}; productName = {product}; }};")
+    for bid, comment, prod_id, product in package_builds:
+        emit("PBXBuildFile", bid,
+             f"{ref(bid, comment)} = {{isa = PBXBuildFile; productRef = {ref(prod_id, product)}; }};")
 
     # Groups
     children = {}
@@ -397,6 +512,8 @@ def generate():
             isa = {"Sources": "PBXSourcesBuildPhase", "Frameworks": "PBXFrameworksBuildPhase",
                    "Resources": "PBXResourcesBuildPhase"}[label]
             files = sources[key] if label == "Sources" else resources[key] if label == "Resources" else []
+            if label == "Frameworks" and key == PACKAGE_TARGET:
+                files = files + [(bid, comment) for bid, comment, _, _ in package_builds]
             lines = [f"{ref(pid, label)} = {{",
                      f"\t\t\tisa = {isa};",
                      "\t\t\tbuildActionMask = 2147483647;",
@@ -449,6 +566,15 @@ def generate():
             phases.append(embed_phase)
             phase_names.append("Embed Foundation Extensions")
         deps = [(dep_ids[key][0], "PBXTargetDependency")] if key in DEPENDS_ON else []
+        # `packageProductDependencies` only on the target that links the
+        # packages — Xcode does not write an empty list on the others.
+        if key == PACKAGE_TARGET and package_products:
+            package_block = ("\t\t\tpackageProductDependencies = (\n"
+                             + "".join(f"\t\t\t\t{ref(prod_id, product)},\n"
+                                       for _r, _u, product, prod_id in package_products)
+                             + "\t\t\t);")
+        else:
+            package_block = ""
         lines = [f"{ref(tid, key)} = {{",
                  "\t\t\tisa = PBXNativeTarget;",
                  f"\t\t\tbuildConfigurationList = {ref(oid(f'cfglist:{key}'), f'Build configuration list for PBXNativeTarget \"{key}\"')};",
@@ -462,6 +588,7 @@ def generate():
                  "\t\t\t);",
                  f"\t\t\tname = {key};",
                  f"\t\t\tproductName = {key};",
+                 package_block,
                  f"\t\t\tproductReference = {ref(product_ids[key], product_name)};",
                  f"\t\t\tproductType = \"{product_type}\";",
                  "\t\t};"]
@@ -598,6 +725,13 @@ def generate():
     target_attrs = "".join(
         f"\t\t\t\t{target_ids[k]} = {{\n\t\t\t\t\tCreatedOnToolsVersion = 27.3;\n\t\t\t\t}};\n"
         for k, _, _, _ in TARGETS)
+    # `packageReferences` only when there is a package at all.
+    package_refs_block = ""
+    if package_products:
+        package_refs_block = ("\t\t\tpackageReferences = (\n"
+                              + "".join(f"\t\t\t\t{ref(r, 'XCRemoteSwiftPackageReference')},\n"
+                                        for r in dict.fromkeys(r for r, _, _, _ in package_products))
+                              + "\t\t\t);")
     emit("PBXProject", project_id,
          "\n".join([
              f"{ref(project_id, 'Project object')} = {{",
@@ -619,6 +753,7 @@ def generate():
              "\t\t\t\t\"zh-Hant\",",
              "\t\t\t);",
              f"\t\t\tmainGroup = {ref(main_group, '<group>')};",
+             package_refs_block,
              f"\t\t\tproductRefGroup = {ref(products_group, 'Products')};",
              "\t\t\tprojectDirPath = \"\";",
              "\t\t\tprojectRoot = \"\";",
@@ -631,7 +766,8 @@ def generate():
     order = ["PBXBuildFile", "PBXContainerItemProxy", "PBXCopyFilesBuildPhase", "PBXFileReference",
              "PBXFrameworksBuildPhase", "PBXGroup", "PBXNativeTarget", "PBXProject",
              "PBXResourcesBuildPhase", "PBXSourcesBuildPhase", "PBXTargetDependency",
-             "XCBuildConfiguration", "XCConfigurationList"]
+             "XCBuildConfiguration", "XCConfigurationList", "XCRemoteSwiftPackageReference",
+             "XCSwiftPackageProductDependency"]
     lines = ["// !$*UTF8*$!", "{", "\tarchiveVersion = 1;", "\tclasses = {", "\t};",
              "\tobjectVersion = 56;", "\tobjects = {", ""]
     for section in order:
@@ -652,6 +788,32 @@ def generate():
     print(f"wrote {os.path.relpath(PBXPROJ_PATH, REPO_ROOT)}: "
           f"{n_files} file refs, {len(build_files)} build files, {len(TARGETS)} targets")
     write_shared_scheme(target_ids)
+    write_package_resolved()
+
+
+def write_package_resolved():
+    """Write `Package.resolved` from RESOLVED_PINS (see the header).
+
+    Emitted from a table rather than copied from a resolution run: the
+    generator has to work on a machine that cannot resolve packages (the
+    nested sandbox `xcodebuild` needs is unavailable there), and the result
+    has to be byte-identical from one run to the next.
+    """
+    if not RESOLVED_PINS:
+        return
+    import json
+    pins = [{
+        "identity": identity,
+        "kind": "remoteSourceControl",
+        "location": location,
+        "state": {"revision": revision, "version": version},
+    } for identity, location, revision, version in RESOLVED_PINS]
+    document = {"pins": pins, "version": 2}
+    os.makedirs(os.path.dirname(PACKAGE_RESOLVED_PATH), exist_ok=True)
+    with open(PACKAGE_RESOLVED_PATH, "w", encoding="utf-8") as fh:
+        json.dump(document, fh, indent=2)
+        fh.write("\n")
+    print(f"wrote {os.path.relpath(PACKAGE_RESOLVED_PATH, REPO_ROOT)}: {len(pins)} pins")
 
 
 def write_shared_scheme(target_ids):

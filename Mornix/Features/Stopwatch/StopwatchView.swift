@@ -16,7 +16,7 @@ struct StopwatchView: View {
     private var text: MxText { MxText(env) }
 
     var body: some View {
-        MxPageScaffold(titleKey: "tab.stopwatch", showsAd: true, trailing: {
+        MxPageScaffold(titleKey: "tab.stopwatch", adPage: .stopwatch, trailing: {
             // "Share result" (M4, brief §4) as a trailing accessory of the
             // title row, shown only once there is a result to share.
             //

@@ -89,7 +89,7 @@ DERIVED="$1"
 mkdir -p "$DERIVED"
 OUT="${2:-$(cd "$(dirname "$0")/.." && pwd)/docs/reports/m8-store-shots}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-BUNDLE_ID="com.mornix.app"
+BUNDLE_ID="xyz.mornix.app"
 # The same frozen clock as every earlier matrix (2026-12-19 was a Saturday,
 # so the weekdays alarm reads "Mon 7:00").
 NOW="2026-12-19T02:00:00Z"

@@ -8,7 +8,7 @@ import XCTest
 /// One test method per (page, size) so a failing page names itself in the
 /// result. The raw audit output is written twice: to `mx-audit/<page>-<size>.log`
 /// under the UI test runner's `Documents` folder (read from the host with
-/// `xcrun simctl get_app_container <udid> com.mornix.app.uitests.xctrunner data`),
+/// `xcrun simctl get_app_container <udid> xyz.mornix.app.uitests.xctrunner data`),
 /// and as a kept attachment of the test result.
 ///
 /// Issue handling follows the brief:
@@ -66,7 +66,7 @@ final class AccessibilityUITests: XCTestCase {
     /// Where the raw audit output goes: the UI test runner's own `Documents`
     /// folder, which survives the app's reinstall between runs and is
     /// readable from the host with
-    /// `xcrun simctl get_app_container <udid> com.mornix.app.uitests.xctrunner data`.
+    /// `xcrun simctl get_app_container <udid> xyz.mornix.app.uitests.xctrunner data`.
     static var logDirectory: URL {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         return documents.appendingPathComponent("mx-audit", isDirectory: true)
@@ -255,8 +255,15 @@ final class AccessibilityUITests: XCTestCase {
         // grey behind the text. Each page scrolls and the element is
         // reachable by scrolling — except the stopwatch's lap table, which is
         // recorded in the report's layout obligations.
+        // `mx.alarm.meta` joined with M11 (2026-12-25): with the banner above
+        // the tab bar the alarm list's last row reaches further down, and on
+        // the SE the row's meta line ("Paused", y 613, 44×16) sits under the
+        // tab bar while the row's label 21pt higher (y 592) is already
+        // covered by this entry — same row, same cause. The entry stays
+        // conditional (`matches`): a meta line that is *not* covered and
+        // still fails contrast is reported, never suppressed.
         Suppression(name: .contrastCovered, type: .contrast, description: nil,
-                    identifiers: ["mx.alarm.time", "mx.alarm.label", "mx.alarm.toggle",
+                    identifiers: ["mx.alarm.time", "mx.alarm.label", "mx.alarm.meta", "mx.alarm.toggle",
                                   "mx.clock.cityMeta", "mx.clock.cityOffset", "mx.stopwatch.lapRow"],
                     matches: { !$0.isHittable },
                     reason: "Covered by the ad banner or the tab bar (not hittable); the audit measures the banner's pixels."),

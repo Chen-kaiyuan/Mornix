@@ -120,3 +120,32 @@ struct MxTimeText: View {
         }
     }
 }
+
+#if DEBUG
+/// Test hook (M11): the height `AdBannerView` reserves as if an ad of that
+/// height had arrived, or `nil` to follow the SDK for real.
+///
+/// The banner hides until the SDK delivers an ad, and whether it does is
+/// neither fast nor deterministic — so a test that wants to check "an ad of
+/// N pt reserves exactly N + 8" cannot wait for one. Set this and the banner
+/// behaves as though the ad had arrived, without any request being made.
+/// Debug only; the environment key does not exist in a Release build.
+private struct MxDebugAdBannerHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+extension EnvironmentValues {
+    var mxDebugAdBannerHeight: CGFloat? {
+        get { self[MxDebugAdBannerHeightKey.self] }
+        set { self[MxDebugAdBannerHeightKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Makes every `AdBannerView` below reserve `height` as if an ad had
+    /// arrived (Debug only). See `mxDebugAdBannerHeight`.
+    func debugAdBannerHeight(_ height: CGFloat?) -> some View {
+        environment(\.mxDebugAdBannerHeight, height)
+    }
+}
+#endif

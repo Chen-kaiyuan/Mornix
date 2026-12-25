@@ -23,7 +23,7 @@ struct WorldClockView: View {
     private var text: MxText { MxText(env) }
 
     var body: some View {
-        MxPageScaffold(titleKey: "tab.clock", showsAd: true, trailing: {
+        MxPageScaffold(titleKey: "tab.clock", adPage: .worldClock, trailing: {
             // With no city there is nothing to compare, so no share button
             // (brief §4). It sits beside the "+", in the title row, so the
             // row's height — and every page's title position — is the same

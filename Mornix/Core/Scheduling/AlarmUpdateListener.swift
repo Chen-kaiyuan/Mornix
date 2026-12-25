@@ -52,7 +52,7 @@ final class AlarmAuthorization {
     private(set) var state: Status = .notDetermined
     private let system: any AlarmScheduling
     private var updatesTask: Task<Void, Never>?
-    private let logger = Logger(subsystem: "com.mornix.app", category: "auth")
+    private let logger = Logger(subsystem: "xyz.mornix.app", category: "auth")
 
     /// Set when a `request()` threw or came back without the permission; the
     /// UI shows it as a toast and clears it.
@@ -112,7 +112,7 @@ final class AlarmUpdateListener {
     private let scheduler: AlarmScheduler
     private let runtime: AlarmRuntimeState
     private var task: Task<Void, Never>?
-    private let logger = Logger(subsystem: "com.mornix.app", category: "updates")
+    private let logger = Logger(subsystem: "xyz.mornix.app", category: "updates")
 
     init(store: AlarmStore, scheduler: AlarmScheduler, runtime: AlarmRuntimeState) {
         self.store = store

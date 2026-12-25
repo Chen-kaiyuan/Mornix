@@ -419,8 +419,10 @@ struct LocalizationTests {
         // 149 = 150 - ring.noAds (M10-A: the "no ads" note left the page);
         // 152 = 149 + editor.previewVolumeNote + editor.soundPlaying +
         // editor.previewVolume (M10-B: the preview volume slider's caption,
-        // "Playing" on the row, and the slider's own name).
-        #expect(keys.count == 152, "keys: \(keys.count)")
+        // "Playing" on the row, and the slider's own name);
+        // 153 = 152 + settings.privacyOptions (M11: the Settings row that
+        // opens the ad consent form, where the user can change their choice).
+        #expect(keys.count == 153, "keys: \(keys.count)")
         #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
                 "the three languages do not cover the same keys")
         let placeholder = try NSRegularExpression(pattern: "%[0-9]*(?:l|ll|h)?[d@fsuU]")

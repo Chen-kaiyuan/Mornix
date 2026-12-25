@@ -21,7 +21,7 @@ final class WorldClockStore {
         static let seeded = "worldClock.seeded"
     }
 
-    private static let logger = Logger(subsystem: "com.mornix.app", category: "WorldClock")
+    private static let logger = Logger(subsystem: "xyz.mornix.app", category: "WorldClock")
 
     private let defaults: UserDefaults
 

@@ -60,7 +60,7 @@ DERIVED="$1"
 mkdir -p "$DERIVED"
 OUT="${2:-$(cd "$(dirname "$0")/.." && pwd)/docs/reports/m6-screenshots}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-BUNDLE_ID="com.mornix.app"
+BUNDLE_ID="xyz.mornix.app"
 # The same frozen clock as the earlier matrices.
 NOW="2026-12-19T02:00:00Z"
 FILTER="${3:-}"

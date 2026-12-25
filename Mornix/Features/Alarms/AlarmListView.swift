@@ -102,9 +102,12 @@ struct AlarmListView: View {
                 // A sibling below the list, not a `safeAreaInset`: an inset
                 // becomes scroll range only, so an alarm card showed through
                 // the gap between the banner and the tab bar. As a sibling
-                // the banner takes its 60 + 8pt out of the column first.
-                AdBannerView()
-                    .padding(.bottom, AdBannerView.spacingToTabBar)
+                // the banner takes its block out of the column first. The
+                // block is the banner's own — the ad's height plus its 8pt
+                // gap, and nothing while it has no ad; the gap is a padding
+                // inside `AdBannerView`, switched off with the ad, so none
+                // is added here (a second one made it 16pt).
+                AdBannerView(page: .alarms)
                 #endif
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -222,6 +222,8 @@ STRINGS = [
     ("settings.share", "Share %@", "分享%@", "分享%@"),
     # M8 stage A: App Store review requires an in-app privacy policy link.
     ("settings.privacy", "Privacy Policy", "隐私政策", "私隱政策"),
+    # M11: the ad-consent entry point Google's UMP SDK requires (Settings).
+    ("settings.privacyOptions", "Privacy Options", "隐私选项", "私隱選項"),
     # M8 stage A: ICP filing number, shown only once mainland China ships.
     # Empty on purpose — the Settings page hides the whole row while it is
     # empty. Fill in every language when the filing number is issued.

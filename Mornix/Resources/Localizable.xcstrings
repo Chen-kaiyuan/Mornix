@@ -2268,6 +2268,28 @@
         }
       }
     },
+    "settings.privacyOptions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy Options"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐私选项"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私隱選項"
+          }
+        }
+      }
+    },
     "settings.share": {
       "localizations": {
         "en": {

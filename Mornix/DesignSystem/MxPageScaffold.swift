@@ -37,22 +37,27 @@ enum MxPageLayout {
 /// title row — the large `mxTitlePage` title at the top-left with the page
 /// margin and an optional trailing accessory, as the Alarms page's "+" — and
 /// the content scroll together inside one `ScrollView` (DESIGN.md §5: "列表区
-/// 可滚动，标题随滚动"); and the ad placeholder, for the three pages that carry
-/// one, is a sibling below the scroll view, pinned above the tab bar.
+/// 可滚动，标题随滚动"); and the ad banner, for the three pages that carry
+/// one, is a sibling below the scroll view, pinned above the tab bar — and
+/// takes no space at all while it has no ad to show (M11).
 ///
-/// Settings passes `showsAd: false` (DESIGN.md §5: "设置页无广告位").
+/// Settings passes `adPage: nil` (DESIGN.md §5: "设置页无广告位").
 struct MxPageScaffold<Content: View, Trailing: View>: View {
     /// Localisation key of the page title, resolved in the app's selected language.
     let titleKey: String
-    var showsAd: Bool
+    /// The page whose ad unit the bottom banner requests, or `nil` for a
+    /// page that carries no banner. A page is tied to its unit by this one
+    /// argument: there is no "show an ad" without "which page", so a new
+    /// page cannot pick up a banner without naming itself in `MxAdUnit`.
+    var adPage: MxAdUnit.Page?
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
 
-    init(titleKey: String, showsAd: Bool,
+    init(titleKey: String, adPage: MxAdUnit.Page?,
          @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() },
          @ViewBuilder content: @escaping () -> Content) {
         self.titleKey = titleKey
-        self.showsAd = showsAd
+        self.adPage = adPage
         self.trailing = trailing
         self.content = content
     }
@@ -77,8 +82,9 @@ struct MxPageScaffold<Content: View, Trailing: View>: View {
 
     /// The scaffold proper, at a settled margin.
     private func page(margin: CGFloat) -> some View {
-        // No spacing on the column: the banner must sit flush under the
-        // scroll view so that it reserves exactly its own `60 + 8pt`. The
+        // No spacing on the column: the banner reserves exactly its own
+        // height plus the 8pt gap — the gap is the banner's, not the
+        // column's — and nothing at all while it has no ad (M11). The
         // title's `sp-2` gap to the content is set on the title row itself.
         VStack(alignment: .leading, spacing: 0) {
             // The page — title row and content — scrolls, as DESIGN.md §5
@@ -93,11 +99,10 @@ struct MxPageScaffold<Content: View, Trailing: View>: View {
             // into scroll range only — its visible area still ran to the
             // bottom of the screen, so an alarm card showed through the 8pt
             // gap between the banner and the tab bar. As a sibling, the
-            // banner takes its 60 + 8pt out of the column first, the scroll
+            // banner takes its block out of the column first, the scroll
             // view's visible area ends at the top of the banner, and content
             // that does not fit is reached by scrolling and stops clear of
-            // the opaque banner. That is the M0 rule, "the banner reserves
-            // exactly 68pt", held by `AdBannerTests.reservedHeight`.
+            // the opaque banner. Held by `AdBannerTests.reservedHeight`.
             //
             // `scrollBounceBehavior(.basedOnSize)` keeps a page that fits
             // (Settings, the empty list) fixed, as it was before.
@@ -113,10 +118,15 @@ struct MxPageScaffold<Content: View, Trailing: View>: View {
             .scrollBounceBehavior(.basedOnSize)
             .defaultScrollAnchor(.top)
             #if ENABLE_ADS
-            if showsAd {
-                AdBannerView()
-                    .padding(.bottom, AdBannerView.spacingToTabBar)
+            // The banner brings its own gap to the tab bar, and switches it
+            // off with the ad. No padding here: a constant one kept 8pt
+            // reserved while the banner was 0pt (M11, caught by
+            // `AdBannerTests.reservedHeight`).
+            if let adPage {
+                AdBannerView(page: adPage)
             }
+            // `#else`: no banner, nothing reserved — the scroll view runs to
+            // the bottom of the screen, exactly as a `nil` page does.
             #endif
         }
         // The column fills what it is given, with its content at the top:
@@ -128,8 +138,8 @@ struct MxPageScaffold<Content: View, Trailing: View>: View {
 }
 
 extension MxPageScaffold where Trailing == EmptyView {
-    init(titleKey: String, showsAd: Bool,
+    init(titleKey: String, adPage: MxAdUnit.Page?,
          @ViewBuilder content: @escaping () -> Content) {
-        self.init(titleKey: titleKey, showsAd: showsAd, trailing: { EmptyView() }, content: content)
+        self.init(titleKey: titleKey, adPage: adPage, trailing: { EmptyView() }, content: content)
     }
 }

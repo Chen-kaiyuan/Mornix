@@ -35,6 +35,7 @@
 		C2DB22E7FA00BDB9374B1ED1 /* TimeFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158E63B8C6C3C7C1CE33CE73 /* TimeFormat.swift */; };
 		0EE0C4623D85513CD4520808 /* WorldClockLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E9E9C71A0ED55932DBB52C7 /* WorldClockLogic.swift */; };
 		ED4683BA8E9233CE75DE16E9 /* AdBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A995DCE48EE76582F9E5B926 /* AdBannerView.swift */; };
+		A7E2DE456719027D19DA325A /* MxAdClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF15A5A9F969490142A606B3 /* MxAdClient.swift */; };
 		9E666449F30AAAEFDBA9050F /* MxColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536894CD1DB56DB5E06C38D1 /* MxColor.swift */; };
 		C56ADAC270019027E7E568B7 /* MxColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536894CD1DB56DB5E06C38D1 /* MxColor.swift */; };
 		FC3D11802A4EFBE3EE3C6F68 /* MxConfirmDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E9C816F58815CB13DA71FBF /* MxConfirmDialog.swift */; };
@@ -132,6 +133,8 @@
 		BE8935C44CA59218C096EEB0 /* VoiceOverFocusUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F627AB811FF8DE227195EBB /* VoiceOverFocusUITests.swift */; };
 		F9E5CFC6BD06234A582F3E60 /* WorldClockUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 110472777F7E111B9700BCFD /* WorldClockUITests.swift */; };
 		01CBAEA4E6AB2D90CA5499F4 /* MornixWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 269ED25832BEF2801997BA3E /* MornixWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		22F31462CACF4C8EBCA28620 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = ECF14B4B4ABC468BBB5D87DD /* GoogleMobileAds */; };
+		04574144032CC5B7107AF81F /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 1696297793A431E65399E63B /* GoogleUserMessagingPlatform */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -205,6 +208,7 @@
 		158E63B8C6C3C7C1CE33CE73 /* TimeFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TimeFormat.swift"; sourceTree = "<group>"; };
 		1E9E9C71A0ED55932DBB52C7 /* WorldClockLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WorldClockLogic.swift"; sourceTree = "<group>"; };
 		A995DCE48EE76582F9E5B926 /* AdBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AdBannerView.swift"; sourceTree = "<group>"; };
+		CF15A5A9F969490142A606B3 /* MxAdClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxAdClient.swift"; sourceTree = "<group>"; };
 		536894CD1DB56DB5E06C38D1 /* MxColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxColor.swift"; sourceTree = "<group>"; };
 		6E9C816F58815CB13DA71FBF /* MxConfirmDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxConfirmDialog.swift"; sourceTree = "<group>"; };
 		3CEDF9D73235914AD7EA06CE /* MxDynamicType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxDynamicType.swift"; sourceTree = "<group>"; };
@@ -300,6 +304,7 @@
 		2D449DCE29EB02D3FD57350E /* m0-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m0-report.md"; sourceTree = "<group>"; };
 		25C1DCA3BB06FF3CD95ACF8B /* m1-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m1-report.md"; sourceTree = "<group>"; };
 		184A9B49B54CB2708D0E2499 /* m10a-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m10a-report.md"; sourceTree = "<group>"; };
+		41785F8E282B15E76DF66C63 /* m11-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m11-report.md"; sourceTree = "<group>"; };
 		3033489FE54E87664A9289C3 /* m2-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m2-report.md"; sourceTree = "<group>"; };
 		FD8F0C4E9C534442C28D8F27 /* m3-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m3-report.md"; sourceTree = "<group>"; };
 		7336AE586953D838B926CC31 /* m4-report.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "m4-report.md"; sourceTree = "<group>"; };
@@ -345,6 +350,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				22F31462CACF4C8EBCA28620 /* GoogleMobileAds in Frameworks */,
+				04574144032CC5B7107AF81F /* GoogleUserMessagingPlatform in Frameworks */,
 
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -478,6 +485,7 @@
 			isa = PBXGroup;
 			children = (
 				A995DCE48EE76582F9E5B926 /* AdBannerView.swift */,
+				CF15A5A9F969490142A606B3 /* MxAdClient.swift */,
 				536894CD1DB56DB5E06C38D1 /* MxColor.swift */,
 				6E9C816F58815CB13DA71FBF /* MxConfirmDialog.swift */,
 				3CEDF9D73235914AD7EA06CE /* MxDynamicType.swift */,
@@ -717,6 +725,7 @@
 				2D449DCE29EB02D3FD57350E /* m0-report.md */,
 				25C1DCA3BB06FF3CD95ACF8B /* m1-report.md */,
 				184A9B49B54CB2708D0E2499 /* m10a-report.md */,
+				41785F8E282B15E76DF66C63 /* m11-report.md */,
 				3033489FE54E87664A9289C3 /* m2-report.md */,
 				FD8F0C4E9C534442C28D8F27 /* m3-report.md */,
 				7336AE586953D838B926CC31 /* m4-report.md */,
@@ -818,6 +827,10 @@
 			);
 			name = Mornix;
 			productName = Mornix;
+			packageProductDependencies = (
+				ECF14B4B4ABC468BBB5D87DD /* GoogleMobileAds */,
+				1696297793A431E65399E63B /* GoogleUserMessagingPlatform */,
+			);
 			productReference = B8DDA9F1B5E510EFB1A71959 /* Mornix.app */;
 			productType = "com.apple.product-type.application";
 		};
@@ -837,6 +850,7 @@
 			);
 			name = MornixWidgets;
 			productName = MornixWidgets;
+
 			productReference = 269ED25832BEF2801997BA3E /* MornixWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
@@ -857,6 +871,7 @@
 			);
 			name = MornixTests;
 			productName = MornixTests;
+
 			productReference = 72C30C7592C1A1D08FB6A824 /* MornixTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
@@ -877,6 +892,7 @@
 			);
 			name = MornixUITests;
 			productName = MornixUITests;
+
 			productReference = 8084697E9956673A70D2E690 /* MornixUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
@@ -915,6 +931,9 @@
 				"zh-Hant",
 			);
 			mainGroup = 9BA62AACF9AABB98774F6F65 /* <group> */;
+			packageReferences = (
+				E956834B3452528CC18C6370 /* XCRemoteSwiftPackageReference */,
+			);
 			productRefGroup = 5151B46607EBC8890D8DFCC2 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -1006,6 +1025,7 @@
 				C2DB22E7FA00BDB9374B1ED1 /* TimeFormat.swift in Sources */,
 				0EE0C4623D85513CD4520808 /* WorldClockLogic.swift in Sources */,
 				ED4683BA8E9233CE75DE16E9 /* AdBannerView.swift in Sources */,
+				A7E2DE456719027D19DA325A /* MxAdClient.swift in Sources */,
 				9E666449F30AAAEFDBA9050F /* MxColor.swift in Sources */,
 				FC3D11802A4EFBE3EE3C6F68 /* MxConfirmDialog.swift in Sources */,
 				1016AAD255A9E6E1C58595C8 /* MxDynamicType.swift in Sources */,
@@ -1205,7 +1225,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1238,7 +1258,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1271,7 +1291,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1303,7 +1323,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1335,7 +1355,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1357,7 +1377,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1379,7 +1399,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1400,7 +1420,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.mornix.app.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = xyz.mornix.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1463,6 +1483,15 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E956834B3452528CC18C6370 /* XCRemoteSwiftPackageReference */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git"; requirement = {kind = upToNextMajorVersion; minimumVersion = "13.13.0"; }; };
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		ECF14B4B4ABC468BBB5D87DD /* GoogleMobileAds */ = {isa = XCSwiftPackageProductDependency; package = E956834B3452528CC18C6370 /* XCRemoteSwiftPackageReference */; productName = GoogleMobileAds; };
+		1696297793A431E65399E63B /* GoogleUserMessagingPlatform */ = {isa = XCSwiftPackageProductDependency; package = E956834B3452528CC18C6370 /* XCRemoteSwiftPackageReference */; productName = GoogleUserMessagingPlatform; };
+/* End XCSwiftPackageProductDependency section */
 
 	};
 	rootObject = 98F54143AB4E86B28C3AFEE0 /* Project object */;
