@@ -10,11 +10,16 @@ struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(AlarmAuthorization.self) private var authorization
     @Environment(\.mx) private var env
+    #if ENABLE_ADS
+    /// The ad consent gate (M11): its `privacyOptionsRequired` decides
+    /// whether the "Privacy options" row is shown.
+    @Environment(MxAdClient.self) private var client
+    #endif
 
     private var text: MxText { MxText(env) }
 
     var body: some View {
-        MxPageScaffold(titleKey: "tab.settings", showsAd: false) {
+        MxPageScaffold(titleKey: "tab.settings", adPage: nil) {
             VStack(alignment: .leading, spacing: MxSpacing.sp8) {
                 group("settings.group.permission") {
                     permissionRow
@@ -22,6 +27,15 @@ struct SettingsView: View {
                     shareMornixRow
                     MxSettingsDivider()
                     privacyPolicyRow
+                    // M11: the privacy options entry point the UMP SDK
+                    // requires when it says so — and only then. Compiled
+                    // only with ads on.
+                    #if ENABLE_ADS
+                    if client.privacyOptionsRequired {
+                        MxSettingsDivider()
+                        privacyOptionsRow
+                    }
+                    #endif
                 }
                 group("settings.group.alarm") {
                     snoozeRow
@@ -180,6 +194,38 @@ struct SettingsView: View {
         .buttonStyle(MxPressButtonStyle())
         .accessibilityIdentifier("mx.settings.privacy")
     }
+
+    #if ENABLE_ADS
+    /// "Privacy options" (M11): reopens the consent form so the user can
+    /// change or withdraw a choice. Google's UMP SDK requires this entry
+    /// point to be "visible and interactive" whenever
+    /// `privacyOptionsRequirementStatus` is `.required`; the row is absent
+    /// otherwise (outside the EEA/UK, typically). Styled like
+    /// `privacyPolicyRow` above it; the trailing `hand.raised` marks it as
+    /// the consent control rather than a web link.
+    private var privacyOptionsRow: some View {
+        Button {
+            client.presentPrivacyOptions()
+        } label: {
+            HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                MxLocalizedText(key: "settings.privacyOptions")
+                    .mxScaledType("body")
+                    .foregroundStyle(Color.mxAccentInk)
+                Spacer(minLength: MxSpacing.sp4)
+                Image(systemName: "hand.raised")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.mxInk2)
+            }
+            // The other rows' metrics: min-height 52, padding 9 × 16.
+            .frame(minHeight: 34)
+            .padding(.vertical, 9)
+            .padding(.horizontal, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityIdentifier("mx.settings.privacyOptions")
+    }
+    #endif
 
     /// Language: Follow system / 简体中文 / 繁體中文 / English (M8-C1).
     private var languageRow: some View {

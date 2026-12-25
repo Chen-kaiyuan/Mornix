@@ -5,7 +5,8 @@ import XCTest
 ///
 /// Locators never use localised text:
 ///   - page titles:   `mx.pageTitle`
-///   - ad placeholder: `mx.adBanner`
+///   - ad banner:     `mx.adBanner` (shown only with an ad — `-mxAdBannerHeight`,
+///                     see `AdBannerUITests`; hidden by default since M11)
 ///   - tab buttons:   index inside the tab bar, in `MxTab.allCases` order
 ///     (alarms, clock, stopwatch, settings)
 ///
@@ -30,11 +31,14 @@ final class MornixUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(tab: String? = nil, theme: String? = nil) -> XCUIApplication {
+    private func launch(tab: String? = nil, theme: String? = nil, ad: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         var arguments: [String] = []
         if let tab { arguments += ["-mxTab", tab] }
         if let theme { arguments += ["-mxTheme", theme] }
+        // M11: with an ad shown, the banner is on the ad pages to be found;
+        // by default (no ad) it is hidden and reserves nothing.
+        if ad { arguments += ["-mxAdBannerHeight", "60"] }
         app.launchArguments = arguments + ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         return app
@@ -55,15 +59,18 @@ final class MornixUITests: XCTestCase {
     }
 
     func testFourTabsSwitchAndShowTheirTitle() throws {
-        let app = launch()
+        // Launched with an ad shown (M11), so the banner is there to be
+        // found on the pages that carry one; without the argument it is
+        // hidden everywhere and this test would say nothing about it.
+        let app = launch(ad: true)
 
         // The tab bar must expose exactly the four tabs, in declaration order.
         let buttons = app.tabBars.firstMatch.buttons
         XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 10), "tab bar not found")
         XCTAssertEqual(buttons.count, tabs.count, "expected \(tabs.count) tab buttons")
 
-        // The ad placeholder: on the first tab in a default build, on no tab
-        // at all in a build with ads off.
+        // The ad banner: on the first tab in a default build, on no tab at
+        // all in a build with ads off.
         let banner = app.descendants(matching: .any).matching(identifier: "mx.adBanner")
         #if ENABLE_ADS
         XCTAssertTrue(banner.firstMatch.waitForExistence(timeout: 10),
@@ -82,7 +89,7 @@ final class MornixUITests: XCTestCase {
             // The title must be the one of the tab that was tapped.
             XCTAssertEqual(title.label, expectedTitle(tab), "wrong page shown for tab \(index)")
 
-            // Settings is the only tab without the ad placeholder — and with
+            // Settings is the only tab without the ad banner — and with
             // ads off no tab has it.
             #if ENABLE_ADS
             if tab == "settings" {

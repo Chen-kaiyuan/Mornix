@@ -11,9 +11,10 @@ import Testing
 /// hierarchy of the hosted page (the `UIHostingController` method of
 /// `AdBannerTests`; no `ImageRenderer`, which lays a view out on its own):
 ///
-///   T1  the banner still reserves exactly `60 + 8` of the page's height,
-///       and the list spans the page's full width — its margin is a row
-///       inset, not padding on the list (`AlarmListView.list(margin:)`);
+///   T1  the banner reserves nothing while it has no ad and exactly
+///       `ad + 8` with one (M11), and the list spans the page's full width —
+///       its margin is a row inset, not padding on the list
+///       (`AlarmListView.list(margin:)`);
 ///   T2  the title is the list's first row: the first cell is one title row
 ///       tall and the alarm rows come after it.
 ///
@@ -53,8 +54,10 @@ struct AlarmListLayoutTests {
     }
 
     /// The page with `count` alarms, as `-mxSeed three` shows it.
+    /// `debugAdHeight`: the banner height to show as if an ad had arrived
+    /// (see `debugAdBannerHeight`); `nil` leaves the page with no ad.
     @MainActor
-    private func page(alarms count: Int) -> some View {
+    private func page(alarms count: Int, debugAdHeight: CGFloat? = nil) -> some View {
         let store = AlarmStore(fileURL: nil)
         for i in 0..<count {
             store.upsert(AlarmRecord(hour: 7 + i, minute: 0, label: "Alarm \(i)", repeat: .weekdays, enabled: true))
@@ -65,6 +68,15 @@ struct AlarmListLayoutTests {
             .environment(AppSettings(defaults: UserDefaults(suiteName: "mx-tests-list-layout")!))
             .environment(ToastCenter())
             .environment(\.mx, MxEnvironmentValues(language: .en, hourCycle: .h24))
+            #if ENABLE_ADS
+            // The shared client, as the app has it. Whether its gate is
+            // open follows the SDK's consent update, which may leave it
+            // open on a simulator — so the page's banner may request; the
+            // height read below is the one `debugAdHeight` fixes, not the
+            // SDK's (see `AdBannerTests.consentGate` for the gate itself).
+            .environment(MxAdClient.shared)
+            #endif
+            .debugAdBannerHeight(debugAdHeight)
     }
 
     /// The list: the page's one `UICollectionView` — what a SwiftUI `List`
@@ -86,36 +98,50 @@ struct AlarmListLayoutTests {
 
     // MARK: - T1
 
-    /// The banner block is 68pt of the page's height, and the list has the
-    /// rest; the list is as wide as the page.
+    /// What the banner takes of the page's height — nothing without an ad,
+    /// exactly `ad + 8` with one (M11) — and the list has the rest; the list
+    /// is as wide as the page.
     ///
-    /// The height is the M0 rule, re-pinned because the page's structure
-    /// changed: `AdBannerTests.reservedHeight` reads it off the scaffold,
-    /// which the Alarms page no longer uses. The width is the M9-C3 rule:
-    /// the page margin is given to the rows, so the list itself — the scroll
-    /// area, and with it the area a swipe reveals — reaches both edges of the
-    /// page. With the margin as `.padding` on the list the collection view
-    /// measured `(16, 28, 343, 488)` where it must be `(0, 0, 375, 516)`.
-    @Test("the banner reserves exactly 68pt of the page and the list spans its full width")
+    /// The height is re-pinned here because the page's structure differs
+    /// from the scaffold's: `AdBannerTests.reservedHeight` reads it off
+    /// `MxPageScaffold`, which the Alarms page no longer uses. The width is
+    /// the M9-C3 rule: the page margin is given to the rows, so the list
+    /// itself — the scroll area, and with it the area a swipe reveals —
+    /// reaches both edges of the page. With the margin as `.padding` on the
+    /// list the collection view measured `(16, 28, 343, 488)` where it must
+    /// be `(0, 0, 375, 516)`.
+    @Test("the banner reserves nothing without an ad, ad + 8 with one; the list spans its full width")
     @MainActor
     func bannerReservesHeightAndListSpansTheWidth() {
         for size in [CGSize(width: 320, height: 568), CGSize(width: 375, height: 667), CGSize(width: 440, height: 956)] {
+            // No ad: the list has the whole page.
             let container = hosted(page(alarms: 3), containerSize: size)
             guard let list = collectionView(in: container.view) else {
                 Issue.record("\(size): the page has no collection view — it is not on a List")
                 continue
             }
             let frame = container.view.convert(list.frame, from: list.superview)
-            #if ENABLE_ADS
-            #expect(abs(frame.height - (size.height - 68)) <= 0.5,
-                    "\(size): the list is \(frame.height)pt tall, expected \(Int(size.height) - 68) — the banner block is not 68")
-            #else
             #expect(abs(frame.height - size.height) <= 0.5,
-                    "\(size): with ads off the list is \(frame.height)pt tall, expected the full \(Int(size.height)) — it reserves space for a banner it does not have")
-            #endif
+                    "\(size): the list is \(frame.height)pt tall without an ad, expected the full \(Int(size.height)) — space is reserved for an ad that is not there")
             #expect(abs(frame.minX) <= 0.5, "\(size): the list starts at x = \(frame.minX), expected the page's left edge — its margin is padding on the list, not a row inset")
             #expect(abs(frame.maxX - size.width) <= 0.5, "\(size): the list ends at x = \(frame.maxX), expected the page's right edge (\(size.width))")
             #expect(abs(frame.minY) <= 0.5, "\(size): the list starts at y = \(frame.minY), expected the top of the page")
+
+            #if ENABLE_ADS
+            // With an ad of N pt: exactly N + 8 less. Told through the
+            // Debug hook, as `AdBannerTests` does — the SDK's own delivery
+            // is not deterministic.
+            for ad in [50.0, 60.0, 90.0] {
+                let withAd = hosted(page(alarms: 3, debugAdHeight: ad), containerSize: size)
+                guard let list = collectionView(in: withAd.view) else {
+                    Issue.record("\(size), ad \(ad): the page has no collection view")
+                    continue
+                }
+                let frame = withAd.view.convert(list.frame, from: list.superview)
+                #expect(abs(frame.height - (size.height - ad - 8)) <= 0.5,
+                        "\(size), ad \(ad): the list is \(frame.height)pt tall, expected \(Int(size.height) - Int(ad) - 8) — the banner block is not ad + 8")
+            }
+            #endif
         }
     }
 

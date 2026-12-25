@@ -40,7 +40,7 @@ final class AlarmStore {
     let calendar: Calendar
 
     private let fileURL: URL?
-    private let logger = Logger(subsystem: "com.mornix.app", category: "alarms")
+    private let logger = Logger(subsystem: "xyz.mornix.app", category: "alarms")
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]

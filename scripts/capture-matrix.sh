@@ -27,7 +27,7 @@ fi
 DERIVED="$1"
 OUT="${2:-$(cd "$(dirname "$0")/.." && pwd)/docs/reports/m0-screenshots}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-BUNDLE_ID="com.mornix.app"
+BUNDLE_ID="xyz.mornix.app"
 
 # code name|UDID|logical width in pt
 DEVICES=(

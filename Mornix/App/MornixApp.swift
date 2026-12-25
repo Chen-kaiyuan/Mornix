@@ -76,6 +76,15 @@ struct MornixApp: App {
     ///                                            shareCard opens the share preview (M4)
     ///   -mxRing                                  the ring seed's alarm is ringing
     ///   -mxPermission notDetermined|denied|authorized   the Settings page's permission state
+    ///   -mxAdBannerHeight <pt>                show the ad banner as if an ad of that height
+    ///                                            had arrived (M11); the SDK is not asked
+    ///   -mxNoAds                               do not start the ad SDK (M11); on its
+    ///                                            own, for a manual Debug launch
+    ///
+    /// M11: any `-mx*` argument at all also keeps the ad SDK from starting, so
+    /// the UI tests and the screenshot matrix — every launch of which carries
+    /// one — never meet the consent form and never reach Google. See
+    /// `noAdsAtLaunch`.
     ///
     /// The reading code is compiled out in Release, so the arguments have no
     /// effect there.
@@ -102,6 +111,18 @@ struct MornixApp: App {
         rootTree(store: store, settings: settings, initialTab: tab, stack: stack)
             .preferredColorScheme(theme ?? Self.colorScheme(from: settings.appearance))
             .onAppear(perform: startAlarmKit(stack))
+            // M11: the ad SDK starts with the tree. `start()` initialises
+            // the SDK and runs the consent flow, which presents a form from
+            // the key window — so it has to wait until there is one.
+            // Skipped for a Debug launch with any `-mx*` argument: the UI
+            // tests and the screenshot matrix must not be stopped by a
+            // consent form, and must not reach Google at all — they drive
+            // the banner through `-mxAdBannerHeight` instead.
+            .onAppear {
+                #if ENABLE_ADS
+                if !Self.noAdsAtLaunch { MxAdClient.shared.start() }
+                #endif
+            }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task { @MainActor in await stack.updates.refresh() }
@@ -149,6 +170,46 @@ struct MornixApp: App {
         }
     }
 
+    /// Whether this launch must not start the ad SDK (M11). Debug only — a
+    /// Release build always starts it, so the switch does not exist there.
+    ///
+    /// True when the launch carries *any* `-mx*` Debug argument, or the
+    /// explicit `-mxNoAds`. The reason is the consent form: `start()` runs
+    /// the UMP flow, which presents a form over the key window, and a UI
+    /// test or a screenshot launch that meets it finds a page it did not
+    /// ask for. Every such launch already carries a Debug argument (a tab,
+    /// a seed, a frozen clock), so the rule is one the tests satisfy without
+    /// knowing it exists — a new test cannot forget it. The cost is that a
+    /// manual Debug launch with any `-mx*` argument shows no ad either; to
+    /// see an ad in Debug, launch without them.
+    ///
+    /// The banner's own Debug hook, `-mxAdBannerHeight`, is one of these
+    /// arguments, so "an ad is shown" in the tests is never a request.
+    static var noAdsAtLaunch: Bool {
+        #if DEBUG
+        noAds(in: ProcessInfo.processInfo.arguments)
+        #else
+        false
+        #endif
+    }
+
+    /// The rule behind `noAdsAtLaunch`, on the argument list it is given so
+    /// that it can be tested: an argument of the form `-mx` + a capital
+    /// letter — how every Debug argument above is named (`-mxTab`,
+    /// `-mxSeed`, …). Standard arguments such as `-AppleLanguages` do not
+    /// match, and neither does anything that merely starts with `-mx` in
+    /// another case.
+    ///
+    /// `nonisolated`: it reads no state — only the list it is given — so it
+    /// must not inherit the main actor from the `App` around it (the same
+    /// reason as `SoundPreviewPlayer.bundledFileURL`).
+    nonisolated static func noAds(in arguments: [String]) -> Bool {
+        arguments.contains { arg in
+            guard arg.hasPrefix("-mx") else { return false }
+            return arg.dropFirst(3).first.map { $0.isUppercase } ?? false
+        }
+    }
+
     /// The tab view with every environment object and value attached, inside
     /// the toast host (which puts a message above the tab bar and ad banner),
     /// with the ringing page on top of both.
@@ -181,14 +242,38 @@ struct MornixApp: App {
         .environment(stack.authorization)
         .environment(stack.scheduler)
         .environment(stack.runtime)
+        // M11: the ad client every `AdBannerView` reads the consent gate
+        // from — only in a build that has one (see `MxAdEnvironment`).
+        .modifier(MxAdEnvironment())
         .environment(\.mx, mxValues(settings))
         .environment(\.locale, mxValues(settings).language.locale)
+        // M11: `-mxAdBannerHeight` makes the banner show without the SDK.
+        #if DEBUG
+        .debugAdBannerHeight(DebugLaunchOptions.adBannerHeight)
+        #endif
     }
 
     private func mxValues(_ settings: AppSettings) -> MxEnvironmentValues {
         let language = settings.resolvedLanguage(preferredLanguages: Locale.preferredLanguages)
         return MxEnvironmentValues(language: language,
                                    hourCycle: settings.resolvedHourCycle(language: language))
+    }
+}
+
+/// Puts the ad client into the environment — in a build that has one.
+///
+/// `View.environment(_:)` is written for a non-optional object. Passing an
+/// `Optional` (a `nil` client with `MX_ADS=0`) is not a documented path, so
+/// the choice is made at compile time instead: the modifier injects nothing
+/// at all when there is no client, and no view looks for one then.
+private struct MxAdEnvironment: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if ENABLE_ADS
+        content.environment(MxAdClient.shared)
+        #else
+        content
+        #endif
     }
 }
 
@@ -442,6 +527,18 @@ enum DebugLaunchOptions {
         case "authorized": .authorized
         default: nil
         }
+    }
+
+    /// `-mxAdBannerHeight <pt>` (M11): the height the ad banner shows as if
+    /// an ad of that size had arrived, or `nil` to follow the SDK. The UI
+    /// tests use it because whether the SDK delivers an ad in a simulator
+    /// is neither fast nor guaranteed, and a layout assertion needs to be
+    /// both. It changes only what the page reserves; the consent flow and
+    /// the SDK's own request still run exactly as in the app.
+    static var adBannerHeight: CGFloat? {
+        guard let text = ProcessInfo.processInfo.arguments["-mxAdBannerHeight"],
+              let value = Double(text) else { return nil }
+        return CGFloat(value)
     }
 
     /// Whether any Debug argument asks for a prepared store or stack.

@@ -34,7 +34,7 @@ DERIVED="$1"
 mkdir -p "$DERIVED"
 OUT="${2:-$(cd "$(dirname "$0")/.." && pwd)/docs/reports/m2-screenshots}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-BUNDLE_ID="com.mornix.app"
+BUNDLE_ID="xyz.mornix.app"
 # Sat 19 Dec 2026, 10:00 in UTC+8 — the same frozen clock as M1's matrix.
 NOW="2026-12-19T02:00:00Z"
 

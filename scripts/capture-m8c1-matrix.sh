@@ -18,7 +18,7 @@
 #
 # The two items a launch argument cannot reach are taken by UI tests, which
 # copy their images here (run them on each device, then copy from the runner's
-# container — `xcrun simctl get_app_container <udid> com.mornix.app.uitests.xctrunner data`):
+# container — `xcrun simctl get_app_container <udid> xyz.mornix.app.uitests.xctrunner data`):
 #   Documents/m8c1-zh/settings-languagemenu-zh-Hant.png   (§4 item 3: the open menu)
 #   Documents/m8c1-ring/m8c1-ring-<lang>.png              (§4 item 6: the ringing page)
 #
@@ -38,7 +38,7 @@ DERIVED="$1"
 mkdir -p "$DERIVED"
 OUT="${2:-$(cd "$(dirname "$0")/.." && pwd)/docs/reports/m8-zh-hant-screenshots}"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-BUNDLE_ID="com.mornix.app"
+BUNDLE_ID="xyz.mornix.app"
 NOW="2026-12-19T02:00:00Z"
 ONLY="${3:-}"
 OTHER_SWIFT_FLAGS="${OTHER_SWIFT_FLAGS:--disable-sandbox}"

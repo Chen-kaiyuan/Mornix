@@ -90,7 +90,7 @@ final class Stopwatch {
         static let anchor = "stopwatch.anchor"
     }
 
-    private static let logger = Logger(subsystem: "com.mornix.app", category: "Stopwatch")
+    private static let logger = Logger(subsystem: "xyz.mornix.app", category: "Stopwatch")
 
     private let clock: any StopwatchClock
     private let defaults: UserDefaults

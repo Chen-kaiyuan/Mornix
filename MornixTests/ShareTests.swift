@@ -423,9 +423,9 @@ struct ShareCardTests {
         }
     }
 
-    @Test("the App Store link is the placeholder, an https URL")
+    @Test("the App Store link carries the record's Apple ID, as an https URL")
     func appStoreLink() {
-        #expect(MxLinks.appStore.absoluteString == "https://apps.apple.com/app/id000000000")
+        #expect(MxLinks.appStore.absoluteString == "https://apps.apple.com/app/id6852063388")
         #expect(MxLinks.appStore.scheme == "https")
     }
 

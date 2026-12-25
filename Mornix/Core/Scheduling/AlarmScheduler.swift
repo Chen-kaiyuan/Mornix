@@ -121,7 +121,7 @@ final class AlarmScheduler {
     /// object; tests substitute them to drive the refused path.
     private let authorization: () -> AlarmAuthorization.Status
     private let requestAuthorization: () async -> AlarmAuthorization.Status
-    private let logger = Logger(subsystem: "com.mornix.app", category: "scheduler")
+    private let logger = Logger(subsystem: "xyz.mornix.app", category: "scheduler")
 
     /// The last system failure, for the UI to show as a toast. Set by the
     /// throwing methods; the UI clears it after showing it.

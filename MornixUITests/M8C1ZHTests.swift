@@ -47,7 +47,9 @@ final class M8C1ZHTests: XCTestCase {
         return app
     }
 
-    /// The open menu's option labels, top to bottom.
+    /// The open menu's option labels, top to bottom. The result may be dropped
+    /// by a caller that only wants the menu left open (a screenshot).
+    @discardableResult
     private func openLanguageMenu(_ app: XCUIApplication) -> [String] {
         waitFor(app, "mx.settings.language").tap()
         // The menu is a new window's collection of buttons; wait for the

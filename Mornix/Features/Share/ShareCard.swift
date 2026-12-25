@@ -2,11 +2,12 @@ import CoreTransferable
 import SwiftUI
 import UIKit
 
-/// Outgoing links (brief §3.1). One place, so the real address replaces the
-/// placeholder in one line.
+/// Outgoing links (brief §3.1). One place, so an address is changed in one
+/// line and the tests that read it are next to nothing else.
 enum MxLinks {
-    // replace after App Store Connect creates the record
-    static let appStore = URL(string: "https://apps.apple.com/app/id000000000")!
+    /// The App Store page, by the record's Apple ID (App Store Connect →
+    /// App Information). The page only resolves once the app is released.
+    static let appStore = URL(string: "https://apps.apple.com/app/id6852063388")!
     /// The privacy policy, served by GitHub Pages from the `mornix-privacy`
     /// repository. App Store review requires it to be reachable in-app
     /// (Settings → Privacy Policy) and on the store page.

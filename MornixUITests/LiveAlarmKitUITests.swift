@@ -22,7 +22,7 @@ import XCTest
 ///    not granted` at `20:21:21.497`; no SpringBoard alert in between. Had an
 ///    alert been waiting for a tap, `requestAuthorization()` would have stayed
 ///    suspended instead of returning. Command:
-///    `xcrun simctl spawn <UDID> log show --last 4m --predicate 'subsystem == "com.mornix.app"'`
+///    `xcrun simctl spawn <UDID> log show --last 4m --predicate 'subsystem == "xyz.mornix.app"'`
 /// 2. **Not a polluted permission store.** `sqlite3 …/data/Library/TCC/TCC.db
 ///    "select … from access where client like '%mornix%'"` returns no rows.
 /// 3. **Not grantable by hand.** `xcrun simctl privacy` lists calendar,

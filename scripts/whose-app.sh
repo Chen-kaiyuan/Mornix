@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Prints which engineer's build of com.mornix.app is installed on a simulator.
+# Prints which engineer's build of xyz.mornix.app is installed on a simulator.
 #
-# Why: two worktrees can share the bundle id com.mornix.app, so whoever
+# Why: two worktrees can share the bundle id xyz.mornix.app, so whoever
 # installs last overwrites the other's app. A UI test run then launches the
 # WRONG app and fails in ways that look like regressions. Debug builds keep
 # their code in Mornix.debug.dylib (the main binary is a ~40 KB stub), so
@@ -21,7 +21,7 @@
 #   exit 0  answered; 1 nothing to fingerprint; 2 not installed; 3 no debug dylib
 
 set -u
-udid="$1"; bid="${2:-com.mornix.app}"
+udid="$1"; bid="${2:-xyz.mornix.app}"
 name=$(xcrun simctl list devices | grep "$udid" | sed -E 's/^ *//; s/ \(.*//')
 app=$(xcrun simctl get_app_container "$udid" "$bid" app 2>/dev/null)
 if [ -z "$app" ] || [ ! -d "$app" ]; then

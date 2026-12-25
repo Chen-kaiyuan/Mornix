@@ -237,7 +237,7 @@ struct DesignSpacingTests {
     /// The assertion keeps its `margin … margin + 1` window.
     @MainActor
     private func titleInset(width: CGFloat) -> CGFloat {
-        let root = MxPageScaffold(titleKey: "tab.alarms", showsAd: false) { Color.red.frame(height: 40) }
+        let root = MxPageScaffold(titleKey: "tab.alarms", adPage: nil) { Color.red.frame(height: 40) }
             .environment(AlarmStore(fileURL: nil))
             .environment(AppSettings(defaults: UserDefaults(suiteName: "mx-tests-page-margin")!))
             .environment(ToastCenter())
