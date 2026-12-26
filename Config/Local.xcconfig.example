@@ -28,6 +28,14 @@
 //
 // Debug only. Never put release-affecting settings here.
 //
+// Release has its own file for the team id, because this one also carries
+// -disable-sandbox, which must not reach the store build:
+//
+//     cp Config/Local-Release.xcconfig.example Mornix.xcodeproj/xcuserdata/Local-Release.xcconfig
+//
+// Without it, Product → Archive fails with "requires a development team"
+// (2026-12-27). Run scripts/check-release-config.py after touching either file.
+//
 // SELECTING A TEAM IN XCODE REWRITES project.pbxproj — READ THIS
 //
 // Picking a Team in Xcode's Signing & Capabilities pane does not only edit the

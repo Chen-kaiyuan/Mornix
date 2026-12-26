@@ -342,16 +342,22 @@ M0 已做占位条。本里程碑把它做完整。
 
 **本机事实（2026-12-21 01:40 首查，02:40 实测更新；agent 不要重复探测）**
 - Xcode 27.3（27C47）已登录一个**付费的个人开发者账号**（`teamType = Individual`，`isFreeProvisioningTeam = false`）
-- **Team 已在 Xcode 的 Signing & Capabilities 里选好**（Mornix target，Debug 与 Release 都是）。选 Team 的同时 Xcode **已自动生成开发证书**：钥匙串里有 1 个有效签名身份 `Apple Development`。团队 ID 另写在 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` 的 `DEVELOPMENT_TEAM`（被 `.gitignore` 排除、永不提交；只对 Debug 生效）
+- **Team 已在 Xcode 的 Signing & Capabilities 里选好**（Mornix target，Debug 与 Release 都是）。选 Team 的同时 Xcode **已自动生成开发证书**：钥匙串里有 1 个有效签名身份 `Apple Development`。团队 ID 另写在 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` 的 `DEVELOPMENT_TEAM`（被 `.gitignore` 排除、永不提交；只对 Debug 生效）。**2026-12-27 起 Release 也有团队 ID，但走另一个文件**：`Config/Release.xcconfig` → `#include? "../Mornix.xcodeproj/xcuserdata/Local-Release.xcconfig"`（同样不入仓；模板 `Config/Local-Release.xcconfig.example`）。Release 不能 include `Local.xcconfig`，因为那个文件里还有 `OTHER_SWIFT_FLAGS = -disable-sandbox`，进商店包就是关沙箱编译。守卫 `scripts/check-release-config.py`：Release 必须解析出团队 ID、且 `OTHER_SWIFT_FLAGS` 里没有 `-disable-sandbox`，两条都过才 exit 0
 - **`project.pbxproj` 里不许出现 `DEVELOPMENT_TEAM`**。Xcode 一打开工程就会把 `project.pbxproj` 与 `xcshareddata/xcschemes/Mornix.xcscheme` 整体重写（对象按字母序重排、`LastUpgradeCheck` 改成 2730，并把团队 ID 写进 pbxproj）。**这是 Xcode 的行为，不是谁改的；提交前一律 `git checkout -- Mornix.xcodeproj/project.pbxproj Mornix.xcodeproj/xcshareddata/xcschemes/Mornix.xcscheme`**。仓库里的 `project.pbxproj` 只能由 `scripts/gen-project.py` 产出
-- **命令行签名（2026-12-24 更正）**：12-21 的首查记录说 `xcodebuild -allowProvisioningUpdates` 报 `No Accounts`——**现已不成立**。真机连上并信任后，同一个命令可以签名并装机（12-23 至 12-24 的 `main@509fea5` 打包、`feat/m10-fixes` 的真机 UI 测试都是命令行做的）。Archive / 上传 App Store Connect **没有试过**，仍按「在 Xcode 图形界面里做」准备。注意：新 worktree 里必须拷 `Mornix.xcodeproj/xcuserdata/Local.xcconfig`（团队 ID，未跟踪），否则签名报 `requires a development team`
+- **命令行签名（2026-12-24 更正）**：12-21 的首查记录说 `xcodebuild -allowProvisioningUpdates` 报 `No Accounts`——**现已不成立**。真机连上并信任后，同一个命令可以签名并装机（12-23 至 12-24 的 `main@509fea5` 打包、`feat/m10-fixes` 的真机 UI 测试都是命令行做的）。Archive / 上传 App Store Connect **2026-12-27 在 Xcode 图形界面里试过一次**（见下「首次 Archive 记录」）。注意：新 worktree 里必须拷 `Mornix.xcodeproj/xcuserdata/Local.xcconfig` **和 `Local-Release.xcconfig`**（团队 ID，未跟踪），否则签名报 `requires a development team`
+- **首次 Archive 记录（2026-12-27，1.0 (1)，用户在 Xcode 里亲手点，协调者看截图指引）**——按发生顺序，观测与解释分开写：
+  - **观测 ①**：Product → Archive 失败，`Signing for "Mornix" requires a development team`。**解释**：Release 配置没有 base configuration（设计如此，M8 报告 §2），所以 `Local.xcconfig` 里的团队 ID 在 Release 里不生效；Xcode 的 Signing & Capabilities 面板当时显示的 Release 也是「No Configurations Set」。**处理**：用户在 Signing & Capabilities（`All | Release` 切到 Release）里选了 Team → Archive 成功。但这一步会重写 pbxproj（见上一条），事后已 `git checkout --` 还原
+  - **观测 ②**：Distribute App → App Store Connect → Upload 被拒：`The app extension has no CFBundleDisplayName`（`MornixWidgets.appex` 的 `Info.plist does not contain a CFBundleDisplayName`）。构建号 1 **没有被消耗**（ASC 没收到）。**解释**：`InfoPlist.xcstrings` 只在 App target 的 Resources 阶段，扩展 target 既没有它也没有 `INFOPLIST_KEY_CFBundleDisplayName`，产出的 appex `Info.plist` 里没有这个键、0 个 `.lproj`。**处理**：生成器把 `InfoPlist.xcstrings` 加进 `SHARED_WITH_WIDGET_FILES`，并给 `MornixWidgets` 设 `INFOPLIST_KEY_CFBundleDisplayName = Mornix`；扩展的名字 = App 的名字（简醒 / 簡醒 / Mornix）。新增单测 `LocalizationTests.widgetExtensionDisplayName` 读构建产物里的 appex（原始 `Info.plist` 里的键 + 三种语言的 `InfoPlist.strings`）
+  - **观测 ③**：同一次 Archive 后，Xcode 把两张字符串表改了：`Localizable.xcstrings` 170 → 179 键、其中 169 个被标 `extractionState: stale`，新增的 9 个键是 `%@%@%@`、`%@%@%@%@%@`、`0`、`1`、`Alarm`、`Pause`、`Resume`、`Snooze`、`Stop`；`InfoPlist.xcstrings` 2 → 3 键（多了 `CFBundleName`）。**解释**：`SWIFT_EMIT_LOC_STRINGS = YES`（8 处）让构建时的字符串提取扫了这两张表，而这两张表是生成器管的、App 里 0 处 `String(localized:)` / `NSLocalizedString`。**处理**：生成器把它改成 `NO`；两张表已 `git checkout --` 还原
+  - **观测 ④**：Archive 之后 Issue Navigator 里，GoogleMobileAds 13.13.0 / UserMessagingPlatform 3.1.0 报缺 dSYM。查了那份 archive：`dSYMs/` 里只有 `Mornix.app.dSYM` 和 `MornixWidgets.appex.dSYM`，两个 Google 框架的 dSYM 确实不在。**解释**：这两个是二进制 XCFramework，包里本来就不带 dSYM。**不处理，记一笔**；上传不依赖它
+  - **上传入口**：Distribute App → **App Store Connect** → Upload。构建号仍用 **(1.0, 1)**
 - **已连接过真机**（2026-12-24 更正）：iPhone 15 Pro `00008130-0011386A36F0001C`，iOS 26.6.1，12-23 起多次连接。真机 UI 测试用 `-destination 'platform=iOS,id=<UDID>' -allowProvisioningUpdates`。**取证模板**：`/usr/bin/log` 在沙箱被封，让 App 自己把过程写进 `NSTemporaryDirectory()/<name>.txt`（`MXProbe`，仅隔离副本，不入 PR），再 `devicectl device copy from --domain-type appDataContainer --domain-identifier xyz.mornix.app` 拉出；`copy to` 可写回（还原用户数据用）。**用户的 `alarms.json` 改动前必备份、改后必还原并核 sha256**
 
 **任务**
 
 *阶段 A — 工程准备（agent 做；不依赖真机，可先做）*
 1. 修 `gen-project.py`：`scan_files` 跳过 `__pycache__` 与 `.pyc`（M7 遗留；跑生成器时加 `PYTHONDONTWRITEBYTECODE=1`）
-2. `Config/Local.xcconfig.example` 的说法对齐实测：注释里写明「Xcode 里选 Team 会重写 pbxproj，提交前要还原」；若要 Release 也有团队 ID，评估 `Config/Release.xcconfig` + 同一个本地 include 是否可行，**结论写进报告，可行才做**
+2. `Config/Local.xcconfig.example` 的说法对齐实测：注释里写明「Xcode 里选 Team 会重写 pbxproj，提交前要还原」；~~若要 Release 也有团队 ID，评估 `Config/Release.xcconfig` + 同一个本地 include 是否可行，**结论写进报告，可行才做**~~ **已做（2026-12-27）**：不能是「同一个」include——`Local.xcconfig` 里还有 `-disable-sandbox`。做法是独立的 `Config/Release.xcconfig` + 只放团队 ID 的 `Local-Release.xcconfig` + 守卫脚本，见上面「本机事实」
 3. App 内「设置 → 隐私政策」链接与备案编号展示位（App Store 审核要求 App 内可访问隐私政策；备案编号为大陆上架用，先留空字符串 + 本地化键，空则不显示该行）。位置：`SettingsView.swift` 权限组里「分享简醒」行之后，样式沿用现有行（`MxSettingsDivider` 分隔，accessibility identifier `mx.settings.privacy`）。URL 指向 `https://chen-kaiyuan.github.io/mornix-privacy/`，用 `MxLinks` 统一管理
 4. ~~替换 `ShareCard.swift:9` 的 App Store 占位链接 `id000000000`~~ **已完成（2026-12-25）**：App Store Connect 记录已建（初始名称 `Mornix`、主要语言英语（美国）、SKU `xyz.mornix.app`、**Apple ID `6852063388`**），`MxLinks.appStore` = `https://apps.apple.com/app/id6852063388`；链接要等 App 上架后才能打开。阶段 A 时只把它收进 `MxLinks.appStore` 一处
 5. 写一个 `scripts/capture-store-shots.sh`，只拍商店需要的组合（复用各矩阵脚本的启动参数）
@@ -369,7 +375,7 @@ M0 已做占位条。本里程碑把它做完整。
 13. 隐私政策页：**独立公开仓库 `Chen-kaiyuan/mornix-privacy` + GitHub Pages（用户 2026-12-21 选 A）**；`index.html` 已写好（中英双语、自包含），**6 个 `{{...}}` 占位符待填**（生效日期 / 开发者姓名 / 联系邮箱 × 中英）。**占位符清零之前不要开 Pages**。草稿在工作区 `Mornix-隐私政策-草稿.md`
 
 *阶段 D — 提审（用户在 Xcode 与 App Store Connect 里做；Xcode 内步骤协调者可代操）*
-14. Product → Archive → Distribute → App Store Connect → TestFlight（内部测试）
+14. Product → Archive → Organizer → Distribute App → App Store Connect → Upload。（12-27 只走到 Upload 被拒这一步；之后的 TestFlight 处理、内部测试怎么开，**没做过，下轮补记**）
 15. App Store Connect：新建 App、填 Bundle ID、年龄分级（4+）、隐私问卷（不收集数据）、价格（免费）、**供应地区**：英国、美国、中国香港、中国台湾、中国澳门（用户 2026-12-21 裁定；中国大陆等备案号）。语言仅简中 + 英文
 16. 上传截图与文案 → 提交审核
 
@@ -377,6 +383,7 @@ M0 已做占位条。本里程碑把它做完整。
 - [x] 阶段 A 合并树两设备全量：SE / 18 Pro 各 **265 单元 + 83 UI**（M7 基线 262 / 81，+3 单元 +2 UI 均为阶段 A 新增的隐私政策测试），0 警告，0 重启；生成器重跑零改动；`project.pbxproj` 里 `DEVELOPMENT_TEAM` 0 命中。（2026-12-21 协调者在 `09020a7` 上亲跑；此前 agent 两轮同数字。）
 - [x] **`AlarmAuthorizationTests.streamUpdates` 已修稳**（`09020a7`）：自 M2 起它在全量并行跑时随机失败（M4–M7 各报告均有案，每轮审核都要多跑一遍证明是旧问题）。根因是测试用「墙钟轮询 5 秒」等一次 `@MainActor` 异步写入，机器忙时主执行器排队超过 5 秒（实测 6.4–7.4 秒）。现改为 `withObservationTracking` 事件回调 + 60 秒兜底（`MornixTests/AlarmAuthorizationTests.swift` 的 `armNextWrite`），**产品代码未动**。新基线：两台全量必须 `265 passed` / `Executed 83, with 0 failures`，**不再接受「已知偶发」**。
 - [ ] **待修（用户 2026-12-21 裁定：稍后处理，不阻塞繁体分支合并）**：`ShareUITests.testSettingsRowOpensTheSystemShareSheetAndItCanBeDismissed` 在 SE 全量（M8-C1 分支 `fff3c49`，第 85/91 条位置）失败 1 次，`ShareUITests.swift:45` 等「系统分享面板关闭」5 秒超时；同一台 SE 单独重跑 16 次（3 次单跑 + 10 次 `-test-iterations` + 整套 3 轮）全过，18 Pro 全量过。该测试走英文界面，本分支未改 `ShareUITests.swift` 与分享产品代码。系统面板在独立进程里，5 秒窗口偏紧。修法 = 放宽到 15 秒 + 关闭点按重试，只改测试；修前另开分支，修后从本条移除。
+- [ ] **新记一条偶发（2026-12-27，Archive 修复分支，未修）**：`ShareUITests.testWorldClockShareOpensThePreviewAndCopyTextShowsTheToast` 在 SE 全量失败 1 次（542 条里的第 1 条失败；`ShareUITests.swift:158`，`element(app, "mx.toast").label` 取不到）。**同一轮 18 Pro 全量过**；SE 上用同一份构建 `-test-iterations 10` 单独重跑 **10/10 过**。**观测**：日志时间线里 copy 按钮 t=12.07s 点下，`waitFor` 在 t=14.70s 确认 `mx.toast` 存在，下一行的新查询在 15.03 / 16.26 / 17.39s 三次重试都找不到。**解释（未证实）**：toast 存活 2.5 秒（`ToastCenter.duration`），`waitFor` 返回的就是它确认过的那个元素，但 158 行重新发了一次查询，慢机上确认时 toast 已临近消失。该分支没碰 `Toast.swift` / `ShareUITests.swift` / 分享与世界时钟代码，`Localizable.xcstrings` 跑前跑后 md5 相同。**修法（未做）**：158 行直接用 `waitFor` 的返回值取 `label`，不再发新查询；只改测试，走单独的规则 → 测试 → 突变流程。修后从本条移除。在那之前，SE 全量的验收口径是「542 条、最多这 1 条失败」，18 Pro 是 542 = 541 / 0 / 1 / 0
 - [ ] 阶段 B 第 7 项截图：Mornix 与 MornixWidgets 两个 target 签名状态绿色、无黄色警告
 - [ ] M2 真机验收 15 项，每项有录屏；任何一项失败 → 记入报告，**不合并**
 - [ ] 真机 VoiceOver 录屏；Accessibility Inspector 零警告截图

@@ -1,0 +1,30 @@
+// Base configuration of the PROJECT's Release configuration (set by
+// scripts/gen-project.py). It is the Release counterpart of Debug.xcconfig
+// and exists for one reason: Archive builds Release, and a Release with no
+// DEVELOPMENT_TEAM cannot be signed ("Signing for "Mornix" requires a
+// development team" — the first Archive attempt, 2026-12-27).
+//
+// It contains a single optional include:
+//
+//     #include? "../Mornix.xcodeproj/xcuserdata/Local-Release.xcconfig"
+//
+// `#include?` skips a missing file, so a checkout without the local file
+// builds exactly as before. The local file lives under `xcuserdata/`, which
+// .gitignore already excludes, so it is never committed. Its template is
+// `Config/Local-Release.xcconfig.example`.
+//
+// WHY NOT THE DEBUG FILE
+//
+// Debug.xcconfig includes `xcuserdata/Local.xcconfig`, which holds BOTH the
+// team id AND `OTHER_SWIFT_FLAGS = $(inherited) -disable-sandbox`. An xcconfig
+// include is all-or-nothing, so including that same file here would make the
+// store build compile with -disable-sandbox (measured: the M8 stage A report,
+// section 2). Local-Release.xcconfig is therefore a SEPARATE file that must
+// contain the team id and nothing else.
+//
+// AFTER TOUCHING EITHER FILE
+//
+//     python3 scripts/check-release-config.py
+//
+// It fails if Release would pick up the sandbox flag, or has no team id.
+#include? "../Mornix.xcodeproj/xcuserdata/Local-Release.xcconfig"

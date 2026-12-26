@@ -21,6 +21,11 @@ Shared with the widget extension (an extension is its own target and does not
 see the app's sources): the pure design-token files under Mornix/DesignSystem/
 and the asset catalog Mornix/Resources/Assets.xcassets are compiled into both
 Mornix and MornixWidgets, so the widget can use the same MxColor / MxFont.
+Mornix/Resources/InfoPlist.xcstrings is shared too (2026-12-27): it carries
+CFBundleDisplayName in three languages, and without it the built
+MornixWidgets.appex has no display name at all — App Store Connect refuses the
+upload with "Info.plist does not contain a CFBundleDisplayName" (the first
+upload attempt of 1.0 (1) failed on exactly that).
 
 Embedding the widget
 --------------------
@@ -76,8 +81,35 @@ that file holds BOTH `DEVELOPMENT_TEAM` and `OTHER_SWIFT_FLAGS = $(inherited)
 -disable-sandbox`, so a `Config/Release.xcconfig` with the same include makes a
 Release (store) build compile with `-disable-sandbox` too. Verified with
 `xcodebuild -configuration Release -showBuildSettings -xcconfig <probe>`: both
-settings appear in Release. If Release ever needs the team id, use a SEPARATE
-local file that contains only DEVELOPMENT_TEAM.
+settings appear in Release.
+
+Release team id (2026-12-27, the route the M8 report left open)
+---------------------------------------------------------------
+Archive builds the Release configuration, and a Release with no
+`DEVELOPMENT_TEAM` fails to sign ("Signing for "Mornix" requires a development
+team" — the first Archive attempt of 2026-12-27). So Release now has its own
+base configuration, `Config/Release.xcconfig`, which includes ONE separate
+optional local file:
+
+    #include? "../Mornix.xcodeproj/xcuserdata/Local-Release.xcconfig"
+
+That file is to contain `DEVELOPMENT_TEAM` and nothing else — never the
+sandbox flag, which is what keeps it out of the store build. The check that it
+stays that way is `scripts/check-release-config.py` (run it after touching
+either file); `Config/Local-Release.xcconfig.example` is the template.
+Selecting a team in Xcode's Signing & Capabilities still rewrites
+project.pbxproj; that rewrite is reverted before every commit (AGENT-GUIDE,
+M8 "本机事实"), which is why the team must also come from this file.
+
+String extraction is off
+------------------------
+`SWIFT_EMIT_LOC_STRINGS` is NO on every target. Both string catalogs are
+written by hand / by `gen-strings.py`; the app resolves its text through its
+own `mx` lookups and never calls `String(localized:)`. With the setting on,
+Xcode's build-time extraction rewrote both catalogs on 2026-12-27: it marked
+169 of the 170 hand-written keys `stale` and added nine keys of its own
+("Alarm", "Pause", "0", "%@%@%@", …). Turning it off changes no built string
+and stops Xcode from editing files it does not own.
 
 Swift packages (M11)
 --------------------
@@ -132,6 +164,9 @@ SHARED_WITH_WIDGET_PREFIX = "Mornix/DesignSystem/"
 SHARED_WITH_WIDGET_NAMES = {"MxColor.swift", "MxFont.swift", "MxSpacing.swift"}
 SHARED_WITH_WIDGET_FILES = {
     "Mornix/Resources/Assets.xcassets",
+    # CFBundleDisplayName for the widget, in three languages. Without it the
+    # appex ships with no display name and App Store Connect rejects the upload.
+    "Mornix/Resources/InfoPlist.xcstrings",
     "Mornix/Core/Models/MornixAlarmMetadata.swift",
     "Mornix/Core/Scheduling/AlarmIntents.swift",
 }
@@ -182,12 +217,16 @@ FILE_TYPES = {
     ".xcconfig": "text.xcconfig",
 }
 
-# Build-setting files. `Config/Debug.xcconfig` is the base configuration of the
-# project's Debug configuration (see the header); the `.example` template is
-# listed for navigation only. Neither belongs to a target.
+# Build-setting files. `Config/Debug.xcconfig` and `Config/Release.xcconfig` are
+# the base configurations of the project's Debug and Release configurations (see
+# the header); each holds one optional `#include?` of a local file under
+# `xcuserdata/` that is never committed. The two `.example` templates are
+# listed for navigation only. None of them belongs to a target.
 BASE_CONFIG_DIR = "Config"
 BASE_CONFIG_FILE = "Config/Debug.xcconfig"
+RELEASE_CONFIG_FILE = "Config/Release.xcconfig"
 LOCAL_CONFIG_PATH = "Mornix.xcodeproj/xcuserdata/Local.xcconfig"
+LOCAL_RELEASE_CONFIG_PATH = "Mornix.xcodeproj/xcuserdata/Local-Release.xcconfig"
 
 # ---- Swift packages (M11) -------------------------------------------------
 # The Google Mobile Ads SDK, by Swift Package Manager (Google's recommended
@@ -339,8 +378,9 @@ def generate():
     for extra in ("docs", "scripts", BASE_CONFIG_DIR):
         for path in scan_files(extra):
             file_refs[path] = oid("file:" + path)
-    if BASE_CONFIG_FILE not in file_refs:
-        raise RuntimeError(f"{BASE_CONFIG_FILE} is missing; it must be committed")
+    for required in (BASE_CONFIG_FILE, RELEASE_CONFIG_FILE):
+        if required not in file_refs:
+            raise RuntimeError(f"{required} is missing; it must be committed")
 
     # ---- groups ----------------------------------------------------------
     dirs = set()
@@ -635,11 +675,13 @@ def generate():
             ("SWIFT_VERSION", SWIFT_VERSION),
         ]
         cid = oid(f"cfg:project:{cfg}")
-        # Base configuration: Debug only. Release gets none, so the optional
-        # local include (`#include?`) cannot leak into a Release build.
+        # Base configuration: Debug.xcconfig for Debug, Release.xcconfig for
+        # Release. Each is the one place its configuration can pick up a local,
+        # never-committed include; the Debug one also carries the sandbox flag,
+        # the Release one must carry the team id and nothing else.
+        base_file = BASE_CONFIG_FILE if is_debug else RELEASE_CONFIG_FILE
         base = ("\t\t\tbaseConfigurationReference = "
-                f"{ref(file_refs[BASE_CONFIG_FILE], os.path.basename(BASE_CONFIG_FILE))};\n"
-                if is_debug else "")
+                f"{ref(file_refs[base_file], os.path.basename(base_file))};\n")
         emit("XCBuildConfiguration", cid,
              f"{ref(cid, cfg)} = {{\n\t\t\tisa = XCBuildConfiguration;\n{base}\t\t\tbuildSettings = {{\n"
              f"{settings_block(settings)}\t\t\t}};\n\t\t\tname = {cfg};\n\t\t}};")
@@ -658,7 +700,9 @@ def generate():
                 ("SUPPORTED_PLATFORMS", "iphoneos iphonesimulator"),
                 ("SUPPORTS_MACCATALYST", "NO"),
                 ("SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD", "NO"),
-                ("SWIFT_EMIT_LOC_STRINGS", "YES"),
+                # NO on purpose: both catalogs are generator-owned. See the
+                # header, "String extraction is off".
+                ("SWIFT_EMIT_LOC_STRINGS", "NO"),
                 ("SWIFT_VERSION", SWIFT_VERSION),
                 ("TARGETED_DEVICE_FAMILY", "1"),
                 ("IPHONEOS_DEPLOYMENT_TARGET", DEPLOYMENT_TARGET),
@@ -692,6 +736,17 @@ def generate():
                     # GENERATE_INFOPLIST_FILE stays YES; this file only adds the
                     # NSExtension dictionary, which INFOPLIST_KEY_* cannot express.
                     ("INFOPLIST_FILE", "MornixWidgets/Info.plist"),
+                    # The same name as the app. Mornix/Resources/InfoPlist.xcstrings
+                    # (shared with this target, see SHARED_WITH_WIDGET_FILES)
+                    # supplies the zh-Hans / zh-Hant forms, so the extension is
+                    # 简醒 / 簡醒 where the app is. That is a choice, not a
+                    # platform rule: it avoids inventing a second user-visible
+                    # name for what is the alarm's Live Activity (an
+                    # ActivityConfiguration, M2), and no string in the app
+                    # names the extension separately. What is a rule: with no
+                    # display name at all, App Store Connect refuses the upload
+                    # (2026-12-27, the first Archive of 1.0 (1)).
+                    ("INFOPLIST_KEY_CFBundleDisplayName", "Mornix"),
                     ("SKIP_INSTALL", "YES"),
                     ("LD_RUNPATH_SEARCH_PATHS", ["$(inherited)", "@executable_path/Frameworks",
                                                   "@executable_path/../../Frameworks"]),
