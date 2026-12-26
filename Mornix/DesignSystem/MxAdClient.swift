@@ -52,6 +52,18 @@ import UserMessagingPlatform
 /// as the review takes, on every device, with no way to tell that apart from
 /// a bug. The switch to the real units is the one table `MxAdUnit.live`,
 /// enabled by `MxAdUnit.useLive`, once AdMob approves the app.
+///
+/// # Ad content rating
+///
+/// `start()` caps every request at *parental guidance*: the app will be rated
+/// 4+ on the App Store, and Apple's guideline 2.5.18 wants ads appropriate to
+/// the app's age rating. The SDK's default is no cap at all (mature
+/// audience), so it is set explicitly — once, here, before the SDK starts,
+/// and nowhere else. `ageRestrictedTreatment` is deliberately not set: the
+/// app is not child-directed, and that flag is a legal declaration. The
+/// setting overrides anything configured in the AdMob UI (Google: "Content
+/// rating filter settings specified through the SDK override any settings
+/// configured using the AdMob UI").
 #if ENABLE_ADS
 @MainActor
 @Observable
@@ -108,6 +120,9 @@ final class MxAdClient {
     /// — and the banner stays hidden. That is the intended behaviour: no
     /// consent information, no ad request.
     func start() {
+        // Before `start()`: the SDK documents that the settings in
+        // `RequestConfiguration` apply to all ad requests.
+        MobileAds.shared.requestConfiguration.maxAdContentRating = .parentalGuidance
         MobileAds.shared.start()
         startConsentFlow()
     }
@@ -190,8 +205,9 @@ enum MxAdUnit {
 
     /// The pages that carry a banner. One case per page, so that a new page
     /// cannot pick up an ad by accident: it has to be added here, next to
-    /// its unit, and nowhere else.
-    enum Page: CaseIterable {
+    /// its unit, and nowhere else. The raw value is what a report record
+    /// stores (M12, `AdReportRecord.page`).
+    enum Page: String, CaseIterable {
         case alarms, worldClock, stopwatch
     }
 

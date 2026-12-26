@@ -67,6 +67,8 @@ struct AlarmListLayoutTests {
             .environment(store)
             .environment(AppSettings(defaults: UserDefaults(suiteName: "mx-tests-list-layout")!))
             .environment(ToastCenter())
+            // M12: the page's banner reads the report store (the hide).
+            .environment(AdReportStore(defaults: UserDefaults(suiteName: "mx-tests-list-layout-reports")!))
             .environment(\.mx, MxEnvironmentValues(language: .en, hourCycle: .h24))
             #if ENABLE_ADS
             // The shared client, as the app has it. Whether its gate is

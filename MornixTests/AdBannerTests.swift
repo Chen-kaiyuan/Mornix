@@ -107,7 +107,8 @@ struct AdBannerTests {
     /// gate itself through `debugSetCanRequestAds(_:)` instead of relying
     /// on which way the SDK happened to settle.
     @MainActor
-    private func hosted(_ root: some View, debugAdHeight: CGFloat? = nil) -> some View {
+    private func hosted(_ root: some View, debugAdHeight: CGFloat? = nil,
+                        reports: AdReportStore? = nil) -> some View {
         let store = AlarmStore(fileURL: nil)
         return root
             .m2TestEnvironment(store: store)
@@ -115,6 +116,9 @@ struct AdBannerTests {
             .environment(store)
             .environment(AppSettings(defaults: UserDefaults(suiteName: "mx-tests-adbanner")!))
             .environment(ToastCenter())
+            // M12: `AdBannerView` reads the report store; without one in the
+            // environment the view traps when it is hosted.
+            .environment(reports ?? AdReportStore(defaults: UserDefaults(suiteName: "mx-tests-adbanner-reports")!))
             .environment(\.mx, MxEnvironmentValues(language: .en, hourCycle: .h24))
             #if ENABLE_ADS
             .environment(MxAdClient.shared)
@@ -258,11 +262,12 @@ struct AdBannerTests {
     /// then fails with a message instead of crashing the run).
     @MainActor
     private func hostedBanner(containerWidth: CGFloat, canRequestAds: Bool,
+                              reports: AdReportStore? = nil,
                               _ body: (MxBannerRepresentable.Coordinator) -> Void) {
         let client = MxAdClient.shared
         client.debugSetCanRequestAds(canRequestAds)
         defer { client.debugSetCanRequestAds(false) }
-        let view = hosted(AdBannerView(page: .alarms))
+        let view = hosted(AdBannerView(page: .alarms), reports: reports)
         let host = UIHostingController(rootView: view)
         guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
             Issue.record("no window scene: the banner could not be hosted")
@@ -339,6 +344,66 @@ struct AdBannerTests {
     @Test("no request without consent; one once the gate is open and the banner has a width",
           .disabled("no SDK banner in a build with MX_ADS=0"))
     func consentGate() {}
+    #endif
+
+    // MARK: - M12: content rating, and the hide
+
+    #if ENABLE_ADS
+    /// R1 — every request is capped at parental guidance. The app will be
+    /// rated 4+, and Apple's 2.5.18 wants ads appropriate to the age rating;
+    /// the SDK's default is no cap. The line sits before
+    /// `MobileAds.shared.start()` and nowhere else, so reading the shared
+    /// configuration after `start()` ran is reading exactly that line.
+    ///
+    /// `client.start()` runs the real consent flow too (a network call that
+    /// fails in a test host); the rating is read before the function returns
+    /// the main actor, so the order does not matter to the assertion.
+    @Test("ads are capped at parental guidance")
+    @MainActor
+    func contentRating() {
+        MxAdClient.shared.start()
+        #expect(MobileAds.shared.requestConfiguration.maxAdContentRating == .parentalGuidance)
+    }
+
+    /// R14 — a page the user reported sends no new request. Hosted with the
+    /// gate *open* (so the only thing that can stop a request is the hide)
+    /// and a store whose `hiddenPages` holds the page: nothing is sent. Lift
+    /// the hide and the same banner sends its one request — the branch is
+    /// the hide, not the gate or the width.
+    ///
+    /// The mutation this guards: `!isHidden` dropped from the first guard of
+    /// `updateUIView` turns the first half red.
+    @Test("a reported page sends no request")
+    @MainActor
+    func reportedPageSendsNoRequest() {
+        let defaults = UserDefaults(suiteName: "mx-tests-adbanner-reported")!
+        defer { defaults.removePersistentDomain(forName: "mx-tests-adbanner-reported") }
+        let reports = AdReportStore(defaults: defaults)
+        reports.hide(.alarms)
+
+        for width in [320.0, 375.0, 440.0] {
+            hostedBanner(containerWidth: width, canRequestAds: true, reports: reports) { coordinator in
+                #expect(!coordinator.hasRequested, "width \(width), page reported: the banner sent a request to the SDK")
+            }
+        }
+        // The same store, hide lifted (as a relaunch does): one request.
+        reports.debugUnhide(.alarms)
+        for width in [320.0, 375.0, 440.0] {
+            hostedBanner(containerWidth: width, canRequestAds: true, reports: reports) { coordinator in
+                #expect(coordinator.hasRequested, "width \(width), hide lifted: the banner sent no request")
+            }
+        }
+    }
+    #else
+    /// No SDK configuration and no banner with `MX_ADS=0` — skipped, with
+    /// the reason (see `constants`).
+    @Test("ads are capped at parental guidance",
+          .disabled("no SDK in a build with MX_ADS=0"))
+    func contentRating() {}
+
+    @Test("a reported page sends no request",
+          .disabled("no banner in a build with MX_ADS=0"))
+    func reportedPageSendsNoRequest() {}
     #endif
 
     // MARK: - Geometry: the banner itself
