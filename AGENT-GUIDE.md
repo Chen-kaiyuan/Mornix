@@ -21,7 +21,7 @@ Mornix（中文名「简醒」）是一款 iOS 闹钟 App。原生 SwiftUI，无
 | 2 | 贪睡 | 要贪睡。实现方式是 `Alarm.CountdownDuration.postAlert`，**必须**附带一个 Widget Extension 提供 Live Activity（苹果文档：没有它系统可能丢弃闹铃） |
 | 3 | 铃声 | 首版用系统默认铃声（`AlertSound.default`）。自定义铃声放二期。**二期已做（M9-C2）**：自带 6 段合成铃声（`Resources/Sounds/*.caf`，见 `SOUNDS-LICENSE.md`），`AlarmSound.named(_:)` 交给系统播。**闹钟响时的音量 / 震动 / 渐强 App 一律控制不了**（2026-12-24 核实：`AlertConfiguration` 只有 `title / body / sound`，`AlertSound` 只有 `.default` / `.named`，无 volume / haptic / fade；`AVAudioSession.outputVolume` 只读；响铃那一刻 App 代码不执行）。渐强唯一可行路径是做进音频文件，前置条件是真机验「系统循环不循环」，**用户暂不装机，搁置**。触感**用户裁定先忽略**。编辑页的**试听**见 §2.1「铃声选择与试听」 |
 | 4 | 最低系统 | iOS 26.0 |
-| 5 | 广告 | ~~首版不接 AdMob。只做广告位占位 + 编译开关 `ENABLE_ADS`~~ **2026-12-24 用户裁定改掉，M11 接入 Google Mobile Ads SDK**（见 §5 M11）。仍保留：只做底部横幅、只在闹钟 / 世界时钟 / 秒表三页、编译开关 `ENABLE_ADS`（`MX_ADS=0` 时 SDK 类型完全不编译）。M11 新增三条：**没有广告时横幅不占空间**（加载前 / 失败后都隐藏，不留洞）；**没有用户同意不请求广告**（UMP，设置页按 Google 要求显示「隐私选项」）；**广告单元 ID 只放一张表** `MxAdUnit` |
+| 5 | 广告 | ~~首版不接 AdMob。只做广告位占位 + 编译开关 `ENABLE_ADS`~~ **2026-12-24 用户裁定改掉，M11 接入 Google Mobile Ads SDK**（见 §5 M11）。仍保留：只做底部横幅、只在闹钟 / 世界时钟 / 秒表三页、编译开关 `ENABLE_ADS`（`MX_ADS=0` 时 SDK 类型完全不编译）。M11 新增三条：**没有广告时横幅不占空间**（加载前 / 失败后都隐藏，不留洞）；**没有用户同意不请求广告**（UMP，设置页按 Google 要求显示「隐私选项」）；**广告单元 ID 只放一张表** `MxAdUnit`。**2026-12-26 M12 再加三条**（见 §5 M12）：**广告内容分级 = 家长指引（PG）**，一行、只此一处；**横幅右上有 App 自己的 ⓘ**，打开 App 内的广告信息面板（苹果 2.5.18，SDK 对横幅什么都不提供）；**用户举报一条广告后，那一页的横幅隐藏到 App 重新启动为止**——不是永久屏蔽，SDK 没有「屏蔽这条创意」的接口，而一次误点不该让用户从此没广告 |
 | 6 | 原型 | 不再修改 HTML 原型。原型第五轮评审的 8 个遗留问题在 SwiftUI 实现里解决（见 §2.2） |
 | 7 | 城市目录 | 从原型的 8 个扩充到约 40 个常用城市，清单由开发方决定 |
 | 8 | 真机验证 | 开发者账号尚在注册。M2 的真机验收**不阻塞开发**，代码照常写、PR 照常合并，但 PR 必须标注「真机验收未做」 |
@@ -148,7 +148,7 @@ Mornix（中文名「简醒」）是一款 iOS 闹钟 App。原生 SwiftUI，无
 
 设计稿里的函数名与行号（`Mornix-Design-v1.html`）：`nextOccurrence` 450、`newOneTimeTargetDate` 470、`markAlarmRung` 486、`renderRing` 499、`repeatText` 525、`renderNextAlarmSummary` 550、`toggleAlarm` 572、`saveAlarm` 603、`offsetLabel` 646、`alarmMetaText` 816、`alarmPill` 822、`stopwatchHTML` 832。城市目录 `catalog` 在 402 行。
 
-## 5. 里程碑：M0 ～ M11
+## 5. 里程碑：M0 ～ M12
 
 每个里程碑的「验收标准」就是 PR 描述里要逐条回答的清单。M9、M10 没有独立小节：它们的规则写在了别处——**M10** 在 §2.1（搜 `M10-A` / `M10-B`），**M9** 在 §2 的决策表里（搜 `M9-`）；取舍经过写在各自合并的 PR 里。
 
@@ -426,6 +426,42 @@ M5 留下的占位条换成真的横幅。用户 2026-12-24 裁定「本期接�
 - `MX_ADS=0` 名不副实（已记，未修）：SDK **代码**确实没了（见上面验收第 5 条的字符串证据），但两个框架文件照样被 embed 进 `Mornix.app/Frameworks/`（实测各 33 KB，是包的包装层；pbxproj 的 Frameworks / Embed 条目没按 `MX_ADS` 区分）。默认构建不受影响。
 - AdMob 欧洲法规同意消息（EEA / UK / 瑞士）用户说「先不做」；美国州级法规、IDFA 铺垫不做。App Store「App 隐私」标签未填。
 - `AdBannerView.swift:201` 的 `currentOrientationAnchoredAdaptiveBanner` 弃用警告：**用户知情**。替代 API `largeAnchoredAdaptiveBanner` 允许横幅占到屏幕 20%，比现在高。
+
+### M12 — 举报广告入口、广告信息面板、广告内容分级（分支 `feat/m12-ad-report`）
+
+两件互不相干的事。用户 2026-12-26 裁定。苹果 2.5.18 要求带广告的 App 让用户「在不离开 App 的前提下看到用于定向这条广告的全部信息」并「能举报不当或不适龄的广告」，**但没说入口放哪**；横幅 SDK 自己什么也不提供（没有举报、静音、AdChoices 接口），实测样例广告上也没有任何徽标。所以入口由 App 自己给。
+
+**任务（做成了什么）**
+1. **内容分级 = 家长指引（PG）**：`MxAdClient.start()` 的**第一行**（`MxAdClient.swift:125`）`MobileAds.shared.requestConfiguration.maxAdContentRating = .parentalGuidance`，在 `MobileAds.shared.start()` 之前。SDK 不设 = 不设上限（Mature Audience）；App 将来评 4+。**不设 `ageRestrictedTreatment`**（App 不是面向儿童的，`.child` 是法律声明）。只此一行、只此一处。SDK 里的设置**覆盖** AdMob 后台的配置，后台不用改。
+2. **ⓘ 按钮**（`AdBannerView.swift:189–192`）：叠在广告框右上角、向上凸出一个自身高度（44pt），底边贴广告顶边，**不占页面栏的一行**，与 `mx.adBanner` 零相交（UI 测试断言，不是目测）。只在有广告时存在。标识符 `mx.adInfo`（**不是** `mx.adBanner`——既有测试靠后者计数），颜色 `Color.mxInk2`（浅 5.616:1 / 深 7.392:1）。
+   - **brief 里的一句话自相矛盾**：「向上偏移约半个自身高度，使底边贴到广告顶边」——要底边贴顶边，偏移必须是**整个**高度；偏一半按钮就压在广告上了，同一段话又禁止、R3 又断言零相交。按整高度做。
+3. **面板 `AdInfoPanel`**（`DesignSystem/AdInfoPanel.swift`，`#if ENABLE_ADS`）：`.sheet`，不是 Safari。三节：① 关于这条广告（文案是用户的，每句都对着代码核过：不读广告标识符、位置、使用记录，不跟踪）；② 管理广告偏好——需要 UMP 表单时调 `presentPrivacyOptions()`，否则一行说明 + `Link` 到 My Ad Center（`MxLinks.adPreferences`，**不要自造任何别的 Google URL**，协调者凭记忆 recall 的三个「举报广告」帮助页全是 404）；③ 举报这条广告——四个原因单选，然后「隐藏这条广告」。
+   - **举报后不出 toast**（brief §2.2.4 推翻了 §2.2.2 的 (d)）：`ToastCenter` 只带一个本地化键，装不下 `Link`。做法是第 ③ 节**原地替换**成确认块（说明 + 「向 Google 举报」链接 +「完成」）。`ToastCenter` 没动。
+   - **从设置页进来**（`SettingsView.swift:239–259`「关于广告」行，`mx.settings.aboutAds`，始终显示）：同一个面板，`page` 传 `nil`，确认时只记录、**不隐藏**（设置页没有横幅）。
+4. **`AdReportStore`**（`Core/Persistence/AdReportStore.swift`，`@MainActor @Observable`，实例在环境里 `MornixApp.swift:18/246`）：`record(page:reason:adNetwork:)` 追加日志、`hide(_:)` 把页面放进 `hiddenPages`，都在确认时做。**日志** = `UserDefaults` 里一个键的 JSON 数组，**最多 20 条**（丢最旧的），跨启动保留；每条**恰好四个字段**：ISO-8601 时间、页面 raw value、原因 raw value、`adNetworkClassName`（可为 nil）。**没有别的**——无 IDFA、无伪标识、无 IP、无广告文案、无 `dictionaryRepresentation`。**`hiddenPages` 只在内存里**：重新启动就解除隐藏。**所有配置都编译**（纯 `Codable` + `UserDefaults`，无 SDK 类型），唯一的写入方是面板。
+   - `AdReportRecord` 的 `init(from:)` / `encode(to:)` 是**手写**的：合成 `Codable` 会丢掉值为 nil 的可选字段，那样一条记录的键集就随取值而变，R10「恰好四个字段」没法在 JSON 上断言。
+5. **隐藏横幅 = 复用「没广告」那条路**：`AdBannerView.adHeightToShow` 的**第一句**是 `if isHidden { return 0 }`（`:144`），在 `#if DEBUG` 调试高度之前、在 `isLoaded` 之前——用户的明确动作压过一切。横幅 0pt、间距 0、ⓘ 消失，M11 为「没广告」建的一切免费跟上。隐藏期间 `updateUIView` **不发新请求**：`guard width > 0, canRequestAds, !isHidden`（`:292`）。已加载的广告留在 `BannerView` 里但不显示，SDK 的自动刷新继续跑——**接受**。
+6. **本地化**：`gen-strings.py` 加 17 个键（16 个 `ad.*` + `settings.aboutAds`），键数 153 → **170**。
+7. **大字号下按钮堆叠**：`MxDialogButton` 按设计是单行（DESIGN.md §4.6），两个并排各占面板一半，在 `.accessibility5` 下「Hide this ad」被画成「Hide thi…」。文案是用户的、不许改，所以**从 `.accessibility1` 起两个按钮竖排**（`AdInfoPanel.swift:243`）。
+
+**验收**（2026-12-26，全部通过；数字与日志路径见 `docs/reports/m12-report.md`）
+- [x] 开广告构建，两台从零全量通过：SE **540 = 538 过 / 0 败 / 2 预期失败**；18 Pro **540 = 539 过 / 0 败 / 1 预期失败**（基线 523 + 17 条新测试）。预期失败是 `main` 自带的（SE 多的一条是 M7 缺陷 1）。编译诊断 1 警告（M11 那行弃用，现在在 `:306`）/ 0 错误；崩溃 / 重启 / `.ips` / `sandbox_apply` 全 0。
+- [x] 关广告构建（`MX_ADS=0`）从零全量通过：SE **528 = 521 过 / 0 败 / 2 预期失败 / 5 跳过**，编译诊断 **0 / 0**。5 条跳过 = M11 的 3 条 + M12 的 2 条 `.disabled` 双胞胎（`contentRating` / `reportedPageSendsNoRequest`）；`AdReportTests` 的 5 条在关广告构建里照跑。
+  - **更正 M11 的一句话**：`AdBannerUITests` 并不是「整个文件在 `#if ENABLE_ADS` 里」——`testFramesForTheReportTable` 有个 `#else` 双胞胎（M11 自己的），所以关广告构建里 UI 是 **123** 条不是 121。
+- [x] Release 两配置都构建成功（0 错误）；`mxAdBannerHeight` / `mxSeed` / `mxTab` / `debugSetCanRequestAds` 在 Release 二进制里各 **0**；关广告产物里面板 / SDK 字符串 0。
+- [x] **ⓘ 的位置（两台，`-mxAdBannerHeight 60`）**：SE 广告 `(16, 516, 343×60)`、ⓘ `(315, 472, 44×44)`；18 Pro 广告 `(16, 723, 370×60)`、ⓘ `(342, 679, 44×44)`。两台都是 ⓘ 的底边 = 广告的顶边、右边对齐，零相交，命中区 44×44。带**真广告**（无 `-mx*` 参数、SDK 启动、Google 样例单元、什么都没点）也是同一几何。
+- [x] **14 个突变全杀**（R1 ×2、R2、R3、R4、R5、R8、R9 ×2、R10、R12、R13、R14、大字号布局）。**两个首版突变是无效的、照实记录**：R10 加了个裸属性（手写 `encode` 不编码它）、R12 只写不读——都「存活」5/5，但它们什么可观察行为都没改，说明不了测试弱。改成真正违规的形态后各自被杀。还原后三套件重跑 **29 / 29**。
+- [x] R11 源码规则：`grep -nE 'URLSession\|URLRequest\|NWConnection\|CKContainer\|WebKit' Mornix/Core/Persistence/AdReportStore.swift` → **0**；全 App 的 no-tracking grep → 0。
+- [x] `docs/reports/m12-report.md`、`docs/reports/m12-screenshots/`（44 张）
+
+**已知未做 / 待办**
+- **`LocalizationTests` 两张字形表里 28 个字列错了表**（`simplifiedOnlyGlyphs` 13 个：去周度建撤流添睡索累通里默；`traditionalOnlyGlyphs` 15 个：前原只合始字平往末格段版甚般部）——它们简繁同形（ICU `Hans-Hant` / `Hant-Hans` 双向不变，协调者独立核实过），却列在「只属于一种字形」的表里。M12 自己的文案踩到其中 4 个（保 配 置 符）已移出；**这 28 个没动，是另一个任务的输入**。测试现在是绿的，但下一条用到其中某个字的 zh-Hant 文案会被它误判。
+- **「关于广告」行的位置 = 一个产品决定，尚未定**：按 brief 放在权限卡最后一行。代价（375pt 手机）：从 `.accessibility1` 起，「语言」行要滚一下才够得着（基线上它离标签栏只剩 **0.5pt**，新行含分隔线占 52.5pt）。`DynamicTypeUITests` 里 `mx.settings.language` 已从 `primary` 挪到 `atBottom`——**测试没说谎，只是断言得更少**。替代方案：「关于广告」挪到通用组下面（语言 / 时制 / 外观三行之下），`primary` 就回来了。协调者在问用户；若答「挪」是个小后续，要重跑。
+- **EEA 下既有的一处局限（M11 的，不是 M12 造成的，只记录不修）**：同样那 0.5pt 的余量意味着在 EEA（同意表单让 `privacyOptionsRequired` 为真、「隐私选项」行显示时）**基线上**「语言」行在 `.accessibility1` 就要滚一下。这是由余量算出来的，不是量出来的（模拟器上没有 EEA 表单）。
+- **没验证的**：正式广告单元（`useLive = false`，App 里出现过的全是 Google 样例创意；正式创意自带不带 AdChoices / 举报入口、ⓘ 会不会跟它并排——不知道）；线上请求实际生效的分级（R1 只读回 `requestConfiguration`，证明不了 Google 只给了 PG）；真机；VoiceOver 走面板；`privacyOptionsRequired == true` 的那条分支（模拟器不在 EEA，`presentPrivacyOptions()` **一次都没执行过**）；`ageRestrictedTreatment` 的缺席只靠读文件。
+- **大字号（ax5）下的中文 / 深色 / 确认块只有截图，没有测试**：`testPanelAtLargestDynamicType` 只在英文下断言 frame；其余组合是用一次性探针拍的、**不在交付树里**，以后改了文案不会有测试变红，守着的只有「竖排 + 占满宽度」那条形状断言。探针拍到的 9 张都逐张看过，无截断。
+- **隐私政策要加一句**（政策在 `mornix-privacy` 仓库，不在这里改）：*举报记录只留在设备上，不含任何标识符。*
+- **App Store Connect**：M12 本身没有新东西要申报。M11 留下的仍未做：App 隐私标签未填；「Data Not Linked to You」那一问要把举报记录考虑进去（存在 `UserDefaults`，理由 CA92.1，`PrivacyInfo.xcprivacy` 已申报、M12 没改）。
 
 ## 6. 完成一个里程碑后的步骤
 
