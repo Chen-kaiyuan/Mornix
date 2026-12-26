@@ -455,12 +455,12 @@ M5 留下的占位条换成真的横幅。用户 2026-12-24 裁定「本期接�
 - [x] `docs/reports/m12-report.md`、`docs/reports/m12-screenshots/`（44 张）
 
 **已知未做 / 待办**
-- **`LocalizationTests` 两张字形表里 28 个字列错了表**（`simplifiedOnlyGlyphs` 13 个：去周度建撤流添睡索累通里默；`traditionalOnlyGlyphs` 15 个：前原只合始字平往末格段版甚般部）——它们简繁同形（ICU `Hans-Hant` / `Hant-Hans` 双向不变，协调者独立核实过），却列在「只属于一种字形」的表里。M12 自己的文案踩到其中 4 个（保 配 置 符）已移出；**这 28 个没动，是另一个任务的输入**。测试现在是绿的，但下一条用到其中某个字的 zh-Hant 文案会被它误判。
-- **「关于广告」行的位置 = 一个产品决定，尚未定**：按 brief 放在权限卡最后一行。代价（375pt 手机）：从 `.accessibility1` 起，「语言」行要滚一下才够得着（基线上它离标签栏只剩 **0.5pt**，新行含分隔线占 52.5pt）。`DynamicTypeUITests` 里 `mx.settings.language` 已从 `primary` 挪到 `atBottom`——**测试没说谎，只是断言得更少**。替代方案：「关于广告」挪到通用组下面（语言 / 时制 / 外观三行之下），`primary` 就回来了。协调者在问用户；若答「挪」是个小后续，要重跑。
+- ~~**`LocalizationTests` 两张字形表里 28 个字列错了表**~~ → **已修（2026-12-26，单独一个小 PR，分支 `fix/glyph-tables-same-form`）**：`simplifiedOnlyGlyphs` 81 → **68**（移出去周度建撤流添睡索累通里默）、`traditionalOnlyGlyphs` 86 → **71**（移出前原只合始字平往末格段版甚般部）。它们简繁同形（ICU `Hans-Hant` / `Hant-Hans` 双向不变），列在「只属于一种字形」的表里只会在正确文案上误报。**新增一条守卫测试** `everyListedGlyphConvertsBetweenScripts`：两张表里每个字都必须被系统转换改写，否则测试红——以后再往表里加字，先确认转换真的会改它。突变：把 周 / 前 塞回去只有新测试红（旧的泄漏测试和它的对照都不红）；删掉真字 钟 则只有旧对照红、新测试不红——两条测试管的是不同的错。
+- **「关于广告」行的位置：用户已定 = 保持现状**（权限卡最后一行，不再挪）。代价照旧（375pt 手机）：从 `.accessibility1` 起，「语言」行要滚一下才够得着（基线上它离标签栏只剩 **0.5pt**，新行含分隔线占 52.5pt）。`DynamicTypeUITests` 里 `mx.settings.language` 在 `atBottom`——**测试没说谎，只是断言得更少**。这是个接受了的取舍，不是待办。
 - **EEA 下既有的一处局限（M11 的，不是 M12 造成的，只记录不修）**：同样那 0.5pt 的余量意味着在 EEA（同意表单让 `privacyOptionsRequired` 为真、「隐私选项」行显示时）**基线上**「语言」行在 `.accessibility1` 就要滚一下。这是由余量算出来的，不是量出来的（模拟器上没有 EEA 表单）。
 - **没验证的**：正式广告单元（`useLive = false`，App 里出现过的全是 Google 样例创意；正式创意自带不带 AdChoices / 举报入口、ⓘ 会不会跟它并排——不知道）；线上请求实际生效的分级（R1 只读回 `requestConfiguration`，证明不了 Google 只给了 PG）；真机；VoiceOver 走面板；`privacyOptionsRequired == true` 的那条分支（模拟器不在 EEA，`presentPrivacyOptions()` **一次都没执行过**）；`ageRestrictedTreatment` 的缺席只靠读文件。
 - **大字号（ax5）下的中文 / 深色 / 确认块只有截图，没有测试**：`testPanelAtLargestDynamicType` 只在英文下断言 frame；其余组合是用一次性探针拍的、**不在交付树里**，以后改了文案不会有测试变红，守着的只有「竖排 + 占满宽度」那条形状断言。探针拍到的 9 张都逐张看过，无截断。
-- **隐私政策要加一句**（政策在 `mornix-privacy` 仓库，不在这里改）：*举报记录只留在设备上，不含任何标识符。*
+- ~~**隐私政策要加一句**~~ → **已上线（2026-12-26）**：`mornix-privacy` 仓库 `main`@`54c02d2`，https://chen-kaiyuan.github.io/mornix-privacy/ 三处都改了、简英各一份：§5 新增一段讲 ⓘ 面板、「举报这条广告」→「隐藏这条广告」这条流程，以及记录只存本机（时间 / 页面 / 原因 / 广告网络名称，最多 20 条，不含广告标识符、设备标识符、IP 或广告内容，不发送给任何人，重启前隐藏该页广告；要让 Google 处理走「向 Google 举报」链接）；§2 本机数据表加一行「你的广告举报记录」；生效日期改为 2026-12-26。线上页面与提交内容逐字节核对过。
 - **App Store Connect**：M12 本身没有新东西要申报。M11 留下的仍未做：App 隐私标签未填；「Data Not Linked to You」那一问要把举报记录考虑进去（存在 `UserDefaults`，理由 CA92.1，`PrivacyInfo.xcprivacy` 已申报、M12 没改）。
 
 ## 6. 完成一个里程碑后的步骤
