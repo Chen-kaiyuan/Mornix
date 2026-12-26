@@ -346,13 +346,26 @@ struct LocalizationTests {
     /// Simplified string. The owner-approved `ad.panel.about` in zh-Hant
     /// uses the first and the last ("保持", "位置"). See the M12 report,
     /// "Existing tests changed".
-    private static let simplifiedOnlyGlyphs = "与东个为么仅会体击创删动区单去后吗启周响声复对广度建开择撤数无时暂权标没流浅添点睡确签简索累经绝统继绩续编观计认许设试语请调贪辑达过还这迟选通里钟铃销间闹随隐页默"
+    ///
+    /// The same scan was then run over both whole lists (2026-12-26, the
+    /// system `Hans-Hant` transform on every glyph): 13 more were same-form
+    /// and were removed here — 去周度建撤流添睡索累通里默. None of them was
+    /// hit by any string yet, so the test was green with them in; but a
+    /// correct zh-Hant string using one ("每周", "睡眠", "默認") would have
+    /// failed on it. Before adding a glyph to either list, check that the
+    /// system transform actually rewrites it.
+    private static let simplifiedOnlyGlyphs = "与东个为么仅会体击创删动区单后吗启响声复对广开择数无时暂权标没浅点确签简经绝统继绩续编观计认许设试语请调贪辑达过还这迟选钟铃销间闹随隐页"
 
     /// Traditional-only glyphs, the mirror image: never in the zh-Hans table.
     ///
     /// M12 removed 符 from this list for the same reason: it is the same
     /// character in both scripts, so "标识符" / "標識符" are each correct.
-    private static let traditionalOnlyGlyphs = "個儲刪前區原只合啟嗎始字尋對平廣往後復擇數時暫會末東格標權段沒淺為無版甚確籤絕統經編總績繼續聲與般裏補製複觀訂計設許試語請輯這週過達遲選還部鈴錶鐘開間關隨隱響頁預顯體鬧麼點"
+    ///
+    /// The whole-list scan (see `simplifiedOnlyGlyphs`) found 15 more
+    /// same-form characters here and they were removed — 前原只合始字平往末
+    /// 格段版甚般部: the system `Hant-Hans` transform leaves each of them
+    /// unchanged, so a zh-Hans string containing one is not a leak.
+    private static let traditionalOnlyGlyphs = "個儲刪區啟嗎尋對廣後復擇數時暫會東標權沒淺為無確籤絕統經編總績繼續聲與裏補製複觀訂計設許試語請輯這週過達遲選還鈴錶鐘開間關隨隱響頁預顯體鬧麼點"
 
     /// The control for the test above: the glyph lists are not lists of
     /// letters that never occur. Each witness glyph is in its list and in the
@@ -413,6 +426,36 @@ struct LocalizationTests {
         #expect(Self.leaks(in: plantedHans, language: .zhHans) == ["\"tab.alarms\": 鬧鐘 in \"鬧鐘\""])
         // The lists are disjoint: no character is in both.
         #expect(Self.simplifiedOnlyGlyphs.allSatisfy { !Self.traditionalOnlyGlyphs.contains($0) })
+    }
+
+    /// Every glyph in either list must be one the system's script transform
+    /// actually rewrites: a character that is the same in both scripts
+    /// cannot mark a string as being in the wrong column, and listing it
+    /// only makes the leak test fail on correct strings. Both lists were
+    /// found to contain such characters (four by M12, twenty-eight more on
+    /// 2026-12-26); this is what stops them coming back.
+    ///
+    /// The transform is exercised first on the witness glyphs, which are
+    /// known to convert — so that a transform that silently did nothing
+    /// would fail here as well, not pass by leaving every glyph unchanged.
+    @Test("every listed glyph has a different form in the other script")
+    func everyListedGlyphConvertsBetweenScripts() {
+        let toTraditional = StringTransform("Hans-Hant")
+        let toSimplified = StringTransform("Hant-Hans")
+        func converts(_ glyph: Character, _ transform: StringTransform) -> Bool {
+            String(glyph).applyingTransform(transform, reverse: false) != String(glyph)
+        }
+        // Control: the witnesses convert, so the transforms are live.
+        for (glyph, _, language) in Self.glyphWitnesses {
+            let transform = language == .zhHant ? toSimplified : toTraditional
+            #expect(converts(glyph, transform), "\(glyph) no longer converts; this witness is stale")
+        }
+        for glyph in Self.simplifiedOnlyGlyphs {
+            #expect(converts(glyph, toTraditional), "\(glyph) is in simplifiedOnlyGlyphs but Hans-Hant leaves it unchanged — it is the same in both scripts and must not be listed")
+        }
+        for glyph in Self.traditionalOnlyGlyphs {
+            #expect(converts(glyph, toSimplified), "\(glyph) is in traditionalOnlyGlyphs but Hant-Hans leaves it unchanged — it is the same in both scripts and must not be listed")
+        }
     }
 
     /// Every key of `Localizable`, in all three languages: present in all
