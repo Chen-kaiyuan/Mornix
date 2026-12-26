@@ -1,0 +1,39 @@
+// Template for the per-machine, never-committed team id used by RELEASE builds.
+//
+// Install it as:
+//
+//     cp Config/Local-Release.xcconfig.example \
+//        Mornix.xcodeproj/xcuserdata/Local-Release.xcconfig
+//
+// `xcuserdata/` is excluded by .gitignore, and Config/Release.xcconfig pulls
+// that file in with an optional `#include?`, so it only affects Release builds
+// on this one machine and is never committed.
+//
+// WHY THIS IS A SEPARATE FILE
+//
+// Debug has its own local file, `xcuserdata/Local.xcconfig` (template:
+// Config/Local.xcconfig.example). That one holds the team id AND
+// `OTHER_SWIFT_FLAGS = $(inherited) -disable-sandbox`. An xcconfig include is
+// all-or-nothing, so Release cannot include it without also compiling the
+// store build with -disable-sandbox. Hence a second file.
+//
+// THE ONE RULE OF THIS FILE: the team id, and nothing else.
+//
+// Never add the sandbox flag here. Never add any other build setting. If a
+// Release build ever needs another local override, that is a decision to make
+// in scripts/gen-project.py first, not a line to add to this file.
+//
+// WHERE THE TEAM ID COMES FROM
+//
+// The same id as in Local.xcconfig: Xcode → Settings → Accounts → the Apple ID
+// → Team (the 10-character code), or `DEVELOPMENT_TEAM` in Local.xcconfig.
+// Selecting a team in Signing & Capabilities also writes it into
+// project.pbxproj; that rewrite is reverted before every commit (see
+// Local.xcconfig.example, "SELECTING A TEAM IN XCODE REWRITES project.pbxproj"),
+// which is why Release needs this file as well.
+//
+// After creating or editing this file:
+//
+//     python3 scripts/check-release-config.py
+
+DEVELOPMENT_TEAM = XXXXXXXXXX

@@ -73,6 +73,7 @@
 		E4FD77BE68EE04F4D7D89295 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC66C2AFB242D80C8A0539CD /* Assets.xcassets */; };
 		0EACB568CE9CACA1E9D2399B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DC66C2AFB242D80C8A0539CD /* Assets.xcassets */; };
 		E21B858AA97C171548CF59C1 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */; };
+		73C7E6E7001824D75B35BFEF /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F3C47CC5B1EB02F8BDB9375C /* InfoPlist.xcstrings */; };
 		DD202CBD89357758A1AC54A0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 3CCED586FD652C12D9089D4C /* Localizable.xcstrings */; };
 		0D072006595B505D09174737 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C6671EC652E5102CE426F76 /* PrivacyInfo.xcprivacy */; };
 		4B500BDACC70F99FC622F15C /* SOUNDS-LICENSE.md in Resources */ = {isa = PBXBuildFile; fileRef = FADDFF7AC2C599272D5E40DC /* SOUNDS-LICENSE.md */; };
@@ -184,7 +185,9 @@
 		72C30C7592C1A1D08FB6A824 /* MornixTests.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = "MornixTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		8084697E9956673A70D2E690 /* MornixUITests.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = "MornixUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7326A50204128321A8234000 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Debug.xcconfig"; sourceTree = "<group>"; };
+		CE975A3E80FBD4F242B73508 /* Local-Release.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Local-Release.xcconfig.example"; sourceTree = "<group>"; };
 		9AB9E6398FC9A6A061ECAD43 /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Local.xcconfig.example"; sourceTree = "<group>"; };
+		513804B2957FB72C4F7A17B1 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Release.xcconfig"; sourceTree = "<group>"; };
 		051D936A83BEF6E96EDE66E6 /* MornixApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MornixApp.swift"; sourceTree = "<group>"; };
 		53CF25613230EFFA5C533C23 /* MxAppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxAppDelegate.swift"; sourceTree = "<group>"; };
 		2BF83401645A30362A93E0A2 /* MxRootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MxRootTabView.swift"; sourceTree = "<group>"; };
@@ -343,6 +346,7 @@
 		482BEA23B1DB38F7179A43FE /* check-m4-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m4-screenshots.py"; sourceTree = "<group>"; };
 		D602BBBC2CECD117DC975802 /* check-m5-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m5-screenshots.py"; sourceTree = "<group>"; };
 		5B37EFED4CE09A8A3DC2621F /* check-m6-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-m6-screenshots.py"; sourceTree = "<group>"; };
+		FC8C4AE51144AE2C0CB7695D /* check-release-config.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-release-config.py"; sourceTree = "<group>"; };
 		54814CCEB4B75F9206507BA2 /* check-screenshots.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-screenshots.py"; sourceTree = "<group>"; };
 		0B841643394A63C6ABEF2B76 /* check-tokens.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "check-tokens.py"; sourceTree = "<group>"; };
 		CD81A17922E5F76D67D137B1 /* gen-alarm-sounds.py */ = {isa = PBXFileReference; lastKnownFileType = text; path = "gen-alarm-sounds.py"; sourceTree = "<group>"; };
@@ -394,7 +398,9 @@
 			isa = PBXGroup;
 			children = (
 				7326A50204128321A8234000 /* Debug.xcconfig */,
+				CE975A3E80FBD4F242B73508 /* Local-Release.xcconfig.example */,
 				9AB9E6398FC9A6A061ECAD43 /* Local.xcconfig.example */,
+				513804B2957FB72C4F7A17B1 /* Release.xcconfig */,
 
 			);
 			name = "Config";
@@ -777,6 +783,7 @@
 				482BEA23B1DB38F7179A43FE /* check-m4-screenshots.py */,
 				D602BBBC2CECD117DC975802 /* check-m5-screenshots.py */,
 				5B37EFED4CE09A8A3DC2621F /* check-m6-screenshots.py */,
+				FC8C4AE51144AE2C0CB7695D /* check-release-config.py */,
 				54814CCEB4B75F9206507BA2 /* check-screenshots.py */,
 				0B841643394A63C6ABEF2B76 /* check-tokens.py */,
 				CD81A17922E5F76D67D137B1 /* gen-alarm-sounds.py */,
@@ -983,6 +990,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0EACB568CE9CACA1E9D2399B /* Assets.xcassets in Resources */,
+				73C7E6E7001824D75B35BFEF /* InfoPlist.xcstrings in Resources */,
 
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1206,6 +1214,7 @@
 		};
 		4E74312DBBD620AE1CB5D771 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 513804B2957FB72C4F7A17B1 /* Release.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
@@ -1245,7 +1254,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1278,7 +1287,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1311,7 +1320,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1321,6 +1330,7 @@
 				);
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				INFOPLIST_FILE = "MornixWidgets/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mornix;
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1343,7 +1353,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1353,6 +1363,7 @@
 				);
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				INFOPLIST_FILE = "MornixWidgets/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mornix;
 				SKIP_INSTALL = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1375,7 +1386,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1397,7 +1408,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1419,7 +1430,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -1440,7 +1451,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
-				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;

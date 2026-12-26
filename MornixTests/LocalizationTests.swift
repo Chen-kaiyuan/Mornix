@@ -122,6 +122,50 @@ struct LocalizationTests {
         #expect(lprojs.contains("zh-Hant"), "localizations: \(lprojs.sorted())")
     }
 
+    /// The widget extension ships inside the app, at PlugIns/MornixWidgets.appex.
+    /// Read from the built product, not from the source tree: what matters is
+    /// what the store receives.
+    private static var widgetBundle: Bundle? {
+        Bundle(url: Bundle.main.bundleURL.appendingPathComponent("PlugIns/MornixWidgets.appex"))
+    }
+
+    /// The extension's Info.plist has a display name, in the app's languages.
+    ///
+    /// App Store Connect refuses an upload whose extension has none
+    /// ("The app extension has no CFBundleDisplayName"; 2026-12-27, the first
+    /// Archive of 1.0 (1)). The app's own name was always tested (`infoPlist`,
+    /// above); the extension's never was, and the extension did not have the
+    /// string catalog that carries it — so every test was green while the
+    /// upload failed. The name is the app's name: 简醒 / 簡醒 / Mornix.
+    @Test("the widget extension carries CFBundleDisplayName in every language")
+    func widgetExtensionDisplayName() throws {
+        let widget = try #require(Self.widgetBundle,
+                                  "PlugIns/MornixWidgets.appex is not inside the built app")
+        // Read the raw Info.plist, not `object(forInfoDictionaryKey:)`: that
+        // one returns the value localised to the test host's current language
+        // ("简醒" on a zh-Hans simulator — measured 2026-12-27), and the
+        // check is whether the *plist* has the key at all.
+        let plist = try #require(widget.infoDictionary as? [String: Any])
+        #expect(plist["CFBundleDisplayName"] as? String == "Mornix",
+                "the extension's Info.plist has no CFBundleDisplayName; App Store Connect refuses the upload")
+        for lang in Self.languages {
+            guard let path = widget.path(forResource: "InfoPlist", ofType: "strings",
+                                         inDirectory: nil, forLocalization: lang),
+                  let dict = NSDictionary(contentsOfFile: path) as? [String: String] else {
+                Issue.record("\(lang): the extension ships no InfoPlist.strings; Mornix/Resources/InfoPlist.xcstrings is not in its Resources phase")
+                continue
+            }
+            let value = dict["CFBundleDisplayName"] ?? ""
+            #expect(!value.isEmpty, "\(lang): the extension's CFBundleDisplayName is empty")
+        }
+        let zh = try #require(widget.path(forResource: "InfoPlist", ofType: "strings",
+                                          inDirectory: nil, forLocalization: "zh-Hans"))
+        #expect((NSDictionary(contentsOfFile: zh) as? [String: String])?["CFBundleDisplayName"] == "简醒")
+        let hant = try #require(widget.path(forResource: "InfoPlist", ofType: "strings",
+                                            inDirectory: nil, forLocalization: "zh-Hant"))
+        #expect((NSDictionary(contentsOfFile: hant) as? [String: String])?["CFBundleDisplayName"] == "簡醒")
+    }
+
     /// The ICP key is empty on purpose in every language (see `icpIsEmpty`).
     @Test("the ICP key resolves to an empty string in zh-Hant too")
     func icpIsEmptyInHant() throws {
