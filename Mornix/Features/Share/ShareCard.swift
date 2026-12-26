@@ -12,6 +12,12 @@ enum MxLinks {
     /// repository. App Store review requires it to be reachable in-app
     /// (Settings → Privacy Policy) and on the store page.
     static let privacyPolicy = URL(string: "https://chen-kaiyuan.github.io/mornix-privacy/")!
+    /// My Ad Center — where Google's own advertising-privacy page sends iOS
+    /// users for ad preferences (it needs a Google Account). The panel's
+    /// "Report to Google" link and the ad-preferences row go here. It is the
+    /// one Google URL the app names: no other was found documented, and the
+    /// SDK binary's report address redirects to a sign-in with no docs.
+    static let adPreferences = URL(string: "https://myadcenter.google.com/")!
 }
 
 /// What kind of card is being shared. Carries the data the card and its text

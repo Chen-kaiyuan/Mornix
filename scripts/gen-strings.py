@@ -224,6 +224,26 @@ STRINGS = [
     ("settings.privacy", "Privacy Policy", "隐私政策", "私隱政策"),
     # M11: the ad-consent entry point Google's UMP SDK requires (Settings).
     ("settings.privacyOptions", "Privacy Options", "隐私选项", "私隱選項"),
+    # M12: the ⓘ on the banner and the ad-information panel it opens. The
+    # wording is the project owner's, approved 2026-12-26 — do not "improve" it.
+    ("ad.info.button", "About this ad", "关于这条广告", "關於這則廣告"),
+    ("ad.panel.title", "About this ad", "关于这条广告", "關於這則廣告"),
+    ("ad.panel.about", "Mornix shows ads to keep the app free. This ad was served by Google and matched to the page you are on, not to you: Mornix does not read your advertising identifier, your location or your activity, and does not track you.", "简醒靠广告保持免费。这条广告由 Google 提供，按你所在页面匹配，而不是按你本人：简醒不读取你的广告标识符、位置或使用记录，也不跟踪你。", "簡醒靠廣告保持免費。這則廣告由 Google 提供，按你所在頁面匹配，而不是按你本人：簡醒不讀取你的廣告標識符、位置或使用紀錄，也不追蹤你。"),
+    ("ad.panel.manage", "Manage ad preferences", "管理广告偏好", "管理廣告偏好"),
+    ("ad.panel.manage.note", "On iPhone, the advertising identifier is managed in the Settings app.", "在 iPhone 上，广告标识符在「设置」App 中管理。", "在 iPhone 上，廣告標識符在「設定」App 中管理。"),
+    ("ad.panel.preferences", "Google ad preferences", "Google 广告偏好", "Google 廣告偏好"),
+    ("ad.panel.report", "Report this ad", "举报这条广告", "檢舉這則廣告"),
+    ("ad.panel.reason.1", "Inappropriate", "不适当", "不適當"),
+    ("ad.panel.reason.2", "Not relevant to me", "与我无关", "與我無關"),
+    ("ad.panel.reason.3", "Misleading", "有误导性", "有誤導性"),
+    ("ad.panel.reason.4", "Shown too often", "重复出现", "重複出現"),
+    ("ad.panel.confirm", "Hide this ad", "隐藏这条广告", "隱藏這則廣告"),
+    ("ad.panel.cancel", "Cancel", "取消", "取消"),
+    ("ad.reported.note", "This ad is hidden until Mornix restarts.", "已隐藏这条广告，重新启动简醒后恢复。", "已隱藏這則廣告，重新啟動簡醒後恢復。"),
+    ("ad.reported.link", "Report to Google", "向 Google 举报", "向 Google 檢舉"),
+    ("ad.panel.done", "Done", "完成", "完成"),
+    # M12: the Settings row that opens the same panel without a banner behind it.
+    ("settings.aboutAds", "About ads", "关于广告", "關於廣告"),
     # M8 stage A: ICP filing number, shown only once mainland China ships.
     # Empty on purpose — the Settings page hides the whole row while it is
     # empty. Fill in every language when the filing number is issued.

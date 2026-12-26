@@ -64,9 +64,19 @@ final class DynamicTypeUITests: XCTestCase {
              title: "mx.pageTitle", primary: ["mx.stopwatch.main", "mx.stopwatch.share", "mx.stopwatch.time"]),
         Page(name: "share-preview", launchArguments: ["-mxTab", "clock", "-mxSeed", "world-default", "-mxEditor", "shareCard"],
              title: "mx.share.title", primary: ["mx.share.copy", "mx.share.submit", "mx.share.cancel"]),
+        // M12: `mx.settings.language` moved from `primary` to `atBottom`.
+        // The new "About ads" row (settings.aboutAds, in the permission card)
+        // is 52.5pt with its divider, and at `.accessibility1` the language
+        // row's bottom edge was already 0.5pt above the tab bar's top edge
+        // on the baseline (measured 2026-12-26 on the SE, with the row
+        // removed: `(16.0, 531.5, 343.0, 52.0)`, tab bar top 584.0). With the
+        // row in, it starts at y=584 — under the floating tab bar, not
+        // hittable without a scroll. The four sizes below `.accessibility1`
+        // still reach it without one (68.5–106pt to spare). See the M12
+        // report, "Existing tests changed".
         Page(name: "settings", launchArguments: ["-mxTab", "settings"],
-             title: "mx.pageTitle", primary: ["mx.settings.language", "mx.settings.snoozeRow"],
-             atBottom: ["mx.settings.share"]),
+             title: "mx.pageTitle", primary: ["mx.settings.snoozeRow"],
+             atBottom: ["mx.settings.share", "mx.settings.language"]),
     ]
 
     override func setUpWithError() throws {

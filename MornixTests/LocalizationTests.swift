@@ -339,10 +339,20 @@ struct LocalizationTests {
     /// zh-Hant value that contains one is a Simplified string in the
     /// Traditional column — what a machine conversion or a copy-paste from
     /// the wrong column produces.
-    private static let simplifiedOnlyGlyphs = "与东个为么仅会体保击创删动区单去后吗启周响声复对广度建开择撤数无时暂权标没流浅添点睡确签简索累经绝统继绩续编置观计认许设试语请调贪辑达过还这迟选通配里钟铃销间闹随隐页默"
+    ///
+    /// M12 removed 保, 配 and 置 from this list: each is the same character
+    /// in both scripts (the system's Hans-Hant transform leaves it
+    /// unchanged, while it rewrites 钟/设/时/闹), so none can mark a
+    /// Simplified string. The owner-approved `ad.panel.about` in zh-Hant
+    /// uses the first and the last ("保持", "位置"). See the M12 report,
+    /// "Existing tests changed".
+    private static let simplifiedOnlyGlyphs = "与东个为么仅会体击创删动区单去后吗启周响声复对广度建开择撤数无时暂权标没流浅添点睡确签简索累经绝统继绩续编观计认许设试语请调贪辑达过还这迟选通里钟铃销间闹随隐页默"
 
     /// Traditional-only glyphs, the mirror image: never in the zh-Hans table.
-    private static let traditionalOnlyGlyphs = "個儲刪前區原只合啟嗎始字尋對平廣往後復擇數時暫會末東格標權段沒淺為無版甚確符籤絕統經編總績繼續聲與般裏補製複觀訂計設許試語請輯這週過達遲選還部鈴錶鐘開間關隨隱響頁預顯體鬧麼點"
+    ///
+    /// M12 removed 符 from this list for the same reason: it is the same
+    /// character in both scripts, so "标识符" / "標識符" are each correct.
+    private static let traditionalOnlyGlyphs = "個儲刪前區原只合啟嗎始字尋對平廣往後復擇數時暫會末東格標權段沒淺為無版甚確籤絕統經編總績繼續聲與般裏補製複觀訂計設許試語請輯這週過達遲選還部鈴錶鐘開間關隨隱響頁預顯體鬧麼點"
 
     /// The control for the test above: the glyph lists are not lists of
     /// letters that never occur. Each witness glyph is in its list and in the
@@ -421,10 +431,23 @@ struct LocalizationTests {
         // editor.previewVolume (M10-B: the preview volume slider's caption,
         // "Playing" on the row, and the slider's own name);
         // 153 = 152 + settings.privacyOptions (M11: the Settings row that
-        // opens the ad consent form, where the user can change their choice).
-        #expect(keys.count == 153, "keys: \(keys.count)")
+        // opens the ad consent form, where the user can change their choice);
+        // 170 = 153 + 16 ad.* + settings.aboutAds (M12: the ⓘ on the banner,
+        // the ad-information panel, its four reasons, the confirmation block,
+        // and the Settings row that opens the panel without a banner).
+        #expect(keys.count == 170, "keys: \(keys.count)")
         #expect(Set(en.keys) == Set(hans.keys) && Set(hans.keys) == Set(hant.keys),
                 "the three languages do not cover the same keys")
+        // R15 (M12): the keys this milestone adds, named — a count that is
+        // right for the wrong reason (one tuple deleted, another duplicated
+        // in effect) would pass the arithmetic above.
+        let m12 = ["ad.info.button", "ad.panel.title", "ad.panel.about", "ad.panel.manage",
+                   "ad.panel.manage.note", "ad.panel.preferences", "ad.panel.report",
+                   "ad.panel.reason.1", "ad.panel.reason.2", "ad.panel.reason.3", "ad.panel.reason.4",
+                   "ad.panel.confirm", "ad.panel.cancel", "ad.reported.note", "ad.reported.link",
+                   "ad.panel.done", "settings.aboutAds"]
+        #expect(m12.allSatisfy { en[$0]?.isEmpty == false && hans[$0]?.isEmpty == false && hant[$0]?.isEmpty == false },
+                "an M12 key is missing or empty in a language")
         let placeholder = try NSRegularExpression(pattern: "%[0-9]*(?:l|ll|h)?[d@fsuU]")
         var empty: [String] = [], placeholderDrift: [String] = []
         for key in keys.sorted() {

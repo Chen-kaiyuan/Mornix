@@ -13,6 +13,9 @@ struct MornixApp: App {
     private let store = AlarmStore.live()
     private let settings = AppSettings()
     private let toast = ToastCenter()
+    /// M12: the report log and the per-process hide. Created once, like the
+    /// others; `hiddenPages` lives and dies with this instance.
+    private let adReports = AdReportStore()
     private let worldClock = WorldClockStore()
     private let stopwatch = Stopwatch()
 
@@ -237,6 +240,10 @@ struct MornixApp: App {
         .environment(store)
         .environment(settings)
         .environment(toast)
+        // M12: in every configuration — the store is `Codable` structs and
+        // `UserDefaults`, and `AdBannerView` reads it (ads on) while the
+        // panel that writes it exists only then.
+        .environment(adReports)
         .environment(worldClock)
         .environment(stopwatch)
         .environment(stack.authorization)

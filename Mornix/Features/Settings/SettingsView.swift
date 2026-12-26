@@ -14,6 +14,8 @@ struct SettingsView: View {
     /// The ad consent gate (M11): its `privacyOptionsRequired` decides
     /// whether the "Privacy options" row is shown.
     @Environment(MxAdClient.self) private var client
+    /// M12: whether the "About ads" sheet is up.
+    @State private var showAdPanel = false
     #endif
 
     private var text: MxText { MxText(env) }
@@ -35,6 +37,8 @@ struct SettingsView: View {
                         MxSettingsDivider()
                         privacyOptionsRow
                     }
+                    MxSettingsDivider()
+                    aboutAdsRow
                     #endif
                 }
                 group("settings.group.alarm") {
@@ -224,6 +228,38 @@ struct SettingsView: View {
         }
         .buttonStyle(MxPressButtonStyle())
         .accessibilityIdentifier("mx.settings.privacyOptions")
+    }
+
+    /// "About ads" (M12): the same `AdInfoPanel` the ⓘ on the banner opens,
+    /// for a user who wants the ad information — or to report an ad —
+    /// without a banner on screen. Shown always (it is not gated on the
+    /// consent status), inside the `ENABLE_ADS` block because there is
+    /// nothing to explain with ads off. From here a report records but
+    /// hides nothing: there is no banner on Settings.
+    private var aboutAdsRow: some View {
+        Button {
+            showAdPanel = true
+        } label: {
+            HStack(alignment: .center, spacing: MxSpacing.sp4) {
+                MxLocalizedText(key: "settings.aboutAds")
+                    .mxScaledType("body")
+                    .foregroundStyle(Color.mxAccentInk)
+                Spacer(minLength: MxSpacing.sp4)
+                Image(systemName: "info.circle")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Color.mxInk2)
+            }
+            // The other rows' metrics: min-height 52, padding 9 × 16.
+            .frame(minHeight: 34)
+            .padding(.vertical, 9)
+            .padding(.horizontal, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MxPressButtonStyle())
+        .accessibilityIdentifier("mx.settings.aboutAds")
+        .sheet(isPresented: $showAdPanel) {
+            AdInfoPanel(page: nil, adNetwork: nil)
+        }
     }
     #endif
 
